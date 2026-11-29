@@ -220,9 +220,17 @@ async def test_energy_left_that_is_the_capacity(hass: HomeAssistant) -> None:
         capacity = _read_with(coordinator).batteries[0].capacity_kwh
     assert capacity == 10.7
 
+    # A stray reading once decided (a BMS reconnecting) changes nothing.
+    hass.states.async_set(f"sensor.{object_id}", "0.4", {"unit_of_measurement": "kWh"})
+    assert _read_with(coordinator).batteries[0].capacity_kwh == 0.4  # read as the capacity it is
+    hass.states.async_set("sensor.foxessmodbus_battery_soc", "60", {"unit_of_measurement": "%"})
+    hass.states.async_set(f"sensor.{object_id}", "10.73", {"unit_of_measurement": "kWh"})
+    assert _read_with(coordinator).batteries[0].capacity_kwh == 10.7
+
     # What was learnt is kept across a restart.
     restored = History.from_json(coordinator.history.to_json())
-    assert restored.energy_left[f"sensor.{object_id}"] == [18, 40, 10.73, 10.74]
+    assert restored.energy_left[f"sensor.{object_id}"] == [29, 40, 10.73, 10.74]  # observed until decided
+    assert restored.energy_left_kinds[f"sensor.{object_id}"] == "capacity"
 
 
 def test_energy_left_kind() -> None:
@@ -290,6 +298,10 @@ def test_unused_inputs_are_left_out() -> None:
     i = inst()
     assert drop_unused_units(i, {"2026-11-28": {"pv": 0.2, "strings": {}, "units": {}}}, set()) == []  # too early
     assert len(i.strings) == 2
+    i = inst()
+    assert drop_unused_units(i, {"2026-11-28": {"pv": 0.2, "strings": {}, "units": {}}}, set(), {"String 2"}) == [
+        "String 2"
+    ]  # near 0 V while another string is lit: left out at once
 
 
 def test_yaml_export_writes_the_energy_left() -> None:
@@ -374,3 +386,12 @@ async def test_detection_leaves_out_an_unwired_pv2_at_once(hass: HomeAssistant) 
     hass.states.async_set("sensor.foxessmodbus_pv2_voltage", "360", {"unit_of_measurement": "V"})
     await coordinator._async_discover()
     assert [s.name for s in coordinator.installation.strings] == ["PV-O1", "String 2"]  # wired since: kept
+
+
+def test_a_string_that_produced_stays_at_0_v() -> None:
+    """A string that produced before and reads 0 V now (DC isolator off, blown fuse) is a fault the losses must
+    show: the voltage rule leaves out only an input that never produced (#36 review)."""
+    days = {"2026-11-27": {"pv": 6.0, "strings": {"S1": 3.0, "S2": 3.0}}, "2026-11-28": {"pv": 6.0, "strings": {}}}
+    i = Installation(strings=[UnitSource("S1", "sensor.p1", "sensor.v1"), UnitSource("S2", "sensor.p2", "sensor.v2")])
+    assert drop_unused_units(i, days, {"S1"}, unwired_strings({"S1": 380.0, "S2": 0.0})) == []
+    assert [u.name for u in i.strings] == ["S1", "S2"]

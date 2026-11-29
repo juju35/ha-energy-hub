@@ -561,8 +561,9 @@ def drop_unused_units(
     """Leave out the detected strings and panels that never produced while the installation did: an MPPT input
     with nothing wired to it (FoxESS PV2, #34) would show as a string lagging by 99 %. A unit declared by the user
     stays, and so does one producing now (``producing``: names read above zero), so that an input wired later comes
-    back at the next detection. ``unwired`` (see ``unwired_strings``) are left out at once, without waiting for the
-    history to build up (#36). Returns the names left out."""
+    back at the next detection. ``unwired`` (see ``unwired_strings``) that never produced are left out at once,
+    without waiting for the history to build up (#36); one that did produce stays — near 0 V it is a fault (DC
+    isolator off, blown fuse) the losses must show, not an unused input. Returns the names left out."""
     unwired = unwired or set()
     enough = sum(d.get("pv", 0.0) for d in days.values()) >= UNUSED_INPUT_MIN_KWH
     if not enough and not unwired:
@@ -574,7 +575,7 @@ def drop_unused_units(
             produced = any((d.get(kind) or {}).get(unit.name, 0.0) > 0.01 for d in days.values())
             if unit.declared or unit.name in producing:
                 kept.append(unit)
-            elif unit.name in unwired or (enough and not produced):
+            elif not produced and (unit.name in unwired or enough):
                 dropped.append(unit.name)
             else:
                 kept.append(unit)

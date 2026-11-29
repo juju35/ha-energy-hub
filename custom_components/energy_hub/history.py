@@ -113,6 +113,9 @@ class History:
     unit_bins: dict[str, dict[str, dict[str, float]]] = field(default_factory=dict)
     # Per "energy left" entity, the SoC and value ranges seen: [soc min, soc max, value min, value max] (#36).
     energy_left: dict[str, list[float]] = field(default_factory=dict)
+    # Per "energy left" entity, what it turned out to be ("remaining" or "capacity"): decided once, then kept, so
+    # that a stray reading (a BMS reconnecting) cannot widen the ranges and turn a capacity into an energy left.
+    energy_left_kinds: dict[str, str] = field(default_factory=dict)
     _open: dict[str, Any] | None = None
     _last: Reading | None = None
     # Results computed from the history and kept until it changes (not stored).
@@ -126,6 +129,7 @@ class History:
             "bins": self.bins,
             "unit_bins": self.unit_bins,
             "energy_left": self.energy_left,
+            "energy_left_kinds": self.energy_left_kinds,
         }
 
     @classmethod
@@ -138,6 +142,7 @@ class History:
             bins=data.get("bins", {}),
             unit_bins=data.get("unit_bins", {}),
             energy_left=data.get("energy_left", {}),
+            energy_left_kinds=data.get("energy_left_kinds", {}),
         )
 
     def observe_energy_left(self, entity: str, soc: float | None, value: float | None) -> list[float] | None:

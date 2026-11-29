@@ -190,11 +190,17 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _capacity_from_energy_left(self, b: BatterySource, value: float | None, soc: float | None) -> float | None:
         """The capacity from a reading named "energy left": divided by the SoC when it is the energy left, as is
         when it turns out to be the battery's size (it does not follow the charge, FoxESS #36), nothing until the
-        charge has moved enough to tell — unless the user declared it as the energy left in YAML."""
+        charge has moved enough to tell — unless the user declared it as the energy left in YAML. Once decided, the
+        kind is kept (a stray reading afterwards changes nothing)."""
         if b.remaining_declared:
             return capacity_from_remaining(value, soc)
-        seen = self.history.observe_energy_left(b.remaining_energy, soc, value)
-        kind = b.energy_left_kind = energy_left_kind(*seen) if seen else None
+        kinds = self.history.energy_left_kinds
+        kind = kinds.get(b.remaining_energy)
+        if kind is None:
+            seen = self.history.observe_energy_left(b.remaining_energy, soc, value)
+            if seen and (kind := energy_left_kind(*seen)):
+                kinds[b.remaining_energy] = kind  # decided: kept from now on
+        b.energy_left_kind = kind
         if kind == "capacity":
             return round(value, 1) if value else None
         if kind == "remaining":
