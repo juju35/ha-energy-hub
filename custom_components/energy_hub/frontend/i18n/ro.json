@@ -353,7 +353,7 @@
     "irradiance": "Iradianță",
     "weather": "Meteo",
     "tariff_price": "Preț kWh",
-    "tariff_color": "Culoarea zilei"
+    "export_price": "Preț de vânzare",    "tariff_color": "Culoarea zilei"
   },
   "alert_kind": {
     "clipping": "Limitare",

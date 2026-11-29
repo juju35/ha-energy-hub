@@ -353,7 +353,7 @@
     "irradiance": "Einstrahlung",
     "weather": "Wetter",
     "tariff_price": "kWh-Preis",
-    "tariff_color": "Tagesfarbe"
+    "export_price": "Einspeisepreis",    "tariff_color": "Tagesfarbe"
   },
   "alert_kind": {
     "clipping": "Abregelung",

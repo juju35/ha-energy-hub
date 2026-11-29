@@ -293,7 +293,7 @@ def bill(history: History, today: date, import_price: float, export_price: float
         # A day valued at its half hours' prices (import_eur / load_eur) when they were known, else the flat price.
         with_solar = (
             sum(d.get("import_eur", d.get("import", 0) * import_price) for d in recs)
-            - sum(d.get("export", 0) for d in recs) * export_price
+            - sum(d.get("export_eur", d.get("export", 0) * export_price) for d in recs)
         )
         without = sum(d.get("load_eur", d.get("load", 0) * import_price) for d in recs)
         return {"with": _r(with_solar, 2), "without": _r(without, 2)}

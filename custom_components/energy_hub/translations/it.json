@@ -39,7 +39,7 @@
           "forecast_energy_today": "Previsione solare di oggi",
           "irradiance": "Irraggiamento",
           "tariff_price": "Prezzo dell'energia",
-          "tariff_color": "Colore della tariffa"
+          "export_price": "Prezzo di vendita",          "tariff_color": "Colore della tariffa"
         }
       },
       "installation": {

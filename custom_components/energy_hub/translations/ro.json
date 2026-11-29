@@ -39,7 +39,7 @@
           "forecast_energy_today": "Prognoza solară de azi",
           "irradiance": "Iradiere",
           "tariff_price": "Prețul energiei",
-          "tariff_color": "Culoarea tarifului"
+          "export_price": "Preț de vânzare",          "tariff_color": "Culoarea tarifului"
         }
       },
       "installation": {

@@ -39,7 +39,7 @@
           "forecast_energy_today": "Mai napló előrejelzés",
           "irradiance": "Beszugárzás",
           "tariff_price": "Energiaár",
-          "tariff_color": "Tarifa színe"
+          "export_price": "Eladási ár",          "tariff_color": "Tarifa színe"
         }
       },
       "installation": {

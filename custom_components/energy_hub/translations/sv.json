@@ -39,7 +39,7 @@
           "forecast_energy_today": "Solprognos idag",
           "irradiance": "Instrålning",
           "tariff_price": "Energipris",
-          "tariff_color": "Tariffärg"
+          "export_price": "Försäljningspris",          "tariff_color": "Tariffärg"
         }
       },
       "installation": {
