@@ -353,7 +353,8 @@
     "irradiance": "Obsevanje",
     "weather": "Vreme",
     "tariff_price": "Cena kWh",
-    "export_price": "Prodajna cena",    "tariff_color": "Barva dneva"
+    "export_price": "Prodajna cena",
+    "tariff_color": "Barva dneva"
   },
   "alert_kind": {
     "clipping": "Rezanje",

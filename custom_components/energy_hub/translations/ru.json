@@ -39,7 +39,8 @@
           "forecast_energy_today": "Прогноз СЭС на сегодня",
           "irradiance": "Инсоляция",
           "tariff_price": "Цена энергии",
-          "export_price": "Цена продажи",          "tariff_color": "Цвет тарифа"
+          "export_price": "Цена продажи",
+          "tariff_color": "Цвет тарифа"
         }
       },
       "installation": {

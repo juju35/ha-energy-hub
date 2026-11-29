@@ -221,7 +221,10 @@ class History:
                     record["self_eur"] = record.get("self_eur", 0.0) + self_kw * h * price
             if export_price is not None and grid is not None:
                 # Exported kWh are valued at the price of their half hour when it was known.
-                record["export_eur"] = record.get("export_eur", 0.0) + max(-grid, 0.0) * h * export_price
+                exported = max(-grid, 0.0) * h
+                record["export_eur"] = record.get("export_eur", 0.0) + exported * export_price
+                # The kWh so valued: the rest of the day's export (before the entity was set) keeps the flat price.
+                record["export_priced"] = record.get("export_priced", 0.0) + exported
             self._consumers(record, last, reading, h, load, grid, price)
             for name, kw in reading.units.items():
                 record["units"][name] = record["units"].get(name, 0.0) + kw * h

@@ -353,7 +353,8 @@
     "irradiance": "Інсоляція",
     "weather": "Погода",
     "tariff_price": "Ціна кВт·год",
-    "export_price": "Ціна продажу",    "tariff_color": "Колір дня"
+    "export_price": "Ціна продажу",
+    "tariff_color": "Колір дня"
   },
   "alert_kind": {
     "clipping": "Обмеження",

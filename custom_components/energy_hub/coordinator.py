@@ -447,8 +447,13 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return offer.slot_price(now.date(), now.hour * 60 + now.minute, colors)
         return self.cfg.import_price
 
-    def _export_price(self) -> float:
-        """Price of the kWh sold now: the export price entity, else the flat price."""
+    def _export_price(self) -> float | None:
+        """Price of the kWh sold now: the export price entity, else the flat price while it does not answer.
+
+        None when no export price entity is set, so the days keep the flat-price valuation (and follow a change of it).
+        """
+        if not role_entities(self.installation, "export_price"):
+            return None
         if (price := _number(self._role_state("export_price"))) is not None:
             return price
         return self.cfg.export_price

@@ -39,7 +39,8 @@
           "forecast_energy_today": "Данашња прогноза солара",
           "irradiance": "Озраченост",
           "tariff_price": "Цена енергије",
-          "export_price": "Цена извоза",          "tariff_color": "Боја тарифе"
+          "export_price": "Цена извоза",
+          "tariff_color": "Боја тарифе"
         }
       },
       "installation": {

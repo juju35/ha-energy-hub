@@ -39,7 +39,8 @@
           "forecast_energy_today": "Énergie prévue aujourd'hui",
           "irradiance": "Ensoleillement",
           "tariff_price": "Prix de l'énergie",
-          "export_price": "Prix de revente",          "tariff_color": "Couleur du tarif"
+          "export_price": "Prix de revente",
+          "tariff_color": "Couleur du tarif"
         }
       },
       "installation": {

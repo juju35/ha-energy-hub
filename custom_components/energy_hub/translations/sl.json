@@ -39,7 +39,8 @@
           "forecast_energy_today": "Napoved SE za danes",
           "irradiance": "Obsevanje",
           "tariff_price": "Cena energije",
-          "export_price": "Prodajna cena",          "tariff_color": "Barva tarife"
+          "export_price": "Prodajna cena",
+          "tariff_color": "Barva tarife"
         }
       },
       "installation": {

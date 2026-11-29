@@ -397,9 +397,7 @@ def build_snapshot(
     # ---- finances
     def export_eur(d: dict[str, Any]) -> float:
         """Exported energy at its recorded price, or the flat price on older days."""
-        if "export_eur" in d:
-            return d["export_eur"]
-        return d.get("export", 0.0) * cfg.export_price
+        return views.export_value(d, cfg.export_price)
 
     def gain(d: dict[str, Any]) -> float:
         # Self-consumption valued at the price of its half hour when the contract's prices were known that day.
@@ -436,7 +434,6 @@ def build_snapshot(
     year_records = [history.days[k] for k in year_keys]
     direct = sum(max(d["pv"] - d["export"] - sum(d["batt_in"].values()), 0) for d in year_records)
     restored = sum(sum(d["batt_out"].values()) for d in year_records)
-    exported = sum(d["export"] for d in year_records)
     monthly_gains = {}
     for k in days_sorted:
         monthly_gains[k[:7]] = monthly_gains.get(k[:7], 0.0) + gains_by_day[k]
@@ -644,7 +641,9 @@ def build_snapshot(
             "calendar": views.gains_calendar(gains_by_day, today),
             "bill": views.bill(history, today, cfg.import_price, cfg.export_price),
             "import_price": _r(reading.import_price, 4) if reading and reading.import_price else cfg.import_price,
-            "export_price": _r(reading.export_price, 4) if reading and reading.export_price is not None else cfg.export_price,
+            "export_price": (
+                _r(reading.export_price, 4) if reading and reading.export_price is not None else cfg.export_price
+            ),
             "comparator": views.cached_comparator(history, cfg, inst, today),
             "inverter_replacement_cost": cfg.inverter_replacement_cost,
             "inverter_lifetime_years": cfg.inverter_lifetime_years,
