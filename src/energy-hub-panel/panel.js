@@ -1593,7 +1593,7 @@ export class EnergyHubPanel extends HTMLElement {
     onAction('unit-del', (btn) => {
       const [unit] = this._instRows(btn.dataset.ukind).splice(Number(btn.dataset.ui), 1);
       // A unit the profile detected comes back at the next detection unless its entities are ignored (#41).
-      if (unit && unit.declared === false) {
+      if (unit && (unit.detected ?? unit.declared === false)) {
         const ids = ['power', 'voltage', 'current'].map((k) => String(unit[k] || '').trim()).filter(Boolean);
         this._instDraft.ignore = [...new Set([...(this._instDraft.ignore || []), ...ids])];
       }

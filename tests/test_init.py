@@ -534,6 +534,8 @@ async def test_the_settings_payload_lists_the_declared_units(hass: HomeAssistant
     assert settings["strings"][0] == {
         "name": "Toit sud",
         "declared": True,
+        # Declared by hand, no profile found it: removing it leaves its entities alone
+        "detected": False,
         "kwp": 1.5,
         "tilt": 30.0,
         "azimuth": 200.0,
