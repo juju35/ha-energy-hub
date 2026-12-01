@@ -447,3 +447,10 @@ test('a failed save shows its reason next to the button, not only in a tooltip (
   assert.equal(appended.length, 1);
   assert.equal(appended[0].textContent, 'again');
 });
+
+test('the flow gives the energy of the day beside the live power (#54)', () => {
+  const flow = panel('en')._flow();
+  assert.match(flow, /<div class="t1">Solar<\/div><div class="t2">[^<]*kW<span class="tday" title="20 kWh today">20 kWh<\/span>/);
+  assert.match(flow, /<div class="t1">Home<\/div><div class="t2">[^<]*kW<span class="tday" title="15 kWh today">15 kWh<\/span>/);
+  assert.match(flow, /↓ 7\.4 · ↑ 9\.8 kWh/);
+});
