@@ -15,7 +15,9 @@ def _day_full_then_half(history: History, day: date, capacity_kwh: float) -> Non
     """Full at midnight, emptied to 20 % by dawn, charged back to 50 % only (a cloudy day)."""
     start = datetime(day.year, day.month, day.day, tzinfo=TZ)
     t0 = start.timestamp()
-    steps = [(100.0, -2.0)] + [(100.0 - 10 * i, -2.0) for i in range(1, 9)] + [(20.0 + 10 * i, 1.5) for i in range(1, 4)]
+    steps = (
+        [(100.0, -2.0)] + [(100.0 - 10 * i, -2.0) for i in range(1, 9)] + [(20.0 + 10 * i, 1.5) for i in range(1, 4)]
+    )
     for i, (soc, kw) in enumerate(steps):
         when = start + timedelta(minutes=10 * i)
         history.add(Reading(t=t0 + 600 * i, batteries=[BatteryReading("b", soc, kw, capacity_kwh=capacity_kwh)]), when)
