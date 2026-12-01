@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+import voluptuous as vol
 from homeassistant.components import frontend
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -11,7 +12,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.energy_hub.config import parse
+from custom_components.energy_hub.config import DECLARED_UNIT_SCHEMA, parse
 from custom_components.energy_hub.const import (
     CONF_ENTITIES,
     CONF_PANELS,
@@ -654,3 +655,12 @@ async def test_the_pv_total_falls_back_to_the_units_without_a_role(hass: HomeAss
     hass.states.async_set("sensor.string_power", "500", {"unit_of_measurement": "W"})
     reading, _ages = coordinator._read(dt_util.now())
     assert reading.pv_kw == 0.5
+
+
+def test_declared_unit_keeps_the_reason_of_a_wrong_value():
+    """A null is accepted, but a wrong value still says why (#51): the reason shows next to the Save button."""
+    assert DECLARED_UNIT_SCHEMA({"name": "S1", "power": None, "kwp": None, "count_in_total": None})["kwp"] is None
+    with pytest.raises(vol.Invalid, match=r"at least 0\.01"):
+        DECLARED_UNIT_SCHEMA({"name": "S1", "kwp": -1})
+    with pytest.raises(vol.Invalid, match="invalid entity ID"):
+        DECLARED_UNIT_SCHEMA({"name": "S1", "power": "not_an_entity"})

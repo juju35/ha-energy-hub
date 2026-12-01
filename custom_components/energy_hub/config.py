@@ -206,18 +206,19 @@ def _power_or_voltage_current(value: dict[str, Any]) -> dict[str, Any]:
 UNIT_FIELDS: dict[Any, Any] = {
     vol.Required("name"): cv.string,
     # Null: the panel echoes a unit whose power (or voltage/current pair) it never had, so saving the rows as shown
-    # must not fail on a field the user did not fill.
-    vol.Optional("power"): vol.Any(None, cv.entity_id),
-    vol.Optional("voltage"): vol.Any(None, cv.entity_id),
-    vol.Optional("current"): vol.Any(None, cv.entity_id),
-    vol.Optional(CONF_KWP): vol.Any(None, _peak_power(0.01)),
+    # must not fail on a field the user did not fill. The validator comes before None so a wrong value keeps its own
+    # reason (shown next to the Save button, #51) instead of voluptuous' generic "not a valid value".
+    vol.Optional("power"): vol.Any(cv.entity_id, None),
+    vol.Optional("voltage"): vol.Any(cv.entity_id, None),
+    vol.Optional("current"): vol.Any(cv.entity_id, None),
+    vol.Optional(CONF_KWP): vol.Any(_peak_power(0.01), None),
     # Orientation of the plane behind the unit, and whether its production counts in the PV total.
     vol.Optional(CONF_TILT): vol.All(vol.Coerce(float), vol.Range(min=0, max=90)),
     vol.Optional(CONF_AZIMUTH): vol.All(vol.Coerce(float), vol.Range(min=0, max=360)),
     # Absent: counted the 1.9.0 way (inside a pv_power meter, or in the units' sum without one). True: added on
     # top of a pv_power meter that does not read it. False: left out of the total. Null: same as absent, so a client
     # can send back a unit it did not touch.
-    vol.Optional(CONF_COUNT_IN_TOTAL): vol.Any(None, cv.boolean),
+    vol.Optional(CONF_COUNT_IN_TOTAL): vol.Any(cv.boolean, None),
 }
 UNIT_SCHEMA = vol.All(vol.Schema(UNIT_FIELDS), _power_or_voltage_current)
 # Declared from the panel's Settings tab or the options flow: the entity list is validated elsewhere, so a unit
@@ -226,8 +227,8 @@ UNIT_SCHEMA = vol.All(vol.Schema(UNIT_FIELDS), _power_or_voltage_current)
 DECLARED_UNIT_SCHEMA = vol.Schema(
     {
         **UNIT_FIELDS,
-        vol.Optional("declared"): vol.Any(None, cv.boolean),
-        vol.Optional("detected"): vol.Any(None, cv.boolean),
+        vol.Optional("declared"): vol.Any(cv.boolean, None),
+        vol.Optional("detected"): vol.Any(cv.boolean, None),
     }
 )
 
