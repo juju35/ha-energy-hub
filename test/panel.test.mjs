@@ -204,9 +204,10 @@ test('offer comparator, contract and production reference', () => {
 test('large consumers: nodes under the home, stacked in the curves, their tariffs', () => {
   const p = panel('en');
   const flow = p._flow();
-  assert.match(flow, /viewBox="0 0 680 296"/);
-  assert.match(flow, /class="node cnode" title="EV charger"/);
-  assert.match(flow, /class="node cnode" title="Heat pump"/);
+  assert.match(flow, /viewBox="0 0 680 312"/);
+  // Each node: its power, and on a smaller line the energy drawn today (#54)
+  assert.match(flow, /class="node cnode" title="EV charger · 7\.4 kWh today">.*?<div class="t3 ckwh">7\.4 kWh today<\/div>/);
+  assert.match(flow, /class="node cnode" title="Heat pump · 0\.9 kWh today">.*?<div class="t3 ckwh">0\.9 kWh today<\/div>/);
   p._period = 'today';
   const today = p._curve();
   assert.match(today, /<path d="M[^"]+Z" fill="#D4537E" fill-opacity="\.45"\/>/, 'the EV charger is stacked in the day');

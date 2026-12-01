@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.0 - 2026-12-01
+
+### Features
+- Overview: each large consumer under the home in the energy flow shows, on a smaller line under its power, the energy it has drawn today (#54).
+
 ## 1.13.6 - 2026-12-01
 
 ### Fixes

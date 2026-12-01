@@ -383,9 +383,10 @@ export class EnergyHubPanel extends HTMLElement {
     const battState = batt > 0.05 ? this._t('charging') : batt < -0.05 ? this._t('discharging') : fleet?.soc >= 99 ? this._t('full') : this._t('idle');
     const full = items.length === 1 && items[0].hours_to_full != null ? this._t('full_at', { v: this._time(Date.now() / 1000 + items[0].hours_to_full * 3600) }) : '';
     const socBar = fleet?.soc != null ? `<div class="soc"><div style="width:${fleet.soc}%"></div></div>` : '';
-    // Large consumers under the home: the four drawing the most now (then today), each fed from the home.
+    // Large consumers under the home: the four drawing the most now (then today), each fed from the home, with the
+    // power drawn and, on a smaller line, the energy drawn today (#54).
     const cons = this._consumers().slice().sort((a, b) => (b.kw || 0) - (a.kw || 0) || (b.kwh || 0) - (a.kwh || 0)).slice(0, 4);
-    let o = `<svg class="flow" viewBox="0 0 680 ${cons.length ? 296 : 228}" role="img" aria-label="Energy flow">`;
+    let o = `<svg class="flow" viewBox="0 0 680 ${cons.length ? 312 : 228}" role="img" aria-label="Energy flow">`;
     if (cons.length) {
       const mw = 150;
       const gap = 12;
@@ -394,7 +395,8 @@ export class EnergyHubPanel extends HTMLElement {
         const x = left + i * (mw + gap);
         const cx = x + mw / 2;
         o += flowPath(`M340 218 C340 236 ${cx} 230 ${cx} 248`, c.kw || 0, c.color);
-        o += `<foreignObject x="${x}" y="248" width="${mw}" height="44"><div xmlns="http://www.w3.org/1999/xhtml" class="node cnode" title="${ehEsc(c.name)}"><div class="pa" style="background:${c.color}22;color:${c.color}">${ehIcon(c.icon, 15)}</div><div class="tt"><div class="t1">${ehEsc(c.name)}</div><div class="t2">${this._kw(c.kw || 0)}</div></div></div></foreignObject>`;
+        const today = `${this._kwh(c.kwh || 0)} ${this._t('today')}`;
+        o += `<foreignObject x="${x}" y="248" width="${mw}" height="58"><div xmlns="http://www.w3.org/1999/xhtml" class="node cnode" title="${ehEsc(`${c.name} · ${today}`)}"><div class="pa" style="background:${c.color}22;color:${c.color}">${ehIcon(c.icon, 15)}</div><div class="tt"><div class="t1">${ehEsc(c.name)}</div><div class="t2">${this._kw(c.kw || 0)}</div><div class="t3 ckwh">${ehEsc(today)}</div></div></div></foreignObject>`;
       });
     }
     o += flowPath('M340 72 L340 156', pvHome, EH_GREEN);
