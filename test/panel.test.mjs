@@ -500,6 +500,9 @@ test('the production chart draws the grid bought and sold (#57)', () => {
   const today = p._curve();
   assert.match(today, /stroke="#378ADD" stroke-width="1\.4"/);
   assert.match(today, /Grid export<\/span>/);
+  // The EV charger on its own meter is bought apart: the import line carries it, as the day's import does
+  assert.match(today, /stroke="#888780" stroke-width="1\.4"/);
+  assert.match(today, /Grid import<\/span>/);
   for (const period of ['7d', '30d', '12m']) {
     p._period = period;
     const bars = p._curve();

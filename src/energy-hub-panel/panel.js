@@ -417,6 +417,17 @@ export class EnergyHubPanel extends HTMLElement {
     return `${o}</svg>`;
   }
 
+  // The power bought at a point of today's curve: the main meter's import, plus the large consumers on a separate
+  // meter, which it does not see but whose energy the day's import counts (#57). Null when nothing is known.
+  _gridIn() {
+    const separate = (this._data.consumers || []).filter((c) => c.separate_meter).map((c) => c.key);
+    return (r) => {
+      const own = separate.reduce((a, k) => a + Math.max(r.c?.[k] || 0, 0), 0);
+      if (r.grid == null && !own) return null;
+      return Math.max(r.grid || 0, 0) + own;
+    };
+  }
+
   // The large consumers of the snapshot, each with its colour and icon.
   _consumers() {
     const seen = {};
@@ -519,7 +530,8 @@ export class EnergyHubPanel extends HTMLElement {
     start.setHours(5, 0, 0, 0);
     const t0 = start.getTime() / 1000;
     const t1 = t0 + 17 * 3600;
-    const max = Math.max(1, ...rows.map((r) => Math.max(r.pv || 0, r.exp || 0, r.load || 0, Math.abs(r.grid || 0))), d.inverter_max_kw || 0) * 1.1;
+    const gridIn = this._gridIn();
+    const max = Math.max(1, ...rows.map((r) => Math.max(r.pv || 0, r.exp || 0, r.load || 0, gridIn(r) || 0, Math.max(-(r.grid || 0), 0))), d.inverter_max_kw || 0) * 1.1;
     const X = (t) => x0 + ((t - t0) / (t1 - t0)) * (x1 - x0);
     const Y = (v) => 190 - (Math.min(v, max) / max) * 160;
     const YS = (s) => 190 - (s / 100) * 160;
@@ -558,12 +570,13 @@ export class EnergyHubPanel extends HTMLElement {
     if (pv) o += `<path d="${pv}" fill="none" stroke="${EH_AMBER}" stroke-width="2"/>`;
     const exp = line('exp');
     if (exp) o += `<path d="${exp}" fill="none" stroke="var(--secondary-text-color)" stroke-width="1.3" stroke-dasharray="4 4"/>`;
-    // The grid (#57): what is bought (grid > 0) and what is sold (grid < 0), each drawn from the axis up.
-    const gridLine = (sign) => inRange.filter((r) => r.grid != null).map((r, i) => `${i ? 'L' : 'M'}${X(r.t).toFixed(1)} ${Y(Math.max(sign * r.grid, 0)).toFixed(1)}`).join(' ');
-    const hasImport = inRange.some((r) => r.grid > 0.02);
-    const hasExport = inRange.some((r) => r.grid < -0.02);
-    if (hasImport) o += `<path d="${gridLine(1)}" fill="none" stroke="${EH_GRID_GREY}" stroke-width="1.4"/>`;
-    if (hasExport) o += `<path d="${gridLine(-1)}" fill="none" stroke="${EH_BLUE}" stroke-width="1.4"/>`;
+    // The grid (#57): what is bought and what is sold, each drawn from the axis up.
+    const gridLine = (f) => inRange.map((r) => [r, f(r)]).filter(([, v]) => v != null).map(([r, v], i) => `${i ? 'L' : 'M'}${X(r.t).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
+    const gridOut = (r) => (r.grid == null ? null : Math.max(-r.grid, 0));
+    const hasImport = inRange.some((r) => gridIn(r) > 0.02);
+    const hasExport = inRange.some((r) => gridOut(r) > 0.02);
+    if (hasImport) o += `<path d="${gridLine(gridIn)}" fill="none" stroke="${EH_GRID_GREY}" stroke-width="1.4"/>`;
+    if (hasExport) o += `<path d="${gridLine(gridOut)}" fill="none" stroke="${EH_BLUE}" stroke-width="1.4"/>`;
     const load = line('load');
     if (load) o += `<path d="${load}" fill="none" stroke="${EH_VIOLET}" stroke-width="1.8"/>`;
     const soc = line('soc', YS);
@@ -1741,6 +1754,7 @@ export class EnergyHubPanel extends HTMLElement {
     const hit = svg.querySelector('.hit');
     const hov = svg.querySelector('.hov');
     const tip = this.shadowRoot.querySelector('.tip');
+    const gridIn = this._gridIn();
     hit.addEventListener('mousemove', (ev) => {
       const r = svg.getBoundingClientRect();
       const sx = ((ev.clientX - r.left) * 680) / r.width;
@@ -1752,8 +1766,9 @@ export class EnergyHubPanel extends HTMLElement {
       hov.setAttribute('x1', x);
       hov.setAttribute('x2', x);
       hov.style.display = '';
+      const bought = gridIn(best);
       const clipped = this._data.inverter_max_kw && best.exp != null && best.pv != null && best.exp > this._data.inverter_max_kw && best.pv >= 0.97 * this._data.inverter_max_kw;
-      tip.innerHTML = `<b>${this._time(best.t)}</b><br>${ehEsc(this._t('production'))} ${this._kw(best.pv)}<br>${ehEsc(this._t('forecast'))} ${this._kw(best.exp)}<br>${ehEsc(this._t('consumption'))} ${this._kw(best.load)}${best.grid > 0.02 ? `<br>${ehEsc(this._t('role.grid_import_energy'))} ${this._kw(best.grid)}` : best.grid < -0.02 ? `<br>${ehEsc(this._t('role.grid_export_energy'))} ${this._kw(-best.grid)}` : ''}${this._consumers().filter((c) => best.c?.[c.key] > 0.01).map((c) => `<br><span style="color:${c.color}">●</span> ${ehEsc(c.name)} ${this._kw(best.c[c.key])}`).join('')}${best.soc != null ? `<br>${ehEsc(this._t('battery'))} ${this._num(best.soc, 0)} %` : ''}${clipped ? `<br><span style="color:${EH_RED}">${ehEsc(this._t('clipped', { v: this._kw(best.exp - best.pv) }))}</span>` : ''}`;
+      tip.innerHTML = `<b>${this._time(best.t)}</b><br>${ehEsc(this._t('production'))} ${this._kw(best.pv)}<br>${ehEsc(this._t('forecast'))} ${this._kw(best.exp)}<br>${ehEsc(this._t('consumption'))} ${this._kw(best.load)}${bought > 0.02 ? `<br>${ehEsc(this._t('role.grid_import_energy'))} ${this._kw(bought)}` : ''}${best.grid < -0.02 ? `<br>${ehEsc(this._t('role.grid_export_energy'))} ${this._kw(-best.grid)}` : ''}${this._consumers().filter((c) => best.c?.[c.key] > 0.01).map((c) => `<br><span style="color:${c.color}">●</span> ${ehEsc(c.name)} ${this._kw(best.c[c.key])}`).join('')}${best.soc != null ? `<br>${ehEsc(this._t('battery'))} ${this._num(best.soc, 0)} %` : ''}${clipped ? `<br><span style="color:${EH_RED}">${ehEsc(this._t('clipped', { v: this._kw(best.exp - best.pv) }))}</span>` : ''}`;
       tip.style.display = 'block';
       const px = (x * r.width) / 680;
       tip.style.left = `${px > r.width / 2 ? px - tip.offsetWidth - 10 : px + 10}px`;
