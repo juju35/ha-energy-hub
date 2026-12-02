@@ -490,5 +490,21 @@ test('the flow gives the energy of the day beside the live power (#54)', () => {
   const flow = panel('en')._flow();
   assert.match(flow, /<div class="t1">Solar<\/div><div class="t2">[^<]*kW<span class="tday" title="20 kWh today">20 kWh<\/span>/);
   assert.match(flow, /<div class="t1">Home<\/div><div class="t2">[^<]*kW<span class="tday" title="15 kWh today">15 kWh<\/span>/);
-  assert.match(flow, /↓ 7\.4 · ↑ 9\.8 kWh/);
+  // Bought and sold, each with its unit and named in a tooltip; arrows follow the drawing (#57)
+  assert.match(flow, /<span title="Grid import · 7\.4 kWh today">← 7\.4 kWh<\/span> · <span title="Grid export · 9\.8 kWh today">→ 9\.8 kWh<\/span>/);
+});
+
+test('the production chart draws the grid bought and sold (#57)', () => {
+  const p = panel('en');
+  p._period = 'today';
+  const today = p._curve();
+  assert.match(today, /stroke="#378ADD" stroke-width="1\.4"/);
+  assert.match(today, /Grid export<\/span>/);
+  for (const period of ['7d', '30d', '12m']) {
+    p._period = period;
+    const bars = p._curve();
+    assert.match(bars, /stroke="#888780" stroke-width="1\.4"/, period);
+    assert.match(bars, /Grid import<\/span>/, period);
+    assert.match(bars, / · Grid import [\d.]+ kWh · Grid export [\d.]+ kWh/, period);
+  }
 });
