@@ -1,7 +1,7 @@
 // ── energy-hub-panel ─────────────────────────────────────────────────────────
 import { EH_ICONS, EH_TABS, ENERGY_HUB_PANEL_VERSION } from "./core.js";
 import { EH_I18N, EH_LANGS } from "./strings.js";
-import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_GRID_GREY, EH_RED, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehTicks } from "./colours-helpers.js";
+import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_RED, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehTicks } from "./colours-helpers.js";
 import { EH_CSS } from "./styles.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -203,6 +203,12 @@ export class EnergyHubPanel extends HTMLElement {
 
   get _dark() {
     return !!this._hass?.themes?.darkMode;
+  }
+
+  // The grid import's colour, in the flow and the charts: a solid grey a step away from the secondary text colour of
+  // the forecast's dashes, darker on a light theme and lighter on a dark one (#57).
+  get _gridInColour() {
+    return this._dark ? '#D3D1C7' : '#5F5E5A';
   }
 
   _setTab(tab) {
@@ -408,7 +414,7 @@ export class EnergyHubPanel extends HTMLElement {
     }
     o += flowPath('M340 72 L340 156', pvHome, EH_GREEN);
     if (fleet) o += flowPath('M285 46 C185 46 120 84 120 156', batt, EH_TEAL, batt < 0);
-    o += flowPath('M395 46 C495 46 560 84 560 156', grid, grid < 0 ? EH_BLUE : EH_GRID_GREY, grid > 0);
+    o += flowPath('M395 46 C495 46 560 84 560 156', grid, grid < 0 ? EH_BLUE : this._gridInColour, grid > 0);
     o += label(378, 112, pvHome) + (fleet ? label(178, 74, batt) : '') + label(502, 74, grid);
     o += node(250, 12, 'white-balance-sunny', '#FAEEDA', '#854F0B', this._t('solar'), `${this._kw(pv)}${day(T.pv_kwh)}`, L.peak_share != null ? this._t('of_peak', { v: this._pct(L.peak_share) }) : '');
     if (fleet) o += node(30, 156, 'battery-charging', '#E1F5EE', '#0F6E56', `${battName} · ${battState}`, this._pct(fleet.soc / 100), full, socBar);
@@ -500,23 +506,24 @@ export class EnergyHubPanel extends HTMLElement {
         }
         if (r.exp) o += `<line x1="${(cx - bw / 2 - 2).toFixed(1)}" x2="${(cx + bw / 2 + 2).toFixed(1)}" y1="${Y(r.exp).toFixed(1)}" y2="${Y(r.exp).toFixed(1)}" stroke="var(--secondary-text-color)" stroke-width="1.4" stroke-dasharray="3 2"/>`;
         o += '</g>';
-        if (r.load != null) loadPts.push(`${cx.toFixed(1)} ${Y(r.load).toFixed(1)}`);
-        if (r.import != null) importPts.push(`${cx.toFixed(1)} ${Y(r.import).toFixed(1)}`);
-        if (r.export != null) exportPts.push(`${cx.toFixed(1)} ${Y(r.export).toFixed(1)}`);
+        if (r.load != null) loadPts.push({ x: cx.toFixed(1), y: Y(r.load).toFixed(1), v: r.load });
+        if (r.import != null) importPts.push({ x: cx.toFixed(1), y: Y(r.import).toFixed(1), v: r.import });
+        if (r.export != null) exportPts.push({ x: cx.toFixed(1), y: Y(r.export).toFixed(1), v: r.export });
         const every = period === '30d' ? 5 : 1;
         if (i % every === 0 || i === rows.length - 1) o += `<text class="svgt" x="${cx.toFixed(1)}" y="208" text-anchor="middle">${ehEsc(label)}</text>`;
       });
       // Consumption, then the energy bought from and sold to the grid (#57), each a line of daily points.
-      const dotted = (pts, color, width) => (pts.length > 1 ? `<path d="M${pts.join(' L')}" fill="none" stroke="${color}" stroke-width="${width}"/>${pts.map((p) => `<circle cx="${p.split(' ')[0]}" cy="${p.split(' ')[1]}" r="2.2" fill="${color}"/>`).join('')}` : '');
+      // A grid day with nothing bought (or sold) keeps its line on the axis but no point there.
+      const dotted = (pts, color, width, skipZero = false) => (pts.length > 1 ? `<path d="M${pts.map((p) => `${p.x} ${p.y}`).join(' L')}" fill="none" stroke="${color}" stroke-width="${width}"/>${pts.filter((p) => !skipZero || p.v > 0.01).map((p) => `<circle cx="${p.x}" cy="${p.y}" r="2.2" fill="${color}"/>`).join('')}` : '');
       const hasImport = rows.some((r) => r.import > 0.01);
       const hasExport = rows.some((r) => r.export > 0.01);
-      if (hasImport) o += dotted(importPts, EH_GRID_GREY, 1.4);
-      if (hasExport) o += dotted(exportPts, EH_BLUE, 1.4);
+      if (hasImport) o += dotted(importPts, this._gridInColour, 1.4, true);
+      if (hasExport) o += dotted(exportPts, EH_BLUE, 1.4, true);
       o += dotted(loadPts, EH_VIOLET, 1.8);
       o += '</svg>';
       const total = rows.reduce((a, r) => a + (r.pv || 0), 0);
       const totalExp = rows.reduce((a, r) => a + (r.exp || 0), 0);
-      const legend = `${chip(EH_AMBER, this._t('production'))}${chip('var(--secondary-text-color)', this._t('forecast'), true)}${chip(EH_VIOLET, this._t('consumption'))}${hasImport ? chip(EH_GRID_GREY, this._t('role.grid_import_energy')) : ''}${hasExport ? chip(EH_BLUE, this._t('role.grid_export_energy')) : ''}${consChips}${rows.some((r) => r.clipped > 0.01) ? hatchChip : ''}`;
+      const legend = `${chip(EH_AMBER, this._t('production'))}${chip('var(--secondary-text-color)', this._t('forecast'), true)}${chip(EH_VIOLET, this._t('consumption'))}${hasImport ? chip(this._gridInColour, this._t('role.grid_import_energy')) : ''}${hasExport ? chip(EH_BLUE, this._t('role.grid_export_energy')) : ''}${consChips}${rows.some((r) => r.clipped > 0.01) ? hatchChip : ''}`;
       this._curveMeta = null;
       return this._box(this._t('production'), '', `<div class="hd sub">${seg}<span class="hint">${ehEsc(this._t('produced_of', { a: this._kwh(total), b: this._kwh(totalExp) }))}</span></div><div class="legend">${legend}</div>${o}`);
     }
@@ -575,7 +582,7 @@ export class EnergyHubPanel extends HTMLElement {
     const gridOut = (r) => (r.grid == null ? null : Math.max(-r.grid, 0));
     const hasImport = inRange.some((r) => gridIn(r) > 0.02);
     const hasExport = inRange.some((r) => gridOut(r) > 0.02);
-    if (hasImport) o += `<path d="${gridLine(gridIn)}" fill="none" stroke="${EH_GRID_GREY}" stroke-width="1.4"/>`;
+    if (hasImport) o += `<path d="${gridLine(gridIn)}" fill="none" stroke="${this._gridInColour}" stroke-width="1.4"/>`;
     if (hasExport) o += `<path d="${gridLine(gridOut)}" fill="none" stroke="${EH_BLUE}" stroke-width="1.4"/>`;
     const load = line('load');
     if (load) o += `<path d="${load}" fill="none" stroke="${EH_VIOLET}" stroke-width="1.8"/>`;
@@ -589,7 +596,7 @@ export class EnergyHubPanel extends HTMLElement {
       o += `<text class="svgt" x="${X(t)}" y="208" text-anchor="middle">${this._lang === 'fr' ? `${h} h` : `${h}:00`}</text>`;
     }
     o += `<line class="hov" x1="0" x2="0" y1="30" y2="190" stroke="var(--secondary-text-color)" stroke-width=".5" style="display:none"/><rect class="hit" x="${x0}" y="30" width="${x1 - x0}" height="160" fill="transparent"/></svg>`;
-    const legend = `${chip(EH_AMBER, this._t('production'))}${chip('var(--secondary-text-color)', this._t('forecast'), true)}${chip(EH_VIOLET, this._t('consumption'))}${hasImport ? chip(EH_GRID_GREY, this._t('role.grid_import_energy')) : ''}${hasExport ? chip(EH_BLUE, this._t('role.grid_export_energy')) : ''}${consChips}${chip(EH_TEAL, this._t('battery_pct'))}${chip(EH_RED, 'Pmax', true)}${clipped.length ? hatchChip : ''}`;
+    const legend = `${chip(EH_AMBER, this._t('production'))}${chip('var(--secondary-text-color)', this._t('forecast'), true)}${chip(EH_VIOLET, this._t('consumption'))}${hasImport ? chip(this._gridInColour, this._t('role.grid_import_energy')) : ''}${hasExport ? chip(EH_BLUE, this._t('role.grid_export_energy')) : ''}${consChips}${chip(EH_TEAL, this._t('battery_pct'))}${chip(EH_RED, 'Pmax', true)}${clipped.length ? hatchChip : ''}`;
     this._curveMeta = { t0, t1, x0, x1, max, rows: inRange };
     return this._box(this._t('production'), '', `<div class="hd sub">${seg}<span class="hint">${ehEsc(this._t('produced_of', { a: this._kwh(d.today.pv_kwh), b: this._kwh(d.today.expected_kwh) }))}</span></div><div class="legend">${legend}</div><div class="curvewrap">${o}<div class="tip"></div></div><div class="hint">${ehEsc(this._t('hover_hint'))}</div>`);
   }

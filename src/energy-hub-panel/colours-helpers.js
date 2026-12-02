@@ -5,7 +5,6 @@ export const EH_AMBER = '#BA7517';
 export const EH_GREEN = '#3B6D11';
 export const EH_TEAL = '#1D9E75';
 export const EH_BLUE = '#378ADD';
-export const EH_GRID_GREY = '#888780';
 export const EH_RED = '#E24B4A';
 export const EH_VIOLET = '#7F77DD';
 // Large consumers: a colour and an icon per kind; a second consumer of the same kind takes the next shade.
