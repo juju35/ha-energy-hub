@@ -13,6 +13,9 @@ Energy Hub works as soon as it finds a solar sensor. A few details make its figu
 1. TOC
 {:toc}
 
+{: .summary }
+**In short.** Energy Hub already works. Each step below makes its figures more accurate — the roof first, then the inverter, the tariff and the installation cost. Do the first one or two, stop whenever you like.
+
 ## Panel or YAML?
 
 | What | In the panel | In YAML |

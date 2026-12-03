@@ -10,6 +10,9 @@ permalink: /
 
 # Energy Hub user guide
 
+{: .summary }
+**In short.** Install Energy Hub, add it, and an **Energy** page appears in your sidebar, already filled with *your* installation: what your panels produce, what your home uses, your batteries, your losses and your savings. Nothing to build, no YAML needed to start.
+
 Energy Hub adds an **Energy** panel to the Home Assistant sidebar. It shows what your solar panels produce, what your home uses, how your batteries are doing, what you lose and what you save.
 
 You don't build anything: Energy Hub finds the solar, battery and meter integrations you already have and fills the panel by itself.

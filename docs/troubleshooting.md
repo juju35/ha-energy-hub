@@ -11,6 +11,9 @@ subtitle: The usual questions, and how to fix what looks wrong
 1. TOC
 {:toc}
 
+{: .summary }
+**In short.** Most surprises come from a sensor read the wrong way (grid or battery sign), a value counted twice, or a browser that still shows the old version. Below, the usual questions and how to fix them.
+
 ## The Energy entry is not in the sidebar
 
 - Check that the integration is added in **Settings → Devices & services**.

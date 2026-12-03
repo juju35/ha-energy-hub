@@ -11,6 +11,9 @@ subtitle: Install, add the integration, try the demo
 1. TOC
 {:toc}
 
+{: .summary }
+**In short.** Install from the Marketplace, restart, add the integration — there's no question to answer. The **Energy** panel then appears in the sidebar. No solar panels? Try the demo mode.
+
 ## What you need
 
 - **Home Assistant 2024.12** or later.

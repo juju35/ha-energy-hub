@@ -13,6 +13,9 @@ Energy Hub guesses your installation. Take three minutes to check its guesses: e
 1. TOC
 {:toc}
 
+{: .summary }
+**In short.** Energy Hub guesses your installation by itself. Open **Energy → Settings**, glance at the checks and the suggestions, and fix a sensor if one is wrong. Three minutes, once.
+
 ## Open the Settings tab
 
 Open **Energy → Settings**. It has five sub-tabs: **Sources**, **Installation**, **Tariffs**, **Alerts** and **YAML**.
@@ -55,6 +58,9 @@ The **Suggestions** box, when it shows, tells you what would improve the results
 The **Data quality · 24 h** box shows, for each sensor used, the last 24 hours: green when a value was read, red when it was missing. Lots of red means the source integration drops out; Energy Hub raises a **Source not updating** alert when an entity in use becomes unavailable.
 
 ## Fix a wrong or missing sensor
+
+{: .example }
+**Example.** You have two inverters, one on the house and one on the garage. Energy Hub only found the first one: in **Solar power**, add the garage inverter's sensor after the first, separated by a comma. The two are added up and the panel shows your whole production.
 
 In **Settings → Sources → Entities**, each role (solar power, grid power, home power, forecast…) shows the entity used. To change one:
 
