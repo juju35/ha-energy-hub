@@ -1,14 +1,12 @@
 ---
 title: Glossary
-nav_order: 8
+order: 7
 icon: mdiBookAlphabet
 subtitle: The words of the panel, in plain language
 ---
 
-# Glossary
-
-{: .summary }
-**In short.** The words of the panel, in plain language — with an example for the ones that matter most.
+> [!SUMMARY]
+> The words of the panel, in plain language — with an example for the ones that matter most.
 
 | Word | Meaning |
 |---|---|

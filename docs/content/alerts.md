@@ -1,18 +1,12 @@
 ---
 title: Alerts and notifications
-nav_order: 6
+order: 6
 icon: mdiBellOutline
 subtitle: Be told when something goes wrong, once a day at most
 ---
 
-# Alerts and notifications
-{: .no_toc }
-
-1. TOC
-{:toc}
-
-{: .summary }
-**In short.** Energy Hub tells you when something is wrong with your installation — a panel lagging, the inverter capping, dirt on the panels, a battery cell drifting, a sensor that stopped — **once a day at most**. Alerts show in the panel; to get them on your phone, give a notify target.
+> [!SUMMARY]
+> Energy Hub tells you when something is wrong with your installation — a panel lagging, the inverter capping, dirt on the panels, a battery cell drifting, a sensor that stopped — **once a day at most**. Alerts show in the panel; to get them on your phone, give a notify target.
 
 ## The alerts
 
@@ -30,7 +24,7 @@ Energy Hub watches your installation and raises an alert when:
 
 Alerts show in the **Overview** tab and as a number on the **Energy** entry of the sidebar (red when one is an error). The rules are listed in **Settings → Alerts**.
 
-<img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-settings-alerts.png" alt="Settings, Alerts sub-tab" width="760">
+![Settings, Alerts sub-tab](shot:settings-alerts|760)
 
 ## Notifications
 
