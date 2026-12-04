@@ -2,12 +2,14 @@ name: FusionSolarPlus
 platform: fusionsolarplus
 status: beta
 url: https://github.com/JortvanSchijndel/FusionSolarPlus
+# The same inverter as Huawei Solar (local): its production is never added on top of it.
+same_hardware: [huawei_solar]
 # Huawei FusionSolar (cloud portal) through the FusionSolarPlus custom integration.
 # The plant carries the installation total (flow_solar_power, today_energy); the inverter its own share
 # (rated_power); each MPPT input is a string (pv_1, pv_2) and each optimizer a panel.
 roles:
   pv_power: ['flow_solar_power$']
-  pv_energy: ['^total_energy$', '^today_energy$']
+  pv_energy: ['(?:^|_)total_energy$', '(?:^|_)today_energy$']
   grid_import_energy: ['imported_grid_energy$']
   grid_export_energy: ['pv_feed_in_energy$']
   inverter_max_power: ['rated_power$']

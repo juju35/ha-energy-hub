@@ -3,6 +3,8 @@ platform: mqtt
 match_device: ['opendtu', 'ahoy', 'hoymiles', '^hm[sst]?-', 'tsun']
 status: beta
 url: https://github.com/tbnobody/OpenDTU
+# The same hardware as Hoymiles S-Miles Home (cloud): its production is never added on top of it.
+same_hardware: [hoymiles_home]
 roles:
   pv_power: ['_power_dc$', 'ac_power$']
   pv_energy: ['yieldtotal$', 'yield_total$']

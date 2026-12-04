@@ -366,7 +366,7 @@ def settings_yaml(cfg, inst) -> str:
             if u.count_in_total is not None:
                 lines.append(f"      count_in_total: {str(u.count_in_total).lower()}")
             if u.system:
-                lines.append(f"      system: {u.system}")
+                lines.append(f'      system: "{u.system}"')
     if inst.batteries:
         lines.append("  batteries:")
         for b in inst.batteries:
@@ -433,8 +433,9 @@ def settings_yaml(cfg, inst) -> str:
         if cfg.systems:
             lines.append("    systems:")
             for name, s in cfg.systems.items():
-                lines.append(f"      {name}:")
-                lines.append(f"        cost: {s.cost:g}")
+                lines.append(f'      "{name}":')
+                if s.cost:
+                    lines.append(f"        cost: {s.cost:g}")
                 lines.append(f"        subsidy: {s.subsidy:g}")
                 if s.commissioned:
                     lines.append(f"        commissioned: {s.commissioned.isoformat()}")

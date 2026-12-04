@@ -46,6 +46,8 @@ class Profile:
     signs: dict[str, str]
     capabilities: dict[str, str]
     match_device: list[re.Pattern]
+    # Profiles reading the same hardware another way (cloud vs local): their pv_power is never added to this one's.
+    same_hardware: list[str] = field(default_factory=list)
 
 
 def _patterns(section: dict[str, list[str]] | None) -> dict[str, list[re.Pattern]]:
@@ -92,6 +94,7 @@ def _profile(path: Path) -> Profile:
         signs=dict(raw.get("signs") or {}),
         capabilities=dict(raw.get("capabilities") or {}),
         match_device=[re.compile(p, re.IGNORECASE) for p in raw.get("match_device", [])],
+        same_hardware=list(raw.get("same_hardware") or []),
     )
 
 
@@ -321,8 +324,13 @@ def _apply_profile(
         if role not in inst.roles:
             inst.roles[role] = entity_id
             used.append(entity_id)
-        elif role in MULTI_ROLES and entity_id not in role_entities(inst, role):
-            # A second source for an added-up role (two PV arrays, two inverters): the coordinator sums the two.
+        elif (
+            role in MULTI_ROLES
+            and entity_id not in role_entities(inst, role)
+            and not any(s.key in profile.same_hardware for s in inst.sources)
+        ):
+            # A second source for an added-up role (two PV arrays, two inverters): the coordinator sums the two —
+            # unless an integration reading the same inverter another way is already there (it would count twice).
             inst.alternatives.setdefault(role, []).append(entity_id)
             used.append(entity_id)
     for sign_role, sign in profile.signs.items():

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from custom_components.energy_hub import _unit_payload
-from custom_components.energy_hub.config import HubConfig, UnitConfig, parse
+from custom_components.energy_hub.config import HubConfig, UnitConfig, net_cost, parse
 from custom_components.energy_hub.const import CONF_ENTITIES, CONF_PANELS, CONF_PLANES, CONF_STRINGS
 from custom_components.energy_hub.sources import Installation, UnitSource, _apply_yaml, role_entities
 
@@ -193,3 +193,26 @@ def test_a_peak_power_typed_in_wp_is_read_in_kwp() -> None:
     assert msg[CONF_STRINGS][0]["kwp"] == 5.955
     assert msg[CONF_PLANES][0]["kwp"] == 3.28
     assert schema({CONF_STRINGS: [{"name": "Big", "kwp": 1000}]})[CONF_STRINGS][0]["kwp"] == 1000
+
+
+def test_systems_add_their_cost_to_the_installation() -> None:
+    """A cost per system, keyed by its display name, adds to the installation's own; the array dates from the first."""
+    cfg = parse(
+        {
+            "installation": {
+                "cost": 1000,
+                "systems": {
+                    "FusionSolarPlus": {"cost": 6000, "subsidy": 500, "commissioned": "2024-03-01"},
+                    "Indevolt": {"cost": 3000, "commissioned": "2023-06-01"},
+                    "Spare": {"subsidy": 100},
+                },
+            }
+        }
+    )
+    assert set(cfg.systems) == {"FusionSolarPlus", "Indevolt", "Spare"}
+    assert net_cost(cfg) == 1000 + 5500 + 3000
+    assert cfg.commissioned.isoformat() == "2023-06-01"
+
+
+def test_no_cost_anywhere_means_no_net_cost() -> None:
+    assert net_cost(parse({"installation": {"systems": {"Indevolt": {"subsidy": 100}}}})) is None

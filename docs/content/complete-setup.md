@@ -96,7 +96,7 @@ energy_hub:
     commissioned: 2023-04-12   # date the panels were switched on
 ```
 
-With **two solar systems** (for example a Huawei FusionSolar and an Indevolt), give each one its own cost; they are summed into the payback:
+With **two solar systems** (for example a Huawei FusionSolar and an Indevolt), give each one its own cost under `systems:`, named as you like. Their costs, minus their subsidies, are added to the `cost` above if you set one, and the payback starts from the earliest `commissioned` date when the installation has none of its own:
 
 ```yaml
 energy_hub:
@@ -147,7 +147,7 @@ If it has **its own meter and contract**, add `separate_meter: true` and its pri
 
 With micro-inverters or optimizers, Energy Hub usually finds each panel and draws its yield on a roof drawing. If a string or a panel is missing (template sensors, an unusual integration), add it in **Settings → Sources → Panels & strings → Add a line**, or in YAML with `strings:` / `panels:`.
 
-Strings and panels detected from **two integrations** are grouped by their **system** (the source integration's name) in the Production tab. To move one under another system, set `system:` on it:
+Strings and panels detected from **two integrations** are grouped by their **system** (the source integration's name) in the Production tab, and the production of both is added up. To move one under another system, set `system:` on it:
 
 ```yaml
 energy_hub:
@@ -156,6 +156,9 @@ energy_hub:
       power: sensor.roof_panel_power
       system: FusionSolarPlus
 ```
+
+> [!NOTE]
+> Two integrations that read the **same inverter** (Huawei Solar and FusionSolarPlus, or OpenDTU and Hoymiles S-Miles Home) are not added up: the first one found counts.
 
 An input with nothing wired to it (an unused MPPT input) is hidden as long as it has never produced. To leave out an entity for good, click **Remove** next to it, or list it under `ignore:`.
 

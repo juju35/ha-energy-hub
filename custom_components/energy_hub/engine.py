@@ -44,6 +44,7 @@ from .analytics.strings import (
     unit_losses,
 )
 from .config import MULTI_ROLES, ROLES, HubConfig
+from .config import net_cost as array_net_cost
 from .history import History, Reading
 from .sources import DEFAULT_CAPACITY_KWH, Installation, role_entities
 
@@ -422,11 +423,7 @@ def build_snapshot(
         missing = (date.fromisoformat(days_sorted[0]) - cfg.commissioned).days / 365.25
         since += missing * (year_gain * 365 / max(len(year_keys), 1))
     yearly = year_gain * 365 / max(len(year_keys), 1)
-    net_cost = (
-        sum((s.cost or 0.0) - s.subsidy for s in cfg.systems.values())
-        if cfg.systems
-        else ((cfg.cost - cfg.subsidy) if cfg.cost else None)
-    )
+    net_cost = array_net_cost(cfg)
     pay = (
         payback(
             net_cost,
@@ -660,7 +657,7 @@ def build_snapshot(
                     "name": name,
                     "cost": s.cost,
                     "subsidy": s.subsidy,
-                    "net_cost": (s.cost or 0.0) - s.subsidy,
+                    "net_cost": s.cost - s.subsidy if s.cost else None,
                     "commissioned": s.commissioned.isoformat() if s.commissioned else None,
                 }
                 for name, s in cfg.systems.items()

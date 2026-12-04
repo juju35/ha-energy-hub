@@ -238,8 +238,6 @@ COST_FIELDS: dict[Any, Any] = {
     vol.Optional("cost"): vol.Coerce(float),
     vol.Optional("subsidy", default=0): vol.Coerce(float),
     vol.Optional("commissioned"): cv.date,
-    vol.Optional("inverter_replacement_cost", default=1400): vol.Coerce(float),
-    vol.Optional("inverter_lifetime_years", default=12): vol.Coerce(float),
 }
 
 # The installation the user declares (admin websocket command energy_hub/set_installation, options flow):
@@ -285,8 +283,10 @@ YAML_SCHEMA = vol.Schema(
         vol.Optional(CONF_INSTALLATION, default={}): vol.Schema(
             {
                 **COST_FIELDS,
-                # Cost of each system (keyed by the source integration's name), summed into the payback.
-                vol.Optional("systems", default={}): {cv.slug: vol.Schema(COST_FIELDS)},
+                vol.Optional("inverter_replacement_cost", default=1400): vol.Coerce(float),
+                vol.Optional("inverter_lifetime_years", default=12): vol.Coerce(float),
+                # Cost of each system (keyed by its name, e.g. the source integration's), added to the payback.
+                vol.Optional("systems", default={}): {cv.string: vol.Schema(COST_FIELDS)},
             }
         ),
         vol.Optional(CONF_NOTIFY): cv.string,
@@ -350,8 +350,6 @@ class SystemConfig:
     cost: float | None = None
     subsidy: float = 0.0
     commissioned: date | None = None
-    inverter_replacement_cost: float = 1400.0
-    inverter_lifetime_years: float = 12.0
 
 
 @dataclass(slots=True)
@@ -383,7 +381,7 @@ class HubConfig:
     commissioned: date | None = None
     inverter_replacement_cost: float = 1400.0
     inverter_lifetime_years: float = 12.0
-    # Cost per system (keyed by the source integration's name): when present, the total payback uses their sum.
+    # Cost per system (keyed by its name): added to the installation's own cost in the payback.
     systems: dict[str, SystemConfig] = field(default_factory=dict)
     notify: str | None = None
 
@@ -420,6 +418,13 @@ def _units(values: list[dict[str, Any]]) -> list[UnitConfig]:
         UnitConfig(**{key: value for key, value in unit.items() if key not in _READ_ONLY_UNIT_KEYS})
         for unit in map(DECLARED_UNIT_SCHEMA, values)
     ]
+
+
+def net_cost(cfg: HubConfig) -> float | None:
+    """Net cost of the array: the installation's own cost plus each system's, minus subsidies (None: no cost)."""
+    costs = [(cfg.cost, cfg.subsidy), *((s.cost, s.subsidy) for s in cfg.systems.values())]
+    parts = [cost - subsidy for cost, subsidy in costs if cost]
+    return sum(parts) if parts else None
 
 
 def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> HubConfig:
@@ -506,7 +511,9 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
         weather=data.get(CONF_WEATHER),
         cost=inst.get("cost"),
         subsidy=inst["subsidy"],
-        commissioned=inst.get("commissioned"),
+        # Without a date of its own, the array dates from its first system.
+        commissioned=inst.get("commissioned")
+        or min((s["commissioned"] for s in inst.get("systems", {}).values() if s.get("commissioned")), default=None),
         inverter_replacement_cost=inst["inverter_replacement_cost"],
         inverter_lifetime_years=inst["inverter_lifetime_years"],
         systems={
@@ -514,8 +521,6 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
                 cost=s.get("cost"),
                 subsidy=s.get("subsidy", 0.0),
                 commissioned=s.get("commissioned"),
-                inverter_replacement_cost=s.get("inverter_replacement_cost", 1400.0),
-                inverter_lifetime_years=s.get("inverter_lifetime_years", 12.0),
             )
             for key, s in inst.get("systems", {}).items()
         },

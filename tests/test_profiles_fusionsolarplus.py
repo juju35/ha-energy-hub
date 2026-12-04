@@ -17,7 +17,7 @@ from custom_components.energy_hub.config import parse
 from custom_components.energy_hub.const import DOMAIN
 from custom_components.energy_hub.coordinator import EnergyHubCoordinator
 from custom_components.energy_hub.history import Reading
-from custom_components.energy_hub.sources import discover, load_profiles
+from custom_components.energy_hub.sources import discover, load_profiles, role_entities
 
 PLATFORM = "fusionsolarplus"
 PLANT_SERIAL = "ne_151700628"
@@ -96,3 +96,45 @@ async def test_fusionsolarplus_inverters_only_fall_back_to_strings(hass: HomeAss
     assert "pv_power" not in inst.roles
     assert len(inst.strings) == 2
     assert _read(hass, inst).pv_kw == 1.23  # 0.62 + 0.61
+
+
+async def test_fusionsolarplus_prefixed_plant_energy_is_detected(hass: HomeAssistant) -> None:
+    """A plant whose energies carry the `fsp_<serial>_` prefix too: the suffix still matches."""
+    _sensor(hass, f"fsp_{PLANT_SERIAL}_flow_solar_power", "2.4", "kW")
+    _sensor(hass, f"fsp_{PLANT_SERIAL}_total_energy", "4821.3", "kWh")
+
+    inst = discover(hass, parse({}, {}), None, load_profiles())
+
+    assert inst.roles["pv_energy"] == f"sensor.fsp_{PLANT_SERIAL}_total_energy"
+
+
+def _other_platform(hass: HomeAssistant, platform: str, object_id: str, value: str) -> None:
+    entry = MockConfigEntry(domain=platform)
+    entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create("sensor", platform, object_id, suggested_object_id=object_id)
+    hass.states.async_set(f"sensor.{object_id}", value, {"unit_of_measurement": "kW"})
+
+
+async def test_two_solar_systems_add_up(hass: HomeAssistant) -> None:
+    """FusionSolarPlus and Indevolt are two arrays: both pv_power sensors count."""
+    _sensor(hass, f"fsp_{PLANT_SERIAL}_flow_solar_power", "2.4", "kW")
+    _other_platform(hass, "indevolt", "indevolt_dc_output_power", "0.8")
+
+    inst = discover(hass, parse({}, {}), None, load_profiles())
+
+    assert sorted(role_entities(inst, "pv_power")) == [
+        f"sensor.fsp_{PLANT_SERIAL}_flow_solar_power",
+        "sensor.indevolt_dc_output_power",
+    ]
+    assert _read(hass, inst).pv_kw == 3.2
+
+
+async def test_the_same_inverter_read_twice_is_not_added_up(hass: HomeAssistant) -> None:
+    """Huawei Solar (local) and FusionSolarPlus (cloud) read one inverter: its production counts once."""
+    _sensor(hass, f"fsp_{PLANT_SERIAL}_flow_solar_power", "2.4", "kW")
+    _other_platform(hass, "huawei_solar", "inverter_input_power", "2.4")
+
+    inst = discover(hass, parse({}, {}), None, load_profiles())
+
+    assert len(role_entities(inst, "pv_power")) == 1
+    assert _read(hass, inst).pv_kw == 2.4
