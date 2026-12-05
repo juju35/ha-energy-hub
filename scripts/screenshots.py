@@ -125,7 +125,10 @@ def main() -> None:
     out.mkdir(exist_ok=True)
     panel = PANEL.read_text(encoding="utf-8")
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=args.chrome) if args.chrome else pw.chromium.launch()
+        # --disable-partial-raster: a repaint redraws whole tiles; with partial raster only the changed area is redrawn
+        # over the tile's previous content, so anti-aliased edges depended on the frames drawn before.
+        launch = {"executable_path": args.chrome} if args.chrome else {}
+        browser = pw.chromium.launch(**launch, args=["--disable-partial-raster"])
         # The demo is a summer afternoon in western France: render it in its own time zone, whatever the runner's.
         page = browser.new_page(
             viewport={"width": 1100, "height": 900}, device_scale_factor=2, timezone_id="Europe/Paris"
