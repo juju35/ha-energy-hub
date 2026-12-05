@@ -138,3 +138,29 @@ async def test_the_same_inverter_read_twice_is_not_added_up(hass: HomeAssistant)
 
     assert len(role_entities(inst, "pv_power")) == 1
     assert _read(hass, inst).pv_kw == 2.4
+
+
+async def test_two_systems_strings_keep_apart(hass: HomeAssistant) -> None:
+    """FusionSolarPlus pv_1 and Indevolt input 1 are both "String 1": each takes its system's name."""
+    _sensor(hass, f"fsp_{PLANT_SERIAL}_flow_solar_power", "2.4", "kW")
+    _sensor(hass, "pv_1_input_power", "1000", "W")
+    _other_platform(hass, "indevolt", "indevolt_dc_output_power", "0.8")
+    _other_platform(hass, "indevolt", "indevolt_dc_input_power_1", "0.3")
+
+    inst = discover(hass, parse({}, {}), None, load_profiles())
+
+    assert sorted(u.name for u in inst.strings) == ["String 1 (FusionSolarPlus)", "String 1 (Indevolt)"]
+    assert _read(hass, inst).strings == {"String 1 (FusionSolarPlus)": 1.0, "String 1 (Indevolt)": 0.3}
+
+
+async def test_the_same_inverter_read_twice_has_its_panels_once(hass: HomeAssistant) -> None:
+    """Huawei Solar and FusionSolarPlus both see the optimizers: only the first integration found lists them."""
+    _sensor(hass, f"fsp_{PLANT_SERIAL}_flow_solar_power", "2.4", "kW")
+    _sensor(hass, "optimizer_1_1_output_power", "300", "W")
+    _other_platform(hass, "huawei_solar", "inverter_input_power", "2.4")
+    _other_platform(hass, "huawei_solar", "hw_optimizer_1_1_output_power", "0.3")
+
+    inst = discover(hass, parse({}, {}), None, load_profiles())
+
+    assert [u.name for u in inst.units] == ["Panel 1_1"]
+    assert len(_read(hass, inst).units) == 1

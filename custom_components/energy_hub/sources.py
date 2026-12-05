@@ -317,6 +317,8 @@ def _apply_profile(
     if not object_ids:
         return None
     used: list[str] = []
+    # An integration reading the same inverter another way is already there: nothing of this one adds up on top.
+    same_hardware = any(s.key in profile.same_hardware for s in inst.sources)
     for role, patterns in profile.roles.items():
         entity_id = _first(patterns, object_ids)
         if not entity_id:
@@ -324,19 +326,16 @@ def _apply_profile(
         if role not in inst.roles:
             inst.roles[role] = entity_id
             used.append(entity_id)
-        elif (
-            role in MULTI_ROLES
-            and entity_id not in role_entities(inst, role)
-            and not any(s.key in profile.same_hardware for s in inst.sources)
-        ):
+        elif role in MULTI_ROLES and entity_id not in role_entities(inst, role) and not same_hardware:
             # A second source for an added-up role (two PV arrays, two inverters): the coordinator sums the two —
             # unless an integration reading the same inverter another way is already there (it would count twice).
             inst.alternatives.setdefault(role, []).append(entity_id)
             used.append(entity_id)
     for sign_role, sign in profile.signs.items():
         inst.signs.setdefault(sign_role, sign)
-    strings = _units(profile.strings, object_ids, "String", system=profile.name)
-    units = _units(profile.units, object_ids, "Panel", system=profile.name)
+    # Its strings and panels are the ones already detected (the same MPPT inputs, the same optimizers): skipped.
+    strings = [] if same_hardware else _units(profile.strings, object_ids, "String", system=profile.name)
+    units = [] if same_hardware else _units(profile.units, object_ids, "Panel", system=profile.name)
     inst.strings.extend(strings)
     inst.units.extend(units)
     used += [e for u in [*strings, *units] for e in (u.power, u.voltage, u.current) if e]
@@ -539,6 +538,16 @@ def _apply_yaml(
     inst.units = [u for u in inst.units if u.power not in inst.excluded]
     inst.batteries = [b for b in inst.batteries if b.soc not in inst.excluded]
     inst.consumers = [c for c in inst.consumers if not {c.power, c.energy} & set(inst.excluded)]
+
+
+def _distinct_names(units: list[UnitSource]) -> None:
+    """Two systems' "String 1": each named after its system, since readings and history are keyed by name."""
+    systems: dict[str, set[str | None]] = {}
+    for u in units:
+        systems.setdefault(u.name, set()).add(u.system)
+    for u in units:
+        if len(systems[u.name]) > 1 and u.system:
+            u.name = f"{u.name} ({u.system})"
 
 
 def _merge_unit(cfg: UnitConfig, units: list[UnitSource]) -> None:
@@ -744,6 +753,8 @@ def discover(
             info = _apply_profile(profile, by_platform[profile.platform], dev_reg, inst)
             if info:
                 inst.sources.append(info)
+    _distinct_names(inst.strings)
+    _distinct_names(inst.units)
     _from_energy_prefs(prefs, inst, hass)
     _consumers_from_prefs(prefs, inst, hass)
     if prefs and any(s.get("type") in ("solar", "grid", "battery") for s in prefs.get("energy_sources", [])):

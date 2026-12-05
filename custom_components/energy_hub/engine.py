@@ -652,16 +652,6 @@ def build_snapshot(
             "comparator": views.cached_comparator(history, cfg, inst, today),
             "inverter_replacement_cost": cfg.inverter_replacement_cost,
             "inverter_lifetime_years": cfg.inverter_lifetime_years,
-            "systems": [
-                {
-                    "name": name,
-                    "cost": s.cost,
-                    "subsidy": s.subsidy,
-                    "net_cost": s.cost - s.subsidy if s.cost else None,
-                    "commissioned": s.commissioned.isoformat() if s.commissioned else None,
-                }
-                for name, s in cfg.systems.items()
-            ],
         },
         "alerts": alerts,
         "sources": [asdict(s) for s in inst.sources],

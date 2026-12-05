@@ -319,15 +319,6 @@ def settings_payload(
             "cost": cfg.cost,
             "subsidy": cfg.subsidy,
             "commissioned": cfg.commissioned.isoformat() if cfg.commissioned else None,
-            "systems": [
-                {
-                    "name": name,
-                    "cost": s.cost,
-                    "subsidy": s.subsidy,
-                    "commissioned": s.commissioned.isoformat() if s.commissioned else None,
-                }
-                for name, s in cfg.systems.items()
-            ],
         },
         "notify": notify or cfg.notify,
         "notify_auto": bool(notify) and not cfg.notify,
