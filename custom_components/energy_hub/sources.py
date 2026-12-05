@@ -24,7 +24,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
-from .config import BatteryConfig, ConsumerConfig, HubConfig, UnitConfig
+from .config import MULTI_ROLES, BatteryConfig, ConsumerConfig, HubConfig, UnitConfig
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,6 +46,8 @@ class Profile:
     signs: dict[str, str]
     capabilities: dict[str, str]
     match_device: list[re.Pattern]
+    # Profiles reading the same hardware another way (cloud vs local): their pv_power is never added to this one's.
+    same_hardware: list[str] = field(default_factory=list)
 
 
 def _patterns(section: dict[str, list[str]] | None) -> dict[str, list[re.Pattern]]:
@@ -92,6 +94,7 @@ def _profile(path: Path) -> Profile:
         signs=dict(raw.get("signs") or {}),
         capabilities=dict(raw.get("capabilities") or {}),
         match_device=[re.compile(p, re.IGNORECASE) for p in raw.get("match_device", [])],
+        same_hardware=list(raw.get("same_hardware") or []),
     )
 
 
@@ -113,6 +116,8 @@ class UnitSource:
     count_in_total: bool | None = None
     declared: bool = False
     standalone: bool = False
+    # The system (installation) the unit belongs to, the source integration's name; YAML may override it.
+    system: str | None = None
 
 
 @dataclass(slots=True)
@@ -278,13 +283,16 @@ def _all(patterns: list[re.Pattern], object_ids: dict[str, str]) -> dict[str, st
     return found
 
 
-def _units(spec: dict[str, list[re.Pattern]], object_ids: dict[str, str], prefix: str) -> list[UnitSource]:
+def _units(
+    spec: dict[str, list[re.Pattern]], object_ids: dict[str, str], prefix: str, system: str | None = None
+) -> list[UnitSource]:
     power = _all(spec.get("power", []), object_ids)
     voltage = _all(spec.get("voltage", []), object_ids)
     current = _all(spec.get("current", []), object_ids)
     labels = sorted(set(power) | (set(voltage) & set(current)), key=lambda s: (len(s), s))
     return [
-        UnitSource(f"{prefix} {label}", power.get(label), voltage.get(label), current.get(label)) for label in labels
+        UnitSource(f"{prefix} {label}", power.get(label), voltage.get(label), current.get(label), system=system)
+        for label in labels
     ]
 
 
@@ -310,13 +318,25 @@ def _apply_profile(
         return None
     used: list[str] = []
     for role, patterns in profile.roles.items():
-        if role not in inst.roles and (entity_id := _first(patterns, object_ids)):
+        entity_id = _first(patterns, object_ids)
+        if not entity_id:
+            continue
+        if role not in inst.roles:
             inst.roles[role] = entity_id
+            used.append(entity_id)
+        elif (
+            role in MULTI_ROLES
+            and entity_id not in role_entities(inst, role)
+            and not any(s.key in profile.same_hardware for s in inst.sources)
+        ):
+            # A second source for an added-up role (two PV arrays, two inverters): the coordinator sums the two —
+            # unless an integration reading the same inverter another way is already there (it would count twice).
+            inst.alternatives.setdefault(role, []).append(entity_id)
             used.append(entity_id)
     for sign_role, sign in profile.signs.items():
         inst.signs.setdefault(sign_role, sign)
-    strings = _units(profile.strings, object_ids, "String")
-    units = _units(profile.units, object_ids, "Panel")
+    strings = _units(profile.strings, object_ids, "String", system=profile.name)
+    units = _units(profile.units, object_ids, "Panel", system=profile.name)
     inst.strings.extend(strings)
     inst.units.extend(units)
     used += [e for u in [*strings, *units] for e in (u.power, u.voltage, u.current) if e]
@@ -538,6 +558,7 @@ def _merge_unit(cfg: UnitConfig, units: list[UnitSource]) -> None:
         count_in_total=cfg.count_in_total,
         declared=True,
         standalone=True,
+        system=cfg.system,
     )
     if same is None:
         units.append(unit)
@@ -550,6 +571,7 @@ def _merge_unit(cfg: UnitConfig, units: list[UnitSource]) -> None:
     same.tilt = cfg.tilt if cfg.tilt is not None else same.tilt
     same.azimuth = cfg.azimuth if cfg.azimuth is not None else same.azimuth
     same.count_in_total = cfg.count_in_total
+    same.system = cfg.system if cfg.system is not None else same.system
     same.declared = True
 
 

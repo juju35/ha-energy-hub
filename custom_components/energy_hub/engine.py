@@ -44,6 +44,7 @@ from .analytics.strings import (
     unit_losses,
 )
 from .config import MULTI_ROLES, ROLES, HubConfig
+from .config import net_cost as array_net_cost
 from .history import History, Reading
 from .sources import DEFAULT_CAPACITY_KWH, Installation, role_entities
 
@@ -270,6 +271,7 @@ def build_snapshot(
     strings = [
         {
             "name": u.name,
+            "system": u.system,
             "kw": _r(reading.strings.get(u.name) if reading else None, 3),
             "kwh": _r(rec["strings"].get(u.name), 2),
             "relative": _r(string_scores[u.name].relative, 3) if u.name in string_scores else None,
@@ -282,6 +284,7 @@ def build_snapshot(
     units = [
         {
             "name": u.name,
+            "system": u.system,
             "kw": _r(reading.units.get(u.name) if reading else None, 3),
             "kwh": _r(rec["units"].get(u.name), 3),
             "pct": round(rec["units"].get(u.name, 0) / best_unit * 100) if best_unit else None,
@@ -420,7 +423,7 @@ def build_snapshot(
         missing = (date.fromisoformat(days_sorted[0]) - cfg.commissioned).days / 365.25
         since += missing * (year_gain * 365 / max(len(year_keys), 1))
     yearly = year_gain * 365 / max(len(year_keys), 1)
-    net_cost = (cfg.cost - cfg.subsidy) if cfg.cost else None
+    net_cost = array_net_cost(cfg)
     pay = (
         payback(
             net_cost,
@@ -649,6 +652,16 @@ def build_snapshot(
             "comparator": views.cached_comparator(history, cfg, inst, today),
             "inverter_replacement_cost": cfg.inverter_replacement_cost,
             "inverter_lifetime_years": cfg.inverter_lifetime_years,
+            "systems": [
+                {
+                    "name": name,
+                    "cost": s.cost,
+                    "subsidy": s.subsidy,
+                    "net_cost": s.cost - s.subsidy if s.cost else None,
+                    "commissioned": s.commissioned.isoformat() if s.commissioned else None,
+                }
+                for name, s in cfg.systems.items()
+            ],
         },
         "alerts": alerts,
         "sources": [asdict(s) for s in inst.sources],
@@ -667,6 +680,7 @@ def build_snapshot(
         "layout": {
             "strings": [s.name for s in inst.strings],
             "units": len(inst.units),
+            "systems": sorted({u.system for u in (*inst.strings, *inst.units) if u.system}),
             "inverter": next((s.name for s in inst.sources if s.role == "pv"), None),
             "meter": next((s.name for s in inst.sources if s.role == "meter"), None),
             "forecast": next((s.name for s in inst.sources if s.role == "forecast"), None),

@@ -2,6 +2,8 @@ name: Huawei Solar
 platform: huawei_solar
 status: beta
 url: https://github.com/wlcrs/huawei_solar
+# The same hardware as FusionSolarPlus (cloud): its production is never added on top of it.
+same_hardware: [fusionsolarplus]
 roles:
   pv_power: ['inverter_input_power$', '_input_power$']
   pv_energy: ['inverter_total_dc_input_energy$', 'inverter_total_yield$', '_total_yield$']
