@@ -114,7 +114,12 @@ energy_hub:
 
 ## Batteries
 
-Most hybrid inverters and solar batteries are detected with their battery. If yours is not, or if its **capacity** is unknown (the Suggestions box tells you), declare it:
+Most hybrid inverters and solar batteries are detected with their battery.
+
+> [!TIP]
+> Since Home Assistant 2026.12, the Energy dashboard can hold a battery's **state of charge**, its **name** and its **usable capacity** (a figure in kWh or a capacity sensor). Fill them in there (**Settings → Dashboards → Energy**, edit the battery): Energy Hub reads them instead of guessing. A battery measured **per direction** (from the grid, from solar, to the home, to the grid) works too.
+
+If your battery is not detected, or if its **capacity** is still unknown (the Suggestions box tells you), declare it:
 
 ```yaml
 energy_hub:
