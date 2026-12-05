@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.16.1 - 2026-12-05
+
+### Fixes
+- **Two systems, same string names**: strings or panels that two systems both call the same (FusionSolarPlus `pv_1` and Indevolt input 1 are both "String 1") now take their system's name, e.g. "String 1 (Indevolt)"; they shared one reading before, so one of them was lost.
+- **The same inverter read twice**: when Huawei Solar and FusionSolarPlus (or OpenDTU and Hoymiles S-Miles Home) both see one inverter, its strings and panels are listed once, like its production.
+- **Production tab**: panels are drawn on one roof per system, and the system headings only show when there are two systems.
+- **Maintenance**: per-system costs no longer sent unused to the panel (they count in the payback only).
+
 ## 1.16.0 - 2026-12-04
 
 ### Features

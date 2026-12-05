@@ -147,7 +147,7 @@ If it has **its own meter and contract**, add `separate_meter: true` and its pri
 
 With micro-inverters or optimizers, Energy Hub usually finds each panel and draws its yield on a roof drawing. If a string or a panel is missing (template sensors, an unusual integration), add it in **Settings → Sources → Panels & strings → Add a line**, or in YAML with `strings:` / `panels:`.
 
-Strings and panels detected from **two integrations** are grouped by their **system** (the source integration's name) in the Production tab, and the production of both is added up. To move one under another system, set `system:` on it:
+Strings and panels detected from **two integrations** are grouped by their **system** (the source integration's name) in the Production tab — one heading per system for the strings, one roof per system for the panels — and the production of both is added up. When both systems name a string the same, each takes its system's name, such as `String 1 (Indevolt)`. To move one under another system, set `system:` on it:
 
 ```yaml
 energy_hub:
@@ -158,7 +158,7 @@ energy_hub:
 ```
 
 > [!NOTE]
-> Two integrations that read the **same inverter** (Huawei Solar and FusionSolarPlus, or OpenDTU and Hoymiles S-Miles Home) are not added up: the first one found counts.
+> Two integrations that read the **same inverter** (Huawei Solar and FusionSolarPlus, or OpenDTU and Hoymiles S-Miles Home) are not added up: the first one found counts, and its strings and panels are listed once.
 
 An input with nothing wired to it (an unused MPPT input) is hidden as long as it has never produced. To leave out an entity for good, click **Remove** next to it, or list it under `ignore:`.
 

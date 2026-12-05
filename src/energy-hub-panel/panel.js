@@ -329,6 +329,17 @@ export class EnergyHubPanel extends HTMLElement {
     return `<div class="tile"><div class="pa" style="background:${bg};color:${fg}">${ehIcon(icon, 18)}</div><div class="tt"><div class="t1">${ehEsc(label)}</div><div class="t2">${value}</div><div class="t3" style="color:${subColor || 'var(--secondary-text-color)'}">${sub}</div></div></div>`;
   }
 
+  // Items (strings, panels) by their system, in order of first appearance ('' for those without one).
+  _bySystem(items) {
+    const groups = new Map();
+    for (const it of items) {
+      const key = it.system || '';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(it);
+    }
+    return groups;
+  }
+
   _box(title, hint, body) {
     return `<section class="box"><div class="hd"><h3>${ehEsc(title)}</h3>${hint ? `<span class="hint">${ehEsc(hint)}</span>` : ''}</div>${body}</section>`;
   }
@@ -617,12 +628,14 @@ export class EnergyHubPanel extends HTMLElement {
       ${this._tile('chart-line', '#FCEBEB', '#A32D2D', this._t('peak_day'), this._kw(T.peak_kw), d.inverter_max_kw && T.peak_kw >= 0.97 * d.inverter_max_kw ? this._t('reached_limit') : T.peak_at ? this._time(new Date(T.peak_at).getTime() / 1000) : '', d.inverter_max_kw && T.peak_kw >= 0.97 * d.inverter_max_kw ? EH_RED : '')}
       ${this._tile('calendar-month', '#FAEEDA', '#854F0B', this._t('this_month'), this._kwh(P.month_kwh), P.month_expected ? this._t('of_expected', { v: this._pct(P.month_kwh / P.month_expected) }) : '')}
     </div>`;
-    if (P.units.length) {
-      const per = Math.ceil(P.units.length / 2);
+    // One roof per system when there are two (two arrays stay apart), a single roof otherwise.
+    const roofs = this._bySystem(P.units);
+    roofs.forEach((units, sys) => {
+      const per = Math.ceil(units.length / 2);
       let svg = '<svg viewBox="0 0 640 200" class="roof" role="img" aria-label="Roof">';
       svg += '<polygon points="60,180 580,180 520,20 120,20" fill="#B4553A" fill-opacity=".18" stroke="#B4553A" stroke-opacity=".4"/>';
-      const rowsN = P.units.length > per ? 2 : 1;
-      P.units.forEach((u, i) => {
+      const rowsN = units.length > per ? 2 : 1;
+      units.forEach((u, i) => {
         const row = Math.floor(i / per);
         const c = i % per;
         const y0 = 30 + row * (152 / rowsN);
@@ -644,8 +657,9 @@ export class EnergyHubPanel extends HTMLElement {
       });
       svg += '</svg>';
       const legend = `<span class="chip"><span class="sw" style="background:${EH_AMBER}"></span>≥ 92 %</span><span class="chip"><span class="sw" style="background:#EF9F27"></span>70 – 92 %</span><span class="chip"><span class="sw" style="background:${EH_RED}"></span>&lt; 70 %</span>`;
-      o += this._box(this._t('roof'), this._t('roof_hint'), `${svg}<div class="legend">${legend}</div>`);
-    }
+      const title = roofs.size > 1 && sys ? `${this._t('roof')} · ${sys}` : this._t('roof');
+      o += this._box(title, this._t('roof_hint'), `${svg}<div class="legend">${legend}</div>`);
+    });
     const STR = d.strings || P.strings || [];
     if (STR.length) {
       const best = Math.max(...STR.map((s) => s.kwh || 0), 0.001);
@@ -658,16 +672,11 @@ export class EnergyHubPanel extends HTMLElement {
           .join(' · ');
         return `<div class="barrow srow"><span class="bname"><b>${ehEsc(s.name)}</b>${meta ? `<i class="t3">${ehEsc(meta)}</i>` : ''}</span><div class="meter"><div style="width:${((s.kwh || 0) / best) * 100}%;background:${lag ? '#EF9F27' : EH_AMBER}"></div></div><span class="sval" style="color:${lag ? EH_AMBER : 'var(--secondary-text-color)'}"><b>${this._kwh(s.kwh)}</b><i class="t3">${s.kw != null ? this._kw(s.kw) : ''}</i></span></div>`;
       };
-      // Strings grouped by system: one heading per source integration, so two arrays stay apart.
-      const bySystem = new Map();
-      STR.forEach((s) => {
-        const key = s.system || '';
-        if (!bySystem.has(key)) bySystem.set(key, []);
-        bySystem.get(key).push(s);
-      });
+      // Strings grouped by system: one heading per source integration when there are two, so two arrays stay apart.
+      const bySystem = this._bySystem(STR);
       const rows = [...bySystem.entries()]
         .map(([sys, items]) => {
-          const head = sys ? `<div class="syshead">${ehEsc(sys)}</div>` : '';
+          const head = bySystem.size > 1 && sys ? `<div class="syshead">${ehEsc(sys)}</div>` : '';
           return head + items.map(row).join('');
         })
         .join('');
