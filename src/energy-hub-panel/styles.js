@@ -4,7 +4,7 @@ import { EH_AMBER, EH_RED, EH_TEAL, EH_VIOLET } from "./colours-helpers.js";
 import { EnergyHubPanel } from "./panel.js";
 
 export const EH_CSS = `
-:host{display:block;height:100%;background:var(--primary-background-color);color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
+:host{display:block;height:100%;background:transparent;color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
 .scroll{height:100%;overflow-y:auto;overflow-x:hidden}
 .ic{flex-shrink:0;display:block}
 .banner{position:sticky;top:0;z-index:3;height:90px;overflow:hidden;transition:height .2s;background:var(--sky)}
