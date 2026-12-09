@@ -223,6 +223,16 @@ a.copy{text-decoration:none}@media (max-width:600px){.round.refresh{display:none
 `;
 
 if (!customElements.get('energy-hub-panel')) {
+  // Home Assistant paints the custom panel's wrapper (ha-panel-custom) with the page color, as an inline style:
+  // make it transparent, so the page background a theme sets (ha-panel-background) shows behind the panel.
+  {
+    const connected = EnergyHubPanel.prototype.connectedCallback;
+    EnergyHubPanel.prototype.connectedCallback = function (...args) {
+      const wrapper = this.parentElement;
+      if (wrapper?.localName === "ha-panel-custom") wrapper.style.backgroundColor = "transparent";
+      return connected?.apply(this, args);
+    };
+  }
   customElements.define('energy-hub-panel', EnergyHubPanel);
   console.info(`%c ENERGY-HUB %c v${ENERGY_HUB_PANEL_VERSION} `, 'color:#fff;background:#BA7517;font-weight:700', 'color:#BA7517;background:#fff');
 }
