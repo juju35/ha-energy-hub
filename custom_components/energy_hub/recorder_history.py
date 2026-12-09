@@ -41,13 +41,24 @@ def needs_rebuild(history: History, cfg: HubConfig, today: date) -> bool:
 
 
 def statistic_ids(inst: Installation) -> dict[str, list[str]]:
-    """The statistics to read per quantity; energy meters first, the power sensors' hourly mean as a fallback."""
+    """The statistics to read per quantity; energy meters first, the power sensors' hourly mean as a fallback.
+
+    Solar: every solar source of the Energy dashboard when the role comes from there (two systems, two meters),
+    else the role's entity — its alternatives are fallbacks for the same production, not more of it. When the live
+    total adds more power sensors than there are solar meters (a second system without a meter of its own), the
+    power sensors' means are added up instead, like the live readings.
+    """
     ids: dict[str, list[str]] = {}
-    for key, role in (("pv", "pv_energy"), ("import", "grid_import_energy"), ("export", "grid_export_energy")):
+    chosen = inst.roles.get("pv_energy")
+    pv = list(inst.solar_energy) if chosen and chosen in inst.solar_energy else [chosen] if chosen else []
+    power = role_entities(inst, "pv_power")
+    if power and (not pv or len(power) > max(len(pv), 1)):
+        ids["pv_power"] = power
+    elif pv:
+        ids["pv"] = pv
+    for key, role in (("import", "grid_import_energy"), ("export", "grid_export_energy")):
         if found := role_entities(inst, role)[:1]:
             ids[key] = found
-    if "pv" not in ids and (power := role_entities(inst, "pv_power")):
-        ids["pv_power"] = power
     if ("import" not in ids or "export" not in ids) and (grid := role_entities(inst, "grid_power")[:1]):
         ids["grid_power"] = grid
     for b in inst.batteries:
@@ -60,11 +71,9 @@ def statistic_ids(inst: Installation) -> dict[str, list[str]]:
     return ids
 
 
-def _start(row: dict[str, Any]) -> datetime:
+def _timestamp(row: dict[str, Any]) -> float:
     start = row["start"]
-    if isinstance(start, datetime):
-        return dt_util.as_local(start)
-    return dt_util.as_local(dt_util.utc_from_timestamp(start))
+    return start.timestamp() if isinstance(start, datetime) else float(start)
 
 
 def hours_from_statistics(
@@ -73,19 +82,20 @@ def hours_from_statistics(
     *,
     grid_export_positive: bool = False,
     price_at: Callable[[datetime], float | None] | None = None,
-) -> dict[datetime, HourTotals]:
-    """Hourly totals from the rows of ``statistics_during_period`` (energy ``change``, power and price ``mean``)."""
-    hours: dict[datetime, HourTotals] = {}
+) -> dict[float, HourTotals]:
+    """Hourly totals keyed by their start (UTC timestamp) from the rows of ``statistics_during_period`` (energy
+    ``change``, power and price ``mean``)."""
+    hours: dict[float, HourTotals] = {}
 
     def rows(entity_ids: Iterable[str]) -> Iterable[tuple[HourTotals, dict[str, Any]]]:
         for entity_id in entity_ids:
             for row in stats.get(entity_id, []):
-                start = _start(row)
-                yield hours.setdefault(start, HourTotals()), row
+                yield hours.setdefault(_timestamp(row), HourTotals()), row
 
     for hour, row in rows(ids.get("pv", [])):
+        # Several solar meters (two systems): their energies add up.
         if row.get("change") is not None:
-            hour.pv = row["change"]
+            hour.pv = (hour.pv or 0.0) + row["change"]
     for hour, row in rows(ids.get("pv_power", [])):
         # Several arrays: their means add up (kW over one hour: kWh).
         if row.get("mean") is not None:
@@ -119,43 +129,51 @@ def hours_from_statistics(
         if row.get("mean") is not None:
             hour.export_price = row["mean"]
     if price_at is not None:
-        for start, hour in hours.items():
+        for t, hour in hours.items():
             if hour.import_price is None:
-                hour.import_price = price_at(start)
+                hour.import_price = price_at(dt_util.as_local(dt_util.utc_from_timestamp(t)))
     return hours
 
 
 async def async_rebuild(hass: HomeAssistant, history: History, inst: Installation, cfg: HubConfig) -> int:
-    """Read the recorder's statistics and write the missing days; returns how many days were written."""
+    """Read the recorder's statistics and write the missing days; returns how many days were written.
+
+    The attempt is remembered (``history.rebuilt``) only once it went through with a solar source to read: a
+    recorder not ready yet at start-up, or a solar meter not detected yet, gets another try at the next start.
+    """
     from homeassistant.components.recorder import get_instance  # noqa: PLC0415
     from homeassistant.components.recorder.statistics import statistics_during_period  # noqa: PLC0415
 
     now = dt_util.now()
     today = now.date()
     first = rebuild_start(cfg, today)
-    history.rebuilt = {"at": now.isoformat(), "start": first.isoformat(), "days": 0}
     ids = statistic_ids(inst)
-    if not any(k in ids for k in ("pv", "pv_power")) or first >= today:
+    if not any(k in ids for k in ("pv", "pv_power")):
+        _LOGGER.info("Energy Hub: no solar entity to rebuild the history from the recorder")
         return 0
-    start = dt_util.start_of_local_day(first)
-    end = dt_util.start_of_local_day(today)
-    wanted = {e for entity_ids in ids.values() for e in entity_ids}
-    stats = await get_instance(hass).async_add_executor_job(
-        statistics_during_period, hass, start, end, wanted, "hour", UNITS, {"change", "mean"}
-    )
-    offer = contract_offer(cfg, inst)
+    written = 0
+    if first < today:
+        start = dt_util.start_of_local_day(first)
+        end = dt_util.start_of_local_day(today)
+        wanted = {e for entity_ids in ids.values() for e in entity_ids}
+        stats = await get_instance(hass).async_add_executor_job(
+            statistics_during_period, hass, start, end, wanted, "hour", UNITS, {"change", "mean"}
+        )
+        offer = contract_offer(cfg, inst)
 
-    def price_at(local: datetime) -> float | None:
-        """The contract's price of that hour (the mean of its two half hours); None: the flat price."""
-        if offer is None:
-            return None
-        minute = local.hour * 60
-        return (offer.slot_price(local.date(), minute) + offer.slot_price(local.date(), minute + 30)) / 2
+        def price_at(local: datetime) -> float | None:
+            """The contract's price of that hour (the mean of its two half hours); None: the flat price."""
+            if offer is None:
+                return None
+            minute = local.hour * 60
+            return (offer.slot_price(local.date(), minute) + offer.slot_price(local.date(), minute + 30)) / 2
 
-    hours = hours_from_statistics(
-        ids, stats, grid_export_positive=inst.signs.get("grid_power") == "export_positive", price_at=price_at
-    )
-    written = history.merge_recorder_days(recorder_days(hours), today.isoformat())
-    history.rebuilt["days"] = written
-    _LOGGER.info("Energy Hub: %s past days rebuilt from the recorder's statistics (since %s)", written, first)
+        hours = hours_from_statistics(
+            ids, stats, grid_export_positive=inst.signs.get("grid_power") == "export_positive", price_at=price_at
+        )
+        grid_expected = any(k in ids for k in ("import", "export", "grid_power"))
+        records = recorder_days(hours, dt_util.get_default_time_zone(), grid_expected=grid_expected)
+        written = history.merge_recorder_days(records, today.isoformat())
+        _LOGGER.info("Energy Hub: %s past days rebuilt from the recorder's statistics (since %s)", written, first)
+    history.rebuilt = {"at": now.isoformat(), "start": first.isoformat(), "days": written}
     return written

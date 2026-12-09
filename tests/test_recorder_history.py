@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from unittest.mock import patch
 
+import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
@@ -22,16 +23,20 @@ def _hour(day: date, hour: int) -> datetime:
     return datetime(day.year, day.month, day.day, hour, tzinfo=TZ)
 
 
+def _ts(day: date, hour: int) -> float:
+    return _hour(day, hour).timestamp()
+
+
 def test_recorder_days_totals_load_and_prices():
     day = date(2025, 6, 1)
     hours = {
-        _hour(day, 8): HourTotals(pv=1.0, grid_import=0.5, grid_export=0.0, import_price=0.2),
-        _hour(day, 12): HourTotals(
+        _ts(day, 8): HourTotals(pv=1.0, grid_import=0.5, grid_export=0.0, import_price=0.2),
+        _ts(day, 12): HourTotals(
             pv=3.0, grid_import=0.0, grid_export=1.5, batt_in={"b": 0.5}, import_price=0.2, export_price=0.1
         ),
-        _hour(day, 20): HourTotals(pv=0.0, grid_import=0.2, grid_export=0.0, batt_out={"b": 0.4}, import_price=0.3),
+        _ts(day, 20): HourTotals(pv=0.0, grid_import=0.2, grid_export=0.0, batt_out={"b": 0.4}, import_price=0.3),
     }
-    rec = recorder_days(hours)["2025-06-01"]
+    rec = recorder_days(hours, TZ, grid_expected=True)["2025-06-01"]
     assert rec["source"] == RECORDER_SOURCE
     assert (rec["pv"], rec["import"], rec["export"]) == (4.0, 0.7, 1.5)
     # load = pv + import − export − charge + discharge, hour by hour
@@ -49,10 +54,11 @@ def test_recorder_days_without_solar_or_price():
     day = date(2025, 6, 2)
     days = recorder_days(
         {
-            _hour(day, 10): HourTotals(grid_import=1.0),  # no solar statistic at all that day: skipped
-            _hour(day + timedelta(days=1), 10): HourTotals(pv=2.0, grid_import=0.1, import_price=0.2),
-            _hour(day + timedelta(days=1), 11): HourTotals(pv=2.0, grid_import=0.1),
-        }
+            _ts(day, 10): HourTotals(grid_import=1.0),  # no solar statistic at all that day: skipped
+            _ts(day + timedelta(days=1), 10): HourTotals(pv=2.0, grid_import=0.1, import_price=0.2),
+            _ts(day + timedelta(days=1), 11): HourTotals(pv=2.0, grid_import=0.1),
+        },
+        TZ,
     )
     assert list(days) == ["2025-06-03"]
     # An hour without a price: the day is valued at the flat price (no self_eur), like an older recorded day.
@@ -115,7 +121,7 @@ def test_statistic_ids_and_hours():
         "sensor.price": [{"start": t0.timestamp(), "mean": 0.25}],
     }
     hours = recorder_history.hours_from_statistics(ids, stats, grid_export_positive=True, price_at=lambda _t: 0.1)
-    a, b = hours[t0], hours[t1]
+    a, b = hours[t0.timestamp()], hours[t1.timestamp()]
     assert (a.pv, a.grid_import, a.grid_export) == (2.0, 0.0, 1.5)  # export positive: 1.5 kW sold
     assert (b.grid_import, b.grid_export) == (0.5, 0.0)
     assert a.batt_in == {"b": 0.3} and b.batt_out == {"b": 0.2}
@@ -130,7 +136,7 @@ def test_pv_power_mean_fallback():
     assert ids["pv_power"] == ["sensor.a", "sensor.b"] and "grid_power" not in ids
     t0 = _hour(date(2025, 6, 1), 12)
     stats = {"sensor.a": [{"start": t0, "mean": 1.0}], "sensor.b": [{"start": t0, "mean": 0.5}]}
-    assert recorder_history.hours_from_statistics(ids, stats)[t0].pv == 1.5
+    assert recorder_history.hours_from_statistics(ids, stats)[t0.timestamp()].pv == 1.5
 
 
 def test_rebuilt_days_count_in_finances():
@@ -140,10 +146,9 @@ def test_rebuilt_days_count_in_finances():
     h.day(today - timedelta(days=1)).update({"pv": 0.5, "export": 0.0})
     before = build_snapshot(h, Installation(), cfg, None, datetime(2026, 12, 9, 12, tzinfo=TZ), {}, False)
     hours = {
-        _hour(today - timedelta(days=d), 12): HourTotals(pv=10.0, grid_import=0.0, grid_export=0.0)
-        for d in range(2, 300)
+        _ts(today - timedelta(days=d), 12): HourTotals(pv=10.0, grid_import=0.0, grid_export=0.0) for d in range(2, 300)
     }
-    assert h.merge_recorder_days(recorder_days(hours), today.isoformat()) == 298
+    assert h.merge_recorder_days(recorder_days(hours, TZ, grid_expected=True), today.isoformat()) == 298
     after = build_snapshot(h, Installation(), cfg, None, datetime(2026, 12, 9, 12, tzinfo=TZ), {}, False)
     assert (
         after["history"]["recorder_days"] == 298 and after["history"]["days"] == 300
@@ -203,3 +208,113 @@ async def test_async_rebuild_reads_statistics(hass: HomeAssistant) -> None:
     assert h.days[(today - timedelta(days=1)).isoformat()]["pv"] == 7.0
     assert h.rebuilt["start"] == key and h.rebuilt["days"] == 2
     assert not recorder_history.needs_rebuild(h, cfg, today)
+
+
+async def test_every_solar_source_of_the_energy_dashboard(hass: HomeAssistant) -> None:
+    """Two systems, two solar meters in the Energy dashboard: both are read and added up."""
+    from custom_components.energy_hub.sources import _from_energy_prefs  # noqa: PLC0415
+
+    inst = Installation()
+    prefs = {
+        "energy_sources": [
+            {"type": "solar", "stat_energy_from": "sensor.solarflow"},
+            {"type": "solar", "stat_energy_from": "sensor.second"},
+        ]
+    }
+    _from_energy_prefs(prefs, inst, hass)
+    assert inst.roles["pv_energy"] == "sensor.solarflow"
+    ids = recorder_history.statistic_ids(inst)
+    assert ids["pv"] == ["sensor.solarflow", "sensor.second"]
+    t0 = _hour(date(2025, 6, 1), 12)
+    stats = {"sensor.solarflow": [{"start": t0, "change": 1.0}], "sensor.second": [{"start": t0, "change": 2.5}]}
+    assert recorder_history.hours_from_statistics(ids, stats)[t0.timestamp()].pv == 3.5
+
+
+def test_power_sensors_when_they_outnumber_the_solar_meters():
+    """A second system without a meter of its own: the live total adds two power sensors, so does the rebuild."""
+    inst = Installation()
+    inst.roles = {"pv_energy": "sensor.pv_energy", "pv_power": "sensor.a"}
+    inst.alternatives = {"pv_power": ["sensor.b"]}
+    ids = recorder_history.statistic_ids(inst)
+    assert ids.get("pv_power") == ["sensor.a", "sensor.b"] and "pv" not in ids
+    inst.alternatives = {}
+    assert recorder_history.statistic_ids(inst) == {"pv": ["sensor.pv_energy"]}
+
+
+def test_day_without_export_statistic_is_left_out():
+    """Produced without an export statistic: what was sold cannot be told apart, so the day is not counted."""
+    day = date(2025, 6, 1)
+    hours = {
+        _ts(day, 12): HourTotals(pv=3.0, grid_import=0.0, import_price=0.25),
+        _ts(day + timedelta(days=1), 12): HourTotals(pv=3.0, grid_import=0.0, grid_export=1.0, import_price=0.25),
+    }
+    assert list(recorder_days(hours, TZ, grid_expected=True)) == ["2025-06-02"]
+    # No grid meter at all: nothing is exported, as for the live readings.
+    assert recorder_days(hours, TZ)["2025-06-01"]["self_eur"] == 0.75
+
+
+def test_draw_unknown_keeps_the_flat_price():
+    day = date(2025, 6, 1)
+    rec = recorder_days({_ts(day, 12): HourTotals(pv=3.0, grid_export=1.0, import_price=0.25)}, TZ, grid_expected=True)
+    assert "self_eur" not in rec["2025-06-01"]
+
+
+def test_autumn_clock_change_keeps_both_hours():
+    """The two 2:00 hours of the last Sunday of October are two hours, not one."""
+    first = datetime(2025, 10, 26, 0, tzinfo=dt_util.UTC).timestamp()  # 02:00+02:00
+    second = first + 3600  # 02:00+01:00
+    ids = {"pv": ["sensor.pv"], "import": ["sensor.imp"], "export": ["sensor.exp"]}
+    stats = {
+        "sensor.pv": [{"start": first, "change": 0.0}, {"start": second, "change": 0.0}],
+        "sensor.imp": [{"start": first, "change": 0.4}, {"start": second, "change": 0.6}],
+        "sensor.exp": [{"start": first, "change": 0.0}, {"start": second, "change": 0.0}],
+    }
+    hours = recorder_history.hours_from_statistics(ids, stats)
+    assert len(hours) == 2
+    rec = recorder_days(hours, TZ, grid_expected=True)["2025-10-26"]
+    assert rec["import"] == 1.0 and rec["imp48"][4] + rec["imp48"][5] == 1.0
+
+
+async def test_failed_or_empty_attempt_is_tried_again(hass: HomeAssistant) -> None:
+    """A recorder that fails, or no solar entity yet: nothing remembered, the next start tries again."""
+    cfg = parse({"installation": {"commissioned": "2025-01-01"}})
+    h = History()
+    assert await recorder_history.async_rebuild(hass, h, Installation(), cfg) == 0
+    assert h.rebuilt == {}
+    inst = Installation()
+    inst.roles = {"pv_energy": "sensor.pv"}
+
+    class _Broken:
+        async def async_add_executor_job(self, *_args):
+            raise RuntimeError("database is migrating")
+
+    with (
+        patch("homeassistant.components.recorder.get_instance", return_value=_Broken()),
+        pytest.raises(RuntimeError),
+    ):
+        await recorder_history.async_rebuild(hass, h, inst, cfg)
+    assert h.rebuilt == {}
+    assert recorder_history.needs_rebuild(h, cfg, dt_util.now().date())
+
+
+async def test_unloaded_coordinator_does_not_save(hass: HomeAssistant, hass_ws_client) -> None:
+    """A rebuild ending after an unload leaves the store to the new coordinator; a second click waits."""
+    from tests.test_init import _setup_demo  # noqa: PLC0415
+
+    await _setup_demo(hass)
+    coordinator = hass.config_entries.async_entries("energy_hub")[0].runtime_data
+    with (
+        patch.object(coordinator.cfg, "demo", False),
+        patch.object(recorder_history, "async_rebuild", return_value=3),
+        patch.object(coordinator, "async_save") as save,
+    ):
+        coordinator.closed = True
+        assert await coordinator.async_rebuild_history() == 3
+        save.assert_not_called()
+        coordinator.closed = False
+        hass.config.components.add("recorder")
+        client = await hass_ws_client(hass)
+        async with coordinator._rebuild_lock:
+            await client.send_json_auto_id({"type": "energy_hub/rebuild_history"})
+            msg = await client.receive_json()
+    assert not msg["success"] and msg["error"]["code"] == "in_progress"

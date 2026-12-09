@@ -526,8 +526,13 @@ test('the History box shows the rebuilt days and its button, hidden in the demo 
   demo._sub = 'tariffs';
   assert.ok(!demo._settingsTab().includes('rebuild-history'));
   const data = { ...structuredClone(snapshot), demo: false, history: { days: 740, first: '2024-12-01', recorder_days: 730, rebuilt_at: '2026-12-09T10:00:00+01:00' } };
+  const guest = panel('en', data);
+  guest._hass.user = { is_admin: false };
+  guest._sub = 'tariffs';
+  assert.ok(guest._settingsTab().includes('730 days') && !guest._settingsTab().includes('rebuild-history'));
   for (const lang of ['en', 'fr']) {
     const p = panel(lang, data);
+    p._hass.user = { is_admin: true };
     p._tab = 'settings';
     p._sub = 'tariffs';
     const html = p._settingsTab();

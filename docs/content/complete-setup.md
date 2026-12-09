@@ -119,13 +119,16 @@ Energy Hub records your installation from the day you add it. The days before th
 > [!EXAMPLE]
 > Your panels were switched on in December 2024 and you add Energy Hub in December 2026, with `commissioned: 2024-12-01`. The gains, the payback and the production per month start from December 2024 at once, instead of guessing two years from a few winter days.
 
-To run it again (after adding an energy sensor, for example), open **Settings → Tariffs → History** and press **Rebuild from the recorder**. The box shows how many days are known and how many came from the recorder.
+To run it again (after adding an energy sensor, for example), open **Settings → Tariffs → History** and press **Rebuild from the recorder**. The box shows how many days are known and how many came from the recorder; the button is shown to administrators only.
 
 > [!NOTE]
-> A rebuilt day holds daily totals only. The trend analyses (soiling, degradation, shading) still learn from the days Energy Hub records itself, and a day it recorded is never replaced. Each hour is valued at your price entity's value when it has statistics, else at your contract's price (`tariff: contract:`), else at the flat price.
+> A rebuilt day holds daily totals only. The trend analyses (soiling, degradation, shading) still learn from the days Energy Hub records itself, and a day it recorded is never replaced. Each hour is valued at your price entity's value when it has statistics, else at your contract's price (`tariff: contract:`), else at the flat price. With Tempo or Zen Flex, the colour of each past day is not known: the season's usual mix of colours is used.
+
+> [!WARNING]
+> A day is left out when the panels produced but the recorder has no export statistic for that hour (an export meter added after the panels, for example): what was sold could not be told from what was used. With no grid meter at all, nothing counts as exported. A [large consumer](#large-consumers) on its own meter is not added to the past days' grid draw, so their bill leaves it out.
 
 > [!TIP]
-> The rebuild reads the entities of the roles `pv_energy`, `grid_import_energy` and `grid_export_energy` (taken from the Energy dashboard when you filled it), and the batteries' charge and discharge energies. Without an energy entity, it falls back on the hourly mean of the power sensors.
+> The rebuild reads the entities of the roles `pv_energy`, `grid_import_energy` and `grid_export_energy` (taken from the Energy dashboard when you filled it: every solar source there is added up), and the batteries' charge and discharge energies. Without an energy entity — or when more solar power sensors are added up than there are solar meters, a second system without its own meter — it uses the hourly mean of the power sensors.
 
 ## Batteries
 

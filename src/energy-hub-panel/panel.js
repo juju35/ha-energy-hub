@@ -1545,7 +1545,8 @@ export class EnergyHubPanel extends HTMLElement {
     const known = h.first ? this._t('history_since', { n: this._num(h.days, 0), d: date(h.first, long) }) : '–';
     const label = this._rebuildMsg || this._t('history_rebuild');
     const rows = `${row(this._t('history_days'), ehEsc(known))}${row(this._t('history_recorder'), h.recorder_days ? ehEsc(this._t('history_recorder_n', { n: this._num(h.recorder_days, 0) })) : '–')}${row(this._t('history_rebuilt_at'), h.rebuilt_at ? ehEsc(date(h.rebuilt_at, long)) : '–')}`;
-    const bar = `<div class="entbar"><button class="copy" data-action="rebuild-history"${this._rebuilding ? ' disabled' : ''}>${ehIcon('history', 14)} ${ehEsc(label)}</button></div>`;
+    // Only an administrator can run it (the websocket command is admin-only).
+    const bar = this._hass?.user?.is_admin ? `<div class="entbar"><button class="copy" data-action="rebuild-history"${this._rebuilding ? ' disabled' : ''}>${ehIcon('history', 14)} ${ehEsc(label)}</button></div>` : '';
     return this._box(this._t('history_box'), '', `<table class="roles">${rows}</table>${bar}<div class="hint">${ehEsc(this._t('history_hint'))}</div>`);
   }
 

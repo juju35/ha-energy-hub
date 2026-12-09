@@ -165,6 +165,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._energy_seen: dict[str, tuple[float, float, float | None, float | None]] = {}
         self.reading: Reading | None = None
         self._rebuild_lock = asyncio.Lock()
+        # Set at unload: a rebuild finishing afterwards must not save over the reloaded entry's history.
+        self.closed = False
 
     @property
     def demo(self) -> bool:
@@ -234,19 +236,28 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @callback
     def async_start_rebuild(self) -> None:
         """Once Home Assistant has started, rebuild the past days from the recorder: the first time, and again when
-        the commissioning date moved before the start of the last attempt."""
+        the commissioning date moved before the start of the last attempt. The task belongs to the entry, so a
+        reload or an unload cancels it."""
         if self.demo or "recorder" not in self.hass.config.components:
             return
         if not recorder_history.needs_rebuild(self.history, self.cfg, dt_util.now().date()):
             return
 
-        async def rebuild(_hass: HomeAssistant) -> None:
+        async def rebuild() -> None:
             try:
                 await self.async_rebuild_history()
             except Exception:  # noqa: BLE001
                 return  # logged; the Settings tab's button can try again
 
-        self.config_entry.async_on_unload(async_at_started(self.hass, rebuild))
+        @callback
+        def start(_hass: HomeAssistant) -> None:
+            self.config_entry.async_create_background_task(self.hass, rebuild(), f"{DOMAIN} rebuild history")
+
+        self.config_entry.async_on_unload(async_at_started(self.hass, start))
+
+    @property
+    def rebuilding(self) -> bool:
+        return self._rebuild_lock.locked()
 
     async def async_rebuild_history(self) -> int:
         """Write the days missing from the history from the recorder's statistics (#71); returns how many."""
@@ -258,6 +269,10 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             except Exception:
                 _LOGGER.exception("Energy Hub: rebuilding the history from the recorder failed")
                 raise
+            if self.closed:
+                # Unloaded meanwhile (a setting saved reloads the entry): the new coordinator owns the store now,
+                # saving this one's history would overwrite it.
+                return written
             await self.async_save()
         await self.async_request_refresh()
         return written

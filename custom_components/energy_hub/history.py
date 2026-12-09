@@ -8,7 +8,7 @@ degradation, shading, string mismatch, battery health). Everything is plain JSON
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, tzinfo
 from typing import Any
 
 from .const import BUCKET_SECONDS, BUCKETS_KEPT, DAYS_KEPT
@@ -124,21 +124,30 @@ class HourTotals:
     export_price: float | None = None
 
 
-def recorder_days(hours: dict[datetime, HourTotals]) -> dict[str, dict[str, Any]]:
-    """Daily records rebuilt from hourly totals keyed by their local start (#71).
+def recorder_days(
+    hours: dict[float, HourTotals], tz: tzinfo, *, grid_expected: bool = False
+) -> dict[str, dict[str, Any]]:
+    """Daily records rebuilt from hourly totals keyed by their start (UTC timestamp), in the local days of ``tz`` (#71).
+
+    Keyed by timestamp, not local time: the two 2:00 hours of the autumn clock change are two different hours.
 
     Only the totals the Finances and Production tabs need: solar, import, export, the home's consumption
     (solar + import − export − battery charge + battery discharge) and, when a price is known for every hour, the
     bill and the savings at the price of each hour. No 5-minute detail: no clear sky, expected energy or peak, so
-    the trend analyses (soiling, degradation, shading) leave these days out. Days without any solar statistic are
-    skipped — the panels did not exist yet, or nothing measured them.
+    the trend analyses (soiling, degradation, shading) leave these days out. Left out as well:
+    - days without any solar statistic (the panels did not exist yet, or nothing measured them);
+    - with ``grid_expected`` (the installation has a grid meter), days where an hour produced without a statistic of
+      the export: what was sold cannot be told from what was used, and counting it all as self-consumed would
+      inflate the gains. Without a grid meter at all, nothing is exported, as for the live readings.
     """
     days: dict[str, dict[str, Any]] = {}
     unpriced: set[str] = set()
-    for start in sorted(hours):
-        h = hours[start]
+    unknown_export: set[str] = set()
+    for t in sorted(hours):
+        h = hours[t]
         if h.pv is None and h.grid_import is None and h.grid_export is None:
             continue
+        start = datetime.fromtimestamp(t, tz)
         key = start.date().isoformat()
         record = days.get(key)
         if record is None:
@@ -146,6 +155,8 @@ def recorder_days(hours: dict[datetime, HourTotals]) -> dict[str, dict[str, Any]
             record["source"] = RECORDER_SOURCE
             record["solar_hours"] = 0
         pv = max(h.pv or 0.0, 0.0)
+        if grid_expected and pv > 0 and h.grid_export is None:
+            unknown_export.add(key)
         imp = max(h.grid_import or 0.0, 0.0)
         exp = max(h.grid_export or 0.0, 0.0)
         charged = sum(max(v, 0.0) for v in h.batt_in.values())
@@ -164,7 +175,8 @@ def recorder_days(hours: dict[datetime, HourTotals]) -> dict[str, dict[str, Any]
         # Hourly statistics: the hour's draw is shared evenly between its two half hours.
         slots[start.hour * 2] += imp / 2
         slots[start.hour * 2 + 1] += imp / 2
-        if h.import_price is None:
+        if h.import_price is None or (grid_expected and h.grid_import is None):
+            # No price, or a draw unknown that hour: the bill and the savings cannot be priced hour by hour.
             unpriced.add(key)
         else:
             record["import_eur"] = record.get("import_eur", 0.0) + imp * h.import_price
@@ -175,11 +187,11 @@ def recorder_days(hours: dict[datetime, HourTotals]) -> dict[str, dict[str, Any]
             record["export_priced"] = record.get("export_priced", 0.0) + exp
     for key in list(days):
         record = days[key]
-        if not record.pop("solar_hours"):
+        if not record.pop("solar_hours") or key in unknown_export:
             del days[key]
             continue
         if key in unpriced:
-            # Some hours without a price: the day is valued at the flat price, like a day recorded before a contract.
+            # Valued at the flat price instead, like a day recorded before a contract was known.
             for name in ("import_eur", "load_eur", "self_eur"):
                 record.pop(name, None)
         for name in ("pv", "import", "export", "load", "import_eur", "load_eur", "self_eur", "export_eur"):

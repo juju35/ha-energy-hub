@@ -94,6 +94,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) ->
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> bool:
+    entry.runtime_data.closed = True
     await entry.runtime_data.async_save()
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
@@ -274,6 +275,9 @@ async def ws_rebuild_history(
         return
     if "recorder" not in hass.config.components:
         connection.send_error(msg["id"], "no_recorder", "The recorder is not loaded")
+        return
+    if coordinator.rebuilding:
+        connection.send_error(msg["id"], "in_progress", "A rebuild is already running")
         return
     try:
         days = await coordinator.async_rebuild_history()

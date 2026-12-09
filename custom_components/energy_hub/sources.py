@@ -235,6 +235,8 @@ class Installation:
     suggestions: list[dict[str, Any]] = field(default_factory=list)
     # Contract and power read from Tarif EDF's price entity (``tarif_actuel_tempo_9kva_ttc``).
     tariff: dict[str, Any] = field(default_factory=dict)
+    # Every solar source's energy in the Energy dashboard (two systems: two meters), for the recorder rebuild (#71).
+    solar_energy: list[str] = field(default_factory=list)
 
     def entity_ids(self) -> set[str]:
         ids = set(self.roles.values())
@@ -410,6 +412,8 @@ def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: H
         kind = source.get("type")
         if kind == "solar":
             inst.roles.setdefault("pv_energy", source["stat_energy_from"])
+            if source["stat_energy_from"] not in inst.solar_energy:
+                inst.solar_energy.append(source["stat_energy_from"])
             if source.get("stat_rate"):
                 inst.roles.setdefault("pv_power", source["stat_rate"])
         elif kind == "grid":
