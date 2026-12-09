@@ -37,6 +37,7 @@ DEMO_YAML = {
 
 PAGE = """<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;height:100%%;font-family:Roboto,Arial,sans-serif}
+body{background:var(--primary-background-color)}
 body.light{--primary-background-color:#fafafa;--card-background-color:#fff;--secondary-background-color:#f1f1ef;
 --primary-text-color:#212121;--secondary-text-color:#727272;--divider-color:#e0e0e0}
 body.dark{--primary-background-color:#111111;--card-background-color:#1c1c1c;--secondary-background-color:#262626;
