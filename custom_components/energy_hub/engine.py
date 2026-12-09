@@ -45,7 +45,7 @@ from .analytics.strings import (
 )
 from .config import MULTI_ROLES, ROLES, HubConfig
 from .config import net_cost as array_net_cost
-from .history import History, Reading
+from .history import RECORDER_SOURCE, History, Reading
 from .sources import DEFAULT_CAPACITY_KWH, Installation, role_entities
 
 # Thresholds of the alerts.
@@ -652,6 +652,13 @@ def build_snapshot(
             "comparator": views.cached_comparator(history, cfg, inst, today),
             "inverter_replacement_cost": cfg.inverter_replacement_cost,
             "inverter_lifetime_years": cfg.inverter_lifetime_years,
+        },
+        # What the history holds, and the days rebuilt from the recorder's statistics (#71).
+        "history": {
+            "days": len(days_sorted),
+            "first": days_sorted[0] if days_sorted else None,
+            "recorder_days": sum(1 for d in history.days.values() if d.get("source") == RECORDER_SOURCE),
+            "rebuilt_at": history.rebuilt.get("at"),
         },
         "alerts": alerts,
         "sources": [asdict(s) for s in inst.sources],

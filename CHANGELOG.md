@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.0 - 2026-12-09
+
+### Features
+- **Past days rebuilt from the recorder** (#71): the days before Energy Hub was added are rebuilt from the recorder's hourly long-term statistics — solar (`pv_energy`, else the `pv_power` mean), grid import and export (else the `grid_power` mean), battery charge and discharge energies — back to `commissioned` (or 800 days). Daily totals, home consumption and the half-hour draw feed the gains, the payback, the production per month and the offer comparator, instead of extrapolating the first days; each hour is valued at the price entity's mean, else the contract's price, else the flat price. Runs once after Home Assistant starts (again when `commissioned` moves earlier) and from a **Rebuild from the recorder** button in a new **History** box (Settings → Tariffs). A day Energy Hub recorded is never replaced; rebuilt days have no 5-minute detail, so the trend analyses leave them out.
+
 ## 1.16.2 - 2026-12-09
 
 ### Fixes

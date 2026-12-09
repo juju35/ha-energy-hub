@@ -519,3 +519,20 @@ test('the production chart draws the grid bought and sold (#57)', () => {
   p._hass = { ...p._hass, themes: { darkMode: true } };
   assert.match(p._curve(), /stroke="#D3D1C7" stroke-width="1\.4"/);
 });
+
+test('the History box shows the rebuilt days and its button, hidden in the demo (#71)', () => {
+  const demo = panel();
+  demo._tab = 'settings';
+  demo._sub = 'tariffs';
+  assert.ok(!demo._settingsTab().includes('rebuild-history'));
+  const data = { ...structuredClone(snapshot), demo: false, history: { days: 740, first: '2024-12-01', recorder_days: 730, rebuilt_at: '2026-12-09T10:00:00+01:00' } };
+  for (const lang of ['en', 'fr']) {
+    const p = panel(lang, data);
+    p._tab = 'settings';
+    p._sub = 'tariffs';
+    const html = p._settingsTab();
+    assert.ok(html.includes('data-action="rebuild-history"'));
+    assert.ok(html.includes(lang === 'fr' ? '730 jours' : '730 days'));
+    assert.ok(html.includes(lang === 'fr' ? 'Reconstruire depuis le recorder' : 'Rebuild from the recorder'));
+  }
+});

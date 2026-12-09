@@ -56,11 +56,16 @@ The integration does not give it (battery health, cycles, kWp…), so Energy Hub
 | What | Needs |
 |---|---|
 | Energy flow, today's results | right away |
+| Gains and payback since `commissioned` | right away, when the recorder has the past statistics |
 | String or panel lagging | 3 days |
 | Recurring shading | 10 clear days |
 | Offer comparator | 14 days of grid readings |
 | Soiling | 90 days |
 | Degradation | 2 years |
+
+## The payback looks far too low right after installing
+
+The past days come from the recorder's statistics of your energy meters. Check that `pv_energy` (and the grid energies) are set in **Settings → Sources**, or in the Energy dashboard, and that `commissioned` is right. Then press **Rebuild from the recorder** in **Settings → Tariffs → History**. If the box still shows no rebuilt day, the recorder has no statistics for these entities: they need a `state_class` (most energy sensors have one).
 
 ## The figures look wrong after an update
 

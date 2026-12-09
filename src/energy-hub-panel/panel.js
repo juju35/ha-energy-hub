@@ -37,6 +37,8 @@ export class EnergyHubPanel extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     this._data = null;
     this._settings = null;
+    this._rebuildMsg = null;
+    this._rebuilding = false;
     this._tab = new URLSearchParams(location.search).get('tab') || 'overview';
     this._battery = 'all';
     this._cellMetric = 'deviation';
@@ -1530,7 +1532,35 @@ export class EnergyHubPanel extends HTMLElement {
       o += this._box(this._t('consumers_box'), '', `<table class="roles">${cons.map(crow).join('')}</table>${this._snip(`energy_hub:\n  consumers:\n    ${cons[0].key}:\n      import_price: ${cons[0].import_price ?? 0.24}\n      separate_meter: ${cons[0].separate_meter ? 'true' : 'false'}\n`)}`);
     }
     o += this._box(this._t('installation_box'), '', `<table class="roles">${row(this._t('cost'), inst.cost != null ? this._eur(inst.cost, 0) : '–')}${row(this._t('subsidy'), inst.subsidy != null ? this._eur(inst.subsidy, 0) : '–')}${row(this._t('net_cost_label'), F.net_cost != null ? this._eur(F.net_cost, 0) : '–')}${row(this._t('commissioned'), inst.commissioned ? new Date(`${inst.commissioned}T12:00`).toLocaleDateString(this._locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '–')}${row(this._t('inverter_replacement'), `${this._eur(F.inverter_replacement_cost, 0)} · ${this._t('after_years', { v: this._num(F.inverter_lifetime_years, 0) })}`)}</table>${this._snip(`energy_hub:\n  installation:\n    cost: ${inst.cost ?? 9000}\n    subsidy: ${inst.subsidy ?? 0}\n    commissioned: ${inst.commissioned ?? '2024-01-01'}\n`)}`);
+    o += this._historyBox(row);
     return `${o}<div class="hint">${ehEsc(this._t('yaml_wins'))}</div>`;
+  }
+
+  // The days the history holds, and the button that rebuilds the missing ones from the recorder (#71).
+  _historyBox(row) {
+    const h = this._data.history;
+    if (!h || this._data.demo) return '';
+    const date = (s, opts) => new Date(s.length > 10 ? s : `${s}T12:00`).toLocaleDateString(this._locale, opts);
+    const long = { day: 'numeric', month: 'long', year: 'numeric' };
+    const known = h.first ? this._t('history_since', { n: this._num(h.days, 0), d: date(h.first, long) }) : '–';
+    const label = this._rebuildMsg || this._t('history_rebuild');
+    const rows = `${row(this._t('history_days'), ehEsc(known))}${row(this._t('history_recorder'), h.recorder_days ? ehEsc(this._t('history_recorder_n', { n: this._num(h.recorder_days, 0) })) : '–')}${row(this._t('history_rebuilt_at'), h.rebuilt_at ? ehEsc(date(h.rebuilt_at, long)) : '–')}`;
+    const bar = `<div class="entbar"><button class="copy" data-action="rebuild-history"${this._rebuilding ? ' disabled' : ''}>${ehIcon('history', 14)} ${ehEsc(label)}</button></div>`;
+    return this._box(this._t('history_box'), '', `<table class="roles">${rows}</table>${bar}<div class="hint">${ehEsc(this._t('history_hint'))}</div>`);
+  }
+
+  async _rebuildHistory() {
+    this._rebuilding = true;
+    this._rebuildMsg = this._t('history_rebuilding');
+    this._render();
+    try {
+      const r = await this._hass.callWS({ type: 'energy_hub/rebuild_history' });
+      this._rebuildMsg = this._t('history_rebuilt', { n: this._num(r?.days ?? 0, 0) });
+    } catch (err) {
+      this._rebuildMsg = `${this._t('entities_failed')}${err?.message ? ` · ${err.message}` : ''}`;
+    }
+    this._rebuilding = false;
+    this._render();
   }
 
   _setAlerts() {
@@ -1717,6 +1747,7 @@ export class EnergyHubPanel extends HTMLElement {
           this._instBase = null;
         },
       );
+    onAction('rebuild-history', () => this._rebuildHistory());
     onAction('save-planes', (btn) => saveInstallation(btn, { planes: this._instRows('planes') }));
     onAction('save-installation', (btn) =>
       saveInstallation(btn, { strings: this._instRows('strings'), panels: this._instRows('panels'), ignore: this._instDraft.ignore }),

@@ -20,6 +20,8 @@ BIN_MINUTES = 15
 UNIT_BIN_DAYS_KEPT = 21
 # Grid draw per half hour (48 kWh a day), for the offer comparator: a year and a little more.
 IMPORT_SLOT_DAYS_KEPT = 400
+# Marks the daily records rebuilt from the recorder's statistics: totals only, replaced by a new rebuild (#71).
+RECORDER_SOURCE = "recorder"
 
 
 @dataclass(slots=True)
@@ -109,6 +111,85 @@ def _empty_day(day: str) -> dict[str, Any]:
 
 
 @dataclass(slots=True)
+class HourTotals:
+    """One hour of the recorder's long-term statistics, in kWh (None: no statistic for it that hour)."""
+
+    pv: float | None = None
+    grid_import: float | None = None
+    grid_export: float | None = None
+    batt_in: dict[str, float] = field(default_factory=dict)
+    batt_out: dict[str, float] = field(default_factory=dict)
+    # Price of the kWh drawn and sold that hour; None: the flat price of the configuration (followed if it changes).
+    import_price: float | None = None
+    export_price: float | None = None
+
+
+def recorder_days(hours: dict[datetime, HourTotals]) -> dict[str, dict[str, Any]]:
+    """Daily records rebuilt from hourly totals keyed by their local start (#71).
+
+    Only the totals the Finances and Production tabs need: solar, import, export, the home's consumption
+    (solar + import − export − battery charge + battery discharge) and, when a price is known for every hour, the
+    bill and the savings at the price of each hour. No 5-minute detail: no clear sky, expected energy or peak, so
+    the trend analyses (soiling, degradation, shading) leave these days out. Days without any solar statistic are
+    skipped — the panels did not exist yet, or nothing measured them.
+    """
+    days: dict[str, dict[str, Any]] = {}
+    unpriced: set[str] = set()
+    for start in sorted(hours):
+        h = hours[start]
+        if h.pv is None and h.grid_import is None and h.grid_export is None:
+            continue
+        key = start.date().isoformat()
+        record = days.get(key)
+        if record is None:
+            record = days[key] = _empty_day(key)
+            record["source"] = RECORDER_SOURCE
+            record["solar_hours"] = 0
+        pv = max(h.pv or 0.0, 0.0)
+        imp = max(h.grid_import or 0.0, 0.0)
+        exp = max(h.grid_export or 0.0, 0.0)
+        charged = sum(max(v, 0.0) for v in h.batt_in.values())
+        restored = sum(max(v, 0.0) for v in h.batt_out.values())
+        load = max(pv + imp - exp - charged + restored, 0.0)
+        record["solar_hours"] += h.pv is not None
+        record["seconds"] += 3600
+        record["pv"] += pv
+        record["import"] += imp
+        record["export"] += exp
+        record["load"] += load
+        for side, values in (("batt_in", h.batt_in), ("batt_out", h.batt_out)):
+            for name, kwh in values.items():
+                record[side][name] = record[side].get(name, 0.0) + max(kwh, 0.0)
+        slots = record.setdefault("imp48", [0.0] * 48)
+        # Hourly statistics: the hour's draw is shared evenly between its two half hours.
+        slots[start.hour * 2] += imp / 2
+        slots[start.hour * 2 + 1] += imp / 2
+        if h.import_price is None:
+            unpriced.add(key)
+        else:
+            record["import_eur"] = record.get("import_eur", 0.0) + imp * h.import_price
+            record["load_eur"] = record.get("load_eur", 0.0) + load * h.import_price
+            record["self_eur"] = record.get("self_eur", 0.0) + max(pv - exp, 0.0) * h.import_price
+        if h.export_price is not None:
+            record["export_eur"] = record.get("export_eur", 0.0) + exp * h.export_price
+            record["export_priced"] = record.get("export_priced", 0.0) + exp
+    for key in list(days):
+        record = days[key]
+        if not record.pop("solar_hours"):
+            del days[key]
+            continue
+        if key in unpriced:
+            # Some hours without a price: the day is valued at the flat price, like a day recorded before a contract.
+            for name in ("import_eur", "load_eur", "self_eur"):
+                record.pop(name, None)
+        for name in ("pv", "import", "export", "load", "import_eur", "load_eur", "self_eur", "export_eur"):
+            if name in record:
+                record[name] = round(record[name], 4)
+        record["imp48"] = [round(x, 4) for x in record["imp48"]]
+    return days
+
+
+@dataclass(slots=True)
 class History:
     buckets: list[dict[str, Any]] = field(default_factory=list)
     days: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -119,6 +200,8 @@ class History:
     # Per "energy left" entity, what it turned out to be ("remaining" or "capacity"): decided once, then kept, so
     # that a stray reading (a BMS reconnecting) cannot widen the ranges and turn a capacity into an energy left.
     energy_left_kinds: dict[str, str] = field(default_factory=dict)
+    # The last rebuild from the recorder's statistics: when, from which day it asked, how many days it wrote (#71).
+    rebuilt: dict[str, Any] = field(default_factory=dict)
     _open: dict[str, Any] | None = None
     _last: Reading | None = None
     # Results computed from the history and kept until it changes (not stored).
@@ -133,6 +216,7 @@ class History:
             "unit_bins": self.unit_bins,
             "energy_left": self.energy_left,
             "energy_left_kinds": self.energy_left_kinds,
+            "rebuilt": self.rebuilt,
         }
 
     @classmethod
@@ -146,7 +230,35 @@ class History:
             unit_bins=data.get("unit_bins", {}),
             energy_left=data.get("energy_left", {}),
             energy_left_kinds=data.get("energy_left_kinds", {}),
+            rebuilt=data.get("rebuilt", {}),
         )
+
+    def merge_recorder_days(self, records: dict[str, dict[str, Any]], before: str) -> int:
+        """Put the days rebuilt from the recorder in the history; returns how many were written.
+
+        Only days before ``before`` (today: being recorded) are taken, and a day Energy Hub recorded itself is never
+        replaced — its readings are finer than hourly statistics. A day rebuilt earlier is replaced by the new one.
+        The days are swapped in as a new dict: the snapshot, built in a worker thread, may be reading the old one.
+        """
+        days = dict(self.days)
+        written = 0
+        for key, record in records.items():
+            current = days.get(key)
+            if key >= before or (current is not None and current.get("source") != RECORDER_SOURCE):
+                continue
+            days[key] = record
+            written += 1
+        keys = sorted(days)
+        for key in keys[:-DAYS_KEPT]:
+            del days[key]
+        # The half-hour draw is kept for the comparator's year only (the records written here are new objects).
+        for key in keys[-DAYS_KEPT:-IMPORT_SLOT_DAYS_KEPT]:
+            if key in records and days.get(key) is records[key]:
+                days[key].pop("imp48", None)
+        self.days = days
+        # The comparator is recomputed with the new days (a rebuild may replace days without changing their count).
+        self.cache.pop("comparator_key", None)
+        return written
 
     def observe_energy_left(self, entity: str, soc: float | None, value: float | None) -> list[float] | None:
         """Widen the SoC and value ranges seen for an "energy left" entity; returns them."""

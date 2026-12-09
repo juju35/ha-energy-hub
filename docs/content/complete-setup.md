@@ -112,6 +112,21 @@ energy_hub:
         commissioned: 2024-01-01
 ```
 
+### The days before Energy Hub was added
+
+Energy Hub records your installation from the day you add it. The days before that are **rebuilt from the recorder** of Home Assistant, which keeps hourly statistics of your energy meters for years: solar production, grid import and export, battery charge and discharge. This runs once Home Assistant has started, the first time, and again when you move `commissioned` to an earlier date. Without a `commissioned` date, it goes back as far as the statistics allow (up to 800 days).
+
+> [!EXAMPLE]
+> Your panels were switched on in December 2024 and you add Energy Hub in December 2026, with `commissioned: 2024-12-01`. The gains, the payback and the production per month start from December 2024 at once, instead of guessing two years from a few winter days.
+
+To run it again (after adding an energy sensor, for example), open **Settings → Tariffs → History** and press **Rebuild from the recorder**. The box shows how many days are known and how many came from the recorder.
+
+> [!NOTE]
+> A rebuilt day holds daily totals only. The trend analyses (soiling, degradation, shading) still learn from the days Energy Hub records itself, and a day it recorded is never replaced. Each hour is valued at your price entity's value when it has statistics, else at your contract's price (`tariff: contract:`), else at the flat price.
+
+> [!TIP]
+> The rebuild reads the entities of the roles `pv_energy`, `grid_import_energy` and `grid_export_energy` (taken from the Energy dashboard when you filled it), and the batteries' charge and discharge energies. Without an energy entity, it falls back on the hourly mean of the power sensors.
+
 ## Batteries
 
 Most hybrid inverters and solar batteries are detected with their battery.

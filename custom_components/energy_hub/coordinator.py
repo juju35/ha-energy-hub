@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from datetime import timedelta
@@ -12,12 +13,13 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State, callback
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from . import demo
+from . import demo, recorder_history
 from .analytics.battery import energy_left_kind
 from .analytics.clearsky import CONDITION_CLOUDS, Plane, clearsky_power, cloud_factor, measured_factor
 from .analytics.tariffs import normalize_color
@@ -162,6 +164,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Last change of energy per consumer known by its energy only: {key: (changed at, kWh, kW, interval s)}.
         self._energy_seen: dict[str, tuple[float, float, float | None, float | None]] = {}
         self.reading: Reading | None = None
+        self._rebuild_lock = asyncio.Lock()
 
     @property
     def demo(self) -> bool:
@@ -227,6 +230,37 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if kind == "remaining":
             return capacity_from_remaining(value, soc)
         return None
+
+    @callback
+    def async_start_rebuild(self) -> None:
+        """Once Home Assistant has started, rebuild the past days from the recorder: the first time, and again when
+        the commissioning date moved before the start of the last attempt."""
+        if self.demo or "recorder" not in self.hass.config.components:
+            return
+        if not recorder_history.needs_rebuild(self.history, self.cfg, dt_util.now().date()):
+            return
+
+        async def rebuild(_hass: HomeAssistant) -> None:
+            try:
+                await self.async_rebuild_history()
+            except Exception:  # noqa: BLE001
+                return  # logged; the Settings tab's button can try again
+
+        self.config_entry.async_on_unload(async_at_started(self.hass, rebuild))
+
+    async def async_rebuild_history(self) -> int:
+        """Write the days missing from the history from the recorder's statistics (#71); returns how many."""
+        if self.demo:
+            return 0
+        async with self._rebuild_lock:
+            try:
+                written = await recorder_history.async_rebuild(self.hass, self.history, self.installation, self.cfg)
+            except Exception:
+                _LOGGER.exception("Energy Hub: rebuilding the history from the recorder failed")
+                raise
+            await self.async_save()
+        await self.async_request_refresh()
+        return written
 
     async def async_save(self) -> None:
         if not self.demo:
