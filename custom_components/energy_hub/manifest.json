@@ -2,7 +2,8 @@
   "domain": "energy_hub",
   "name": "Energy Hub",
   "after_dependencies": [
-    "energy"
+    "energy",
+    "recorder"
   ],
   "categories": ["energy.solar_batteries", "energy.meters_monitoring"],
   "codeowners": [
@@ -21,5 +22,5 @@
   "issue_tracker": "https://github.com/juju35/ha-energy-hub/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.16.3"
+  "version": "1.17.0"
 }

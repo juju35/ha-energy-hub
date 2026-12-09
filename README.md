@@ -46,6 +46,7 @@ And also:
 - **Automatic detection** from the Energy dashboard and 27 integration profiles; YAML to override anything
 - **Loss detection** using proven PV monitoring methods (see [How it works](#how-it-works))
 - **Large consumers** (EV charger, heat pump, water heater…) shown apart, each with its own tariff if needed
+- **Past days rebuilt** from the recorder's long-term statistics, so the gains and the payback start from your real history, not from the day Energy Hub was added
 - **Expected production** from what Home Assistant already knows (irradiance sensor, solar forecast or weather), no extra cloud call
 - 12 **sensors**, an `energy_hub_alert` **event** and **notifications** (through [Notify Hub](https://github.com/juju35/ha-notify-hub) if installed)
 - A **sidebar badge** with the number of alerts
@@ -342,6 +343,7 @@ Every 30 seconds, Energy Hub reads your sensors, stores the readings locally (mo
 | **Shading** | A panel that produces less than the others at the same time on clear days, again and again. Needs 10 clear days. |
 | **Mismatch** | A string or panel below 90 % of its peers for 3 days. |
 | **Batteries** | Charge and autonomy of the whole fleet, health measured over large charges, cycles, efficiency, and how far the cells drift apart. |
+| **Past days** | Rebuilt once from the recorder's hourly statistics (solar, grid, batteries) back to `commissioned`: daily totals for the Finances and Production tabs; a day Energy Hub recorded is never replaced. **Settings → Tariffs → History** runs it again. |
 | **Large consumers** | They get their share of solar at each moment; on a separate meter, none, and their energy is priced at their own tariff. |
 | **Offer comparator** | A year of grid usage, per half hour, priced under each offer (off-peak hours, weekends, Tempo days…). EDF prices are built in and updated by release. |
 | **Payback** | Self-consumed energy at the price you would have paid, plus exported energy at its selling price, projected with price rise, panel ageing and one inverter replacement. |

@@ -81,6 +81,7 @@ Where the production you didn't get went.
 - **Gains calendar** and **gains per month**, and **where the gains come from**: direct self-consumption, energy restored by the battery, feed-in.
 - **Bill with and without solar**: what you pay against what you would pay.
 - **Offer comparator** (France, EDF): replays your real grid usage under each offer and tells you whether another one would cost less. It needs 14 days of grid readings.
+- The days before Energy Hub was added count too: they are [rebuilt from the recorder](complete-setup.md#the-days-before-energy-hub-was-added).
 
 > [!NOTE]
 > The Finances tab needs your [installation cost](complete-setup.md#4-your-installation-cost) and [tariff](complete-setup.md#3-your-tariff).

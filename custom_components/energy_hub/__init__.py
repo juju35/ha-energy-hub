@@ -59,6 +59,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket_api.async_register_command(hass, ws_settings)
     websocket_api.async_register_command(hass, ws_set_entities)
     websocket_api.async_register_command(hass, ws_set_installation)
+    websocket_api.async_register_command(hass, ws_rebuild_history)
     if DOMAIN in config:
         # Kept unvalidated: config.parse validates it again with the entry's options.
         hass.data[DATA_YAML] = dict(config[DOMAIN])
@@ -88,10 +89,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) ->
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     await _async_update_panel(hass, entry)
+    coordinator.async_start_rebuild()
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> bool:
+    entry.runtime_data.closed = True
     await entry.runtime_data.async_save()
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
@@ -254,6 +257,34 @@ async def ws_set_installation(
     connection.send_result(
         msg["id"], {key: list(entry.options.get(key) or []) for key in (CONF_PLANES, CONF_STRINGS, CONF_PANELS)}
     )
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "energy_hub/rebuild_history"})
+@websocket_api.async_response
+async def ws_rebuild_history(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Rebuild the days Energy Hub did not record from the recorder's long-term statistics (#71)."""
+    coordinator = _coordinator(hass)
+    if coordinator is None:
+        connection.send_error(msg["id"], "not_loaded", "Energy Hub is not loaded")
+        return
+    if coordinator.demo:
+        connection.send_error(msg["id"], "demo", "The demo has no recorder history to rebuild from")
+        return
+    if "recorder" not in hass.config.components:
+        connection.send_error(msg["id"], "no_recorder", "The recorder is not loaded")
+        return
+    if coordinator.rebuilding:
+        connection.send_error(msg["id"], "in_progress", "A rebuild is already running")
+        return
+    try:
+        days = await coordinator.async_rebuild_history()
+    except Exception as err:  # noqa: BLE001
+        connection.send_error(msg["id"], "rebuild_failed", str(err))
+        return
+    connection.send_result(msg["id"], {"days": days})
 
 
 UNIT_ENTITIES = ("power", "voltage", "current")
