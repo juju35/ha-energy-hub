@@ -5,6 +5,11 @@
 ### Features
 - **Past days rebuilt from the recorder** (#71): the days before Energy Hub was added are rebuilt from the recorder's hourly long-term statistics — solar (`pv_energy`, else the `pv_power` mean), grid import and export (else the `grid_power` mean), battery charge and discharge energies — back to `commissioned` (or 800 days). Daily totals, home consumption and the half-hour draw feed the gains, the payback, the production per month and the offer comparator, instead of extrapolating the first days; each hour is valued at the price entity's mean, else the contract's price, else the flat price. Runs once after Home Assistant starts (again when `commissioned` moves earlier) and from a **Rebuild from the recorder** button in a new **History** box (Settings → Tariffs). Every solar source of the Energy dashboard is added up (two systems), or the solar power sensors when they outnumber the meters. A day Energy Hub recorded is never replaced; a day that produced without an export statistic is left out (its gains could not be told apart); rebuilt days have no 5-minute detail, so the trend analyses leave them out. The button is shown to administrators.
 
+## 1.16.3 - 2026-12-09
+
+### Fixes
+- The page background a theme sets behind every page (`ha-panel-background`, e.g. the ha-christmas scenery) now really shows behind the panel: Home Assistant paints the custom panel's wrapper with the page color, which hid it; the panel makes that wrapper transparent.
+
 ## 1.16.2 - 2026-12-09
 
 ### Fixes
