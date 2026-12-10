@@ -323,7 +323,7 @@ export class EnergyHubPanel extends HTMLElement {
     const subColor = this._dark ? '#B4B2A9' : '#854F0B';
     const tabs = EH_TABS.map(([key, icon]) => {
       const dot = key === 'losses' && d.alerts.length && this._tab !== 'losses' ? '<span class="dot"></span>' : '';
-      return `<button class="tabpill ${this._tab === key ? 'on' : ''}" data-tab="${key}" title="${ehEsc(this._t(`tabs.${key}`))}" aria-label="${ehEsc(this._t(`tabs.${key}`))}">${ehIcon(icon, 17)}${dot}</button>`;
+      return `<button class="tabpill ${this._tab === key ? 'on' : ''}" data-tab="${key}" title="${ehEsc(this._t(`tabs.${key}`))}" aria-label="${ehEsc(this._t(`tabs.${key}`))}">${ehIcon(icon, 20)}${dot}</button>`;
     }).join('');
     return `
       <header class="banner ${this._collapsed ? 'collapsed' : ''}" style="--txt:${textColor};--sub:${subColor};--sky:${this._sky().sky};--ground:${this._sky().ground};--btn:${this._dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.6)'}">
