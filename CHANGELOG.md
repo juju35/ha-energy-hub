@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.1 - 2026-12-10
+
+### Fixes
+- Overview (#76): the grid and battery links of the energy flow now join the **Home** node instead of the **Solar** node, which made it look as if the grid (or the battery) fed the panels. Importing flows from the grid to the home and exporting from the home to the grid, discharging from the battery to the home and charging from the home to the battery; a link without exchange stays idle. Each power label sits just above its link. Only the drawing changes, not the figures.
+
 ## 1.17.0 - 2026-12-09
 
 ### Features

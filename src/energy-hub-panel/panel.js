@@ -425,10 +425,15 @@ export class EnergyHubPanel extends HTMLElement {
         o += `<foreignObject x="${x}" y="248" width="${mw}" height="58"><div xmlns="http://www.w3.org/1999/xhtml" class="node cnode" title="${ehEsc(`${c.name} · ${today}`)}"><div class="pa" style="background:${c.color}22;color:${c.color}">${ehIcon(c.icon, 15)}</div><div class="tt"><div class="t1">${ehEsc(c.name)}</div><div class="t2">${this._kw(c.kw || 0)}</div><div class="t3 ckwh">${ehEsc(today)}</div></div></div></foreignObject>`;
       });
     }
+    // Battery and grid trade with the home, not with the solar node (#76): each link spans the 40 px gap between the
+    // home (x 250–430) and its neighbour (battery x 30–210, grid x 470–650) at the nodes' mid-height, its power label
+    // just above the gap, clear of the nodes and of the solar → home label. Each path runs from the home outwards, so
+    // the direction flags keep their meaning: charging / exporting flow away from the home, discharging / importing
+    // towards it.
     o += flowPath('M340 72 L340 156', pvHome, EH_GREEN);
-    if (fleet) o += flowPath('M285 46 C185 46 120 84 120 156', batt, EH_TEAL, batt < 0);
-    o += flowPath('M395 46 C495 46 560 84 560 156', grid, grid < 0 ? EH_BLUE : this._gridInColour, grid > 0);
-    o += label(378, 112, pvHome) + (fleet ? label(178, 74, batt) : '') + label(502, 74, grid);
+    if (fleet) o += flowPath('M250 187 L210 187', batt, EH_TEAL, batt < 0);
+    o += flowPath('M430 187 L470 187', grid, grid < 0 ? EH_BLUE : this._gridInColour, grid > 0);
+    o += label(378, 112, pvHome) + (fleet ? label(230, 144, batt) : '') + label(450, 144, grid);
     o += node(250, 12, 'white-balance-sunny', '#FAEEDA', '#854F0B', this._t('solar'), `${this._kw(pv)}${day(T.pv_kwh)}`, L.peak_share != null ? this._t('of_peak', { v: this._pct(L.peak_share) }) : '');
     if (fleet) o += node(30, 156, 'battery-charging', '#E1F5EE', '#0F6E56', `${battName} · ${battState}`, this._pct(fleet.soc / 100), full, socBar);
     o += node(250, 156, 'home-lightning-bolt-outline', '#EAF3DE', '#3B6D11', this._t('home'), `${this._kw(load)}${day(T.load_kwh)}`, load > 0 ? this._t('solar_share', { v: this._pct(Math.min(pvHome / load, 1)) }) : '');
