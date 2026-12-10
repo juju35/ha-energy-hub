@@ -18,7 +18,8 @@ export const EH_CSS = `
 .pill{font-size:11px;font-weight:400;padding:2px 8px;border-radius:10px;white-space:nowrap}
 .pill.demo{${ehSolid(EH_VIOLET)};color:${ehInk(EH_VIOLET)}}
 .pill.small{background:var(--secondary-background-color);color:var(--secondary-text-color);font-size:10px;padding:1px 6px}
-.round{width:32px;height:32px;border-radius:50%;box-sizing:border-box;border:1px solid color-mix(in srgb, var(--txt, var(--primary-text-color, #212121)) 18%, transparent);background:transparent;color:var(--txt, var(--primary-text-color, #212121));display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-left:auto}
+/* Round buttons laid on the illustrated header keep the frosted face of the ha-* panel headers (allowed exception). */
+.round{width:32px;height:32px;border-radius:50%;border:0;background:var(--btn);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-left:auto}
 .round.menu{display:none;margin-left:0}
 .narrow .round.menu{display:flex}
 .tabpills{display:none;gap:4px;margin-left:auto}
@@ -222,7 +223,7 @@ pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 
 /* No filled button (ha-* charter, as ha-cover-card): an outline on a see-through face, the accent on hover, and for the
    active one a stronger outline, the icon in the accent and the text mixed with it; 1 px less padding for the outline. */
 .copy,.seg button{box-sizing:border-box;background:transparent;border:1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent)}
-.copy:not(:disabled):hover,.seg button:not(:disabled):hover,.round:hover,.tabpill:hover{background:color-mix(in srgb, ${EH_AMBER} 8%, transparent);border-color:color-mix(in srgb, ${EH_AMBER} 40%, transparent)}
+.copy:not(:disabled):hover,.seg button:not(:disabled):hover,.tabpill:hover{background:color-mix(in srgb, ${EH_AMBER} 8%, transparent);border-color:color-mix(in srgb, ${EH_AMBER} 40%, transparent)}
 .seg button.on,.copy.on{border-color:color-mix(in srgb, ${EH_AMBER} 60%, transparent);color:color-mix(in srgb, ${EH_AMBER} 40%, var(--primary-text-color, #212121))}
 .seg button.on svg,.copy.on svg{color:${EH_AMBER}}
 a.copy{text-decoration:none}@media (max-width:600px){.round.refresh{display:none}.refresh-inline{display:flex}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.battrow{grid-template-columns:minmax(0,1fr)}.qrow{grid-template-columns:minmax(0,1fr) 70px}.qrow .qbar{grid-column:1/-1;grid-row:2}.qrow.axis .qaxis{grid-column:1/-1}.cellrow{grid-template-columns:minmax(0,1fr)}
