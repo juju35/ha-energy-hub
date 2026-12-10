@@ -18,12 +18,12 @@ export const EH_CSS = `
 .pill{font-size:11px;font-weight:400;padding:2px 8px;border-radius:10px;white-space:nowrap}
 .pill.demo{${ehSolid(EH_VIOLET)};color:${ehInk(EH_VIOLET)}}
 .pill.small{background:var(--secondary-background-color);color:var(--secondary-text-color);font-size:10px;padding:1px 6px}
-.round{width:32px;height:32px;border-radius:50%;border:0;background:var(--btn);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-left:auto}
+.round{width:32px;height:32px;border-radius:50%;box-sizing:border-box;border:1px solid color-mix(in srgb, var(--txt, var(--primary-text-color, #212121)) 18%, transparent);background:transparent;color:var(--txt, var(--primary-text-color, #212121));display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-left:auto}
 .round.menu{display:none;margin-left:0}
 .narrow .round.menu{display:flex}
 .tabpills{display:none;gap:4px;margin-left:auto}
-.tabpill{width:30px;height:30px;border-radius:50%;border:0;background:var(--btn);color:var(--sub);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
-.tabpill.on{color:${EH_AMBER};box-shadow:inset 0 0 0 1.5px ${EH_AMBER}}
+.tabpill{width:30px;height:30px;border-radius:50%;box-sizing:border-box;border:1px solid color-mix(in srgb, var(--txt, var(--primary-text-color, #212121)) 18%, transparent);background:transparent;color:var(--sub);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.tabpill.on{border-color:color-mix(in srgb, ${EH_AMBER} 60%, transparent);color:${EH_AMBER}}
 .dot{position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:4px;background:${EH_RED}}
 .dot.inline{position:static;display:inline-block;margin-left:4px;vertical-align:6px}
 .banner.collapsed{height:52px;box-shadow:0 1px 0 var(--divider-color)}
@@ -107,9 +107,9 @@ main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-dir
 .stack{display:flex;height:22px;border-radius:6px;overflow:hidden;font-size:11px;color:#fff}
 .stack div{display:flex;align-items:center;padding-left:6px;white-space:nowrap;overflow:hidden}
 .stack.thin{height:14px}
-.seg{display:inline-flex;background:var(--secondary-background-color);border-radius:8px;padding:2px}
-.seg button{font:inherit;font-size:12px;padding:3px 10px;border-radius:6px;color:var(--secondary-text-color);background:none;border:0;cursor:pointer}
-.seg button.on{background:var(--card-background-color);color:var(--primary-text-color)}
+.seg{display:inline-flex;gap:4px}
+.seg button{font:inherit;font-size:12px;padding:2px 9px;border-radius:8px;color:var(--secondary-text-color);cursor:pointer}
+
 .cells{display:grid;gap:3px;margin:4px 0 8px}
 .cell{height:34px;border-radius:5px;border:0;font:inherit;font-size:10px;color:var(--primary-text-color);cursor:pointer;padding:0}
 .cell.sel{outline:2px solid var(--primary-text-color);outline-offset:1px}
@@ -138,7 +138,7 @@ main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-dir
 .roles td.age{text-align:right;color:var(--secondary-text-color);white-space:nowrap}
 code,pre{font-family:var(--code-font-family,ui-monospace,monospace)}
 pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 12px;font-size:12px;overflow-x:auto;margin:6px 0 0}
-.copy{font:inherit;font-size:12px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--primary-text-color);border-radius:8px;padding:3px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.copy{font:inherit;font-size:12px;color:var(--primary-text-color);border-radius:8px;padding:3px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
 .empty{padding:40px 16px;text-align:center;color:var(--secondary-text-color)}
 .pill .short{display:none}
 .banner.collapsed .pill .long{display:none}
@@ -175,9 +175,10 @@ pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 
 .calscale{flex:1;max-width:160px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(99,153,34,.12),rgba(99,153,34,.92))}
 .billrow{padding:6px 0;border-top:1px solid var(--divider-color)}
 .billrow:first-child{border-top:0}
-.subtabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.subtabs button:not(.round){font:inherit;font-size:13px;padding:5px 12px;border-radius:16px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--secondary-text-color);cursor:pointer}
-.subtabs button.on{${ehPill(EH_AMBER)};border-color:${EH_AMBER}}
+.subtabs{display:flex;gap:18px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--divider-color)}
+/* Sub-tabs follow the main tabs: grey text at rest, no face nor outline; the active one underlined in the accent. */
+.subtabs button:not(.round){font:inherit;font-size:13px;padding:6px 0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--secondary-text-color);cursor:pointer;white-space:nowrap}
+.subtabs button.on:not(.round){color:var(--primary-text-color);font-weight:500;border-bottom-color:${EH_AMBER}}
 .sugg{display:flex;gap:9px;align-items:center;padding:6px 0;border-top:1px solid var(--divider-color)}
 .sugg:first-child{border-top:0}
 .rolehead{font-size:11px;font-weight:500;color:var(--secondary-text-color);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 2px}
@@ -218,6 +219,12 @@ pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 
 .ufield>span{font-size:11px;color:var(--secondary-text-color)}
 .uchk{display:flex;gap:6px;align-items:center;font-size:12px;grid-column:1/-1}
 @media (max-width:600px){.pgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 34px}.pgrid .a1{grid-column:1/-1}.ehead{display:none}}
+/* No filled button (ha-* charter, as ha-cover-card): an outline on a see-through face, the accent on hover, and for the
+   active one a stronger outline, the icon in the accent and the text mixed with it; 1 px less padding for the outline. */
+.copy,.seg button{box-sizing:border-box;background:transparent;border:1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent)}
+.copy:not(:disabled):hover,.seg button:not(:disabled):hover,.round:hover,.tabpill:hover{background:color-mix(in srgb, ${EH_AMBER} 8%, transparent);border-color:color-mix(in srgb, ${EH_AMBER} 40%, transparent)}
+.seg button.on,.copy.on{border-color:color-mix(in srgb, ${EH_AMBER} 60%, transparent);color:color-mix(in srgb, ${EH_AMBER} 40%, var(--primary-text-color, #212121))}
+.seg button.on svg,.copy.on svg{color:${EH_AMBER}}
 a.copy{text-decoration:none}@media (max-width:600px){.round.refresh{display:none}.refresh-inline{display:flex}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.battrow{grid-template-columns:minmax(0,1fr)}.qrow{grid-template-columns:minmax(0,1fr) 70px}.qrow .qbar{grid-column:1/-1;grid-row:2}.qrow.axis .qaxis{grid-column:1/-1}.cellrow{grid-template-columns:minmax(0,1fr)}
 .kpis,.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.ringrow{grid-template-columns:minmax(0,1fr)}.banner .title{font-size:15px}.banner.collapsed .tname{display:none}.banner:not(.collapsed) .titles{background:linear-gradient(90deg,var(--sky) 75%,transparent);padding-right:18px;position:relative;z-index:1}.barrow{grid-template-columns:80px minmax(0,1fr) 90px}}
 `;
