@@ -7,6 +7,16 @@ export const EH_TEAL = '#1D9E75';
 export const EH_BLUE = '#378ADD';
 export const EH_RED = '#E24B4A';
 export const EH_VIOLET = '#7F77DD';
+// Status colours of the ha-* cards that follow the theme: green OK, grey at rest.
+export const EH_OK = 'var(--success-color, #43a047)';
+export const EH_REST = 'var(--secondary-text-color)';
+// A round badge tinted from its colour (translucent background, icon in the colour), readable on a light or a dark
+// theme; and a status text in that colour, mixed with the text colour so it keeps its contrast on both.
+export const ehInk = (c) => `color-mix(in srgb, ${c} 75%, var(--primary-text-color))`;
+export const ehTint = (c) => `background:color-mix(in srgb, ${c} 18%, transparent);color:${c}`;
+// Over the header's illustration: the tint laid on the card colour, so the badge stays opaque on the sky.
+export const ehSolid = (c) => `background:color-mix(in srgb, ${c} 24%, var(--card-background-color, #fff))`;
+export const ehPill = (c) => `background:color-mix(in srgb, ${c} 16%, transparent);color:${ehInk(c)}`;
 // Large consumers: a colour and an icon per kind; a second consumer of the same kind takes the next shade.
 export const EH_CONSUMER_STYLE = {
   ev_charger: [['#D4537E', '#993556', '#ED93B1'], 'ev-station'],

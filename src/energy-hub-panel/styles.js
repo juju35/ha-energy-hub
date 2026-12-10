@@ -1,6 +1,6 @@
 // ── Styles and registration ──────────────────────────────────────────────────
 import { ENERGY_HUB_PANEL_VERSION } from "./core.js";
-import { EH_AMBER, EH_RED, EH_TEAL, EH_VIOLET } from "./colours-helpers.js";
+import { EH_AMBER, EH_BLUE, EH_OK, EH_RED, EH_TEAL, EH_VIOLET, ehInk, ehPill, ehSolid } from "./colours-helpers.js";
 import { EnergyHubPanel } from "./panel.js";
 
 export const EH_CSS = `
@@ -16,14 +16,14 @@ export const EH_CSS = `
 .banner .title{font-size:18px;font-weight:500;color:var(--txt);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .banner .sub{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{font-size:11px;font-weight:400;padding:2px 8px;border-radius:10px;white-space:nowrap}
-.pill.demo{background:#EEEDFE;color:#3C3489}
+.pill.demo{${ehSolid(EH_VIOLET)};color:${ehInk(EH_VIOLET)}}
 .pill.small{background:var(--secondary-background-color);color:var(--secondary-text-color);font-size:10px;padding:1px 6px}
 .round{width:32px;height:32px;border-radius:50%;border:0;background:var(--btn);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-left:auto}
 .round.menu{display:none;margin-left:0}
 .narrow .round.menu{display:flex}
 .tabpills{display:none;gap:4px;margin-left:auto}
 .tabpill{width:30px;height:30px;border-radius:50%;border:0;background:var(--btn);color:var(--sub);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
-.tabpill.on{background:#FAC775;color:#633806}
+.tabpill.on{color:${EH_AMBER};box-shadow:inset 0 0 0 1.5px ${EH_AMBER}}
 .dot{position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:4px;background:${EH_RED}}
 .dot.inline{position:static;display:inline-block;margin-left:4px;vertical-align:6px}
 .banner.collapsed{height:52px;box-shadow:0 1px 0 var(--divider-color)}
@@ -40,8 +40,8 @@ export const EH_CSS = `
 .tab.on{color:var(--primary-text-color);font-weight:500;border-bottom-color:${EH_AMBER}}
 main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .flow{width:100%;max-width:760px;margin:0 auto;display:block}
-.node{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:14px;padding:8px 10px;display:flex;gap:9px;align-items:center;height:100%;box-sizing:border-box}
-.node.cnode{border-radius:12px;padding:4px 8px;gap:7px}
+.node{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:8px 10px;display:flex;gap:9px;align-items:center;height:100%;box-sizing:border-box}
+.node.cnode{padding:4px 8px;gap:7px}
 .node.cnode .pa{width:28px;height:28px}
 .node.cnode .tt{min-width:0}
 .tday{font-size:11px;font-weight:400;color:var(--secondary-text-color);margin-left:6px;white-space:nowrap}
@@ -81,7 +81,7 @@ main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-dir
 .grid2.tight{gap:8px}
 .tile{background:var(--secondary-background-color);border-radius: 10px;padding:9px 10px;display:flex;gap:9px;align-items:center;min-width:0}
 .tile.col{flex-direction:column;justify-content:center;text-align:center}
-.alert,.bcard{background:var(--secondary-background-color);border:0;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}
+.alert,.bcard{background:var(--secondary-background-color);border:0;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}
 .bcard{background:var(--card-background-color);border:1px solid var(--divider-color)}
 .bcard.on{border:2px solid ${EH_TEAL};padding:9px 11px}
 .a1{font-size:13px;font-weight:500}
@@ -121,8 +121,8 @@ main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-dir
 .src{padding:8px 0;border-top:1px solid var(--divider-color)}
 .src:first-of-type{border-top:0}
 .cap{display:inline-flex;align-items:center;gap:3px;font-size:11px;padding:1px 7px;border-radius:8px;margin:3px 4px 0 0}
-.cap.provided{background:#EAF3DE;color:#27500A}
-.cap.estimated{background:#FAEEDA;color:#633806}
+.cap.provided{${ehPill(EH_OK)}}
+.cap.estimated{${ehPill(EH_AMBER)}}
 .cap.absent{background:var(--secondary-background-color);color:var(--secondary-text-color)}
 .roles{width:100%;border-collapse:collapse;font-size:12px}
 .offers{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
@@ -131,9 +131,9 @@ main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-dir
 .offers tr.cur td{background:var(--secondary-background-color)}
 .offers .oname{display:flex;align-items:center;gap:4px}
 .offers td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pill.small.cur{background:#E6F1FB;color:#185FA5}
+.pill.small.cur{${ehPill(EH_BLUE)}}
 .verdict{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--secondary-background-color)}
-.verdict.gain{background:#EAF3DE;color:#27500A}
+.verdict.gain{${ehPill(EH_OK)}}
 .roles td{padding:5px 4px;border-top:1px solid var(--divider-color);vertical-align:top}
 .roles td.age{text-align:right;color:var(--secondary-text-color);white-space:nowrap}
 code,pre{font-family:var(--code-font-family,ui-monospace,monospace)}
@@ -162,8 +162,8 @@ pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 
 .cell.drift{outline:2px solid ${EH_RED};outline-offset:-2px}
 .baldot{position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:3px;background:${EH_VIOLET}}
 .baldot.static{position:static;display:inline-block}
-.diag{align-self:start;display:flex;gap:8px;align-items:flex-start;font-size:12px;background:#EAF3DE;color:#27500A;border-radius:10px;padding:10px}
-.diag.bad{background:#FCEBEB;color:#791F1F}
+.diag{align-self:start;display:flex;gap:8px;align-items:flex-start;font-size:12px;${ehPill(EH_OK)};border-radius:10px;padding:10px}
+.diag.bad{${ehPill(EH_RED)}}
 .event{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--divider-color)}
 .event:first-child{border-top:0}
 .status{font-size:11px;padding:2px 9px;border-radius:10px;white-space:nowrap}
@@ -177,7 +177,7 @@ pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 
 .billrow:first-child{border-top:0}
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .subtabs button:not(.round){font:inherit;font-size:13px;padding:5px 12px;border-radius:16px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--secondary-text-color);cursor:pointer}
-.subtabs button.on{background:#FAC775;border-color:#FAC775;color:#633806}
+.subtabs button.on{${ehPill(EH_AMBER)};border-color:${EH_AMBER}}
 .sugg{display:flex;gap:9px;align-items:center;padding:6px 0;border-top:1px solid var(--divider-color)}
 .sugg:first-child{border-top:0}
 .rolehead{font-size:11px;font-weight:500;color:var(--secondary-text-color);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 2px}

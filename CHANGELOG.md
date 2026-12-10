@@ -7,6 +7,7 @@
 - Overview energy flow: the moving dots keep the same spacing and speed on the short battery and grid links as on the long ones, instead of bunching up.
 - Overview energy flow: the nodes' icon badges are tinted from each node's colour instead of fixed pastels, and the home's "% solar" line uses the theme's OK colour, so both stay readable with a dark theme.
 - Overview energy flow: the faint bluish rectangle around each node's corners (its shadow cut by the drawing) is gone.
+- Every tab: icon badges, alert tiles, event and alert statuses, source capabilities, verdicts and the header pills are tinted from the status colours (green OK, amber active, blue flow, red alert, grey at rest) instead of fixed pastels, so they read on a light or a dark theme; the active tab and sub-tab are outlined instead of filled, and tiles share the 10 px radius.
 
 ## 1.17.0 - 2026-12-09
 
