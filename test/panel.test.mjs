@@ -503,6 +503,16 @@ test('the battery and the grid trade with the home, not with the solar node (#76
   assert.equal(motion(idle, 'M430 187 L470 187').length, 0);
   // Nothing links the solar node to the battery or to the grid any more
   assert.doesNotMatch(imp, /M285 46|M395 46/);
+  // Short links keep the spacing and the speed of the long ones: fewer dots, shorter duration
+  const big = flow({ grid_kw: 3, battery_kw: 0, pv_kw: 3, load_kw: 6 });
+  const dots = (path) => [...big.matchAll(new RegExp(`dur="([\\d.]+)s"[^>]*path="${path}"`, 'g'))].map((m) => Number(m[1]));
+  assert.equal(dots('M340 72 L340 156').length, 5);
+  assert.equal(dots('M430 187 L470 187').length, 2);
+  assert.ok(Math.abs(dots('M430 187 L470 187')[0] / dots('M340 72 L340 156')[0] - 40 / 84) < 0.01);
+  // Node badges tinted from the node colour (no hard-coded pastel), the home's status line in the theme's OK colour
+  assert.match(big, /class="pa" style="background:color-mix\(in srgb, #378ADD 18%, transparent\);color:#378ADD"/);
+  assert.match(big, /color:color-mix\(in srgb, var\(--success-color, #43a047\) 75%, var\(--primary-text-color\)\)">\d+ % solar/);
+  assert.doesNotMatch(big, /#FAEEDA|#E1F5EE|#EAF3DE|#E6F1FB/);
 });
 
 test('the flow gives the energy of the day beside the live power (#54)', () => {

@@ -9,9 +9,26 @@ import { EH_CSS } from "./styles.js";
 // edge). An adopted stylesheet, so it survives every render and comes after the panel's own styles.
 const HA_PANEL_CONTRAST_CSS = `:host { --ha-card-box-shadow:0 1px 3px rgba(31,35,40,.10), 0 12px 30px rgba(47,111,222,.16); --secondary-background-color:color-mix(in srgb, var(--primary-text-color, #1f2328) 7%, var(--card-background-color, #fff)); }
 :host(.contrast-dark) { --card-background-color:color-mix(in srgb, #fff 12%, var(--primary-background-color, #111)); --ha-card-background:var(--card-background-color); --secondary-background-color:color-mix(in srgb, #fff 19%, var(--primary-background-color, #111)); --ha-card-box-shadow:inset 0 0 0 1px rgba(255,255,255,.08), 0 10px 26px rgba(0,0,0,.45); }
-.box, .node { box-shadow:var(--ha-card-box-shadow); }`;
+.box { box-shadow:var(--ha-card-box-shadow); }`;
 
 /** Applies the contrast stylesheet once the shadow root exists, and follows Home Assistant's dark mode. */
+// The length of a flow path ("M x y L x y" or "M x y C x1 y1 x2 y2 x y"), the cubic sampled in 16 steps, so the dots
+// of a short link keep the spacing and the speed of a long one (#76).
+function ehFlowLength(path) {
+  const n = path.match(/-?[\d.]+/g).map(Number);
+  if (n.length < 8) return Math.hypot(n[2] - n[0], n[3] - n[1]);
+  const at = (t, a, b, c, e) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * e;
+  let len = 0;
+  for (let i = 1, px = n[0], py = n[1]; i <= 16; i++) {
+    const x = at(i / 16, n[0], n[2], n[4], n[6]);
+    const y = at(i / 16, n[1], n[3], n[5], n[7]);
+    len += Math.hypot(x - px, y - py);
+    px = x;
+    py = y;
+  }
+  return len;
+}
+
 function haPanelContrast(el, hass) {
   el.classList?.toggle("contrast-dark", Boolean(hass?.themes?.darkMode));
   const root = el.shadowRoot;
@@ -388,15 +405,20 @@ export class EnergyHubPanel extends HTMLElement {
     const speed = (kw) => Math.max(1.2, 3 - Math.abs(kw) * 0.4).toFixed(2);
     const flowPath = (path, kw, color, reverse) => {
       if (Math.abs(kw) < 0.02) return `<path d="${path}" fill="none" stroke="var(--divider-color)" stroke-width="6" stroke-linecap="round"/>`;
+      // Dots and duration in proportion to the length, against the 84 px solar → home link: the same gap between the
+      // dots and the same speed on every link, short or long (#76).
+      const scale = ehFlowLength(path) / 84;
       let dots = '';
-      const n = Math.min(5, 2 + Math.round(Math.abs(kw)));
-      const dur = speed(kw);
+      const n = Math.max(1, Math.round(Math.min(5, 2 + Math.round(Math.abs(kw))) * scale));
+      const dur = (speed(kw) * scale).toFixed(2);
       for (let i = 0; i < n; i++) dots += `<circle r="${(w(kw) / 2).toFixed(1)}" fill="${color}"><animateMotion dur="${dur}s" begin="-${((i * dur) / n).toFixed(2)}s" repeatCount="indefinite" path="${path}" keyPoints="${reverse ? '1;0' : '0;1'}" keyTimes="0;1" calcMode="linear"/></circle>`;
       return `<path d="${path}" fill="none" stroke="var(--divider-color)" stroke-width="${w(kw) + 3}" stroke-linecap="round"/>${dots}`;
     };
     const pvHome = Math.min(pv, load);
-    const node = (x, y, icon, bg, fg, label, value, sub, extra = '') =>
-      `<foreignObject x="${x}" y="${y}" width="180" height="62"><div xmlns="http://www.w3.org/1999/xhtml" class="node"><div class="pa" style="background:${bg};color:${fg}">${ehIcon(icon, 18)}</div><div class="tt"><div class="t1">${label}</div><div class="t2">${value}</div>${sub ? `<div class="t3" style="color:${fg}">${sub}</div>` : ''}${extra}</div></div></foreignObject>`;
+    // Each node is tinted from its colour, as the round tinted badges of the ha-* cards: a translucent badge and a status
+    // line mixed with the text colour, so both read on a light or a dark theme.
+    const node = (x, y, icon, c, label, value, sub, extra = '') =>
+      `<foreignObject x="${x}" y="${y}" width="180" height="62"><div xmlns="http://www.w3.org/1999/xhtml" class="node"><div class="pa" style="background:color-mix(in srgb, ${c} 18%, transparent);color:${c}">${ehIcon(icon, 18)}</div><div class="tt"><div class="t1">${label}</div><div class="t2">${value}</div>${sub ? `<div class="t3" style="color:color-mix(in srgb, ${c} 75%, var(--primary-text-color))">${sub}</div>` : ''}${extra}</div></div></foreignObject>`;
     const label = (x, y, kw) => (Math.abs(kw) < 0.02 ? '' : `<g><rect x="${x - 30}" y="${y - 11}" width="60" height="20" rx="10" fill="var(--card-background-color)" stroke="var(--divider-color)"/><text x="${x}" y="${y + 3}" text-anchor="middle" class="svgt">${this._kw(kw)}</text></g>`);
     const battName = items.length > 1 ? this._t('batteries_n', { n: items.length }) : this._t('battery');
     const battState = batt > 0.05 ? this._t('charging') : batt < -0.05 ? this._t('discharging') : fleet?.soc >= 99 ? this._t('full') : this._t('idle');
@@ -434,10 +456,10 @@ export class EnergyHubPanel extends HTMLElement {
     if (fleet) o += flowPath('M250 187 L210 187', batt, EH_TEAL, batt < 0);
     o += flowPath('M430 187 L470 187', grid, grid < 0 ? EH_BLUE : this._gridInColour, grid > 0);
     o += label(378, 112, pvHome) + (fleet ? label(230, 144, batt) : '') + label(450, 144, grid);
-    o += node(250, 12, 'white-balance-sunny', '#FAEEDA', '#854F0B', this._t('solar'), `${this._kw(pv)}${day(T.pv_kwh)}`, L.peak_share != null ? this._t('of_peak', { v: this._pct(L.peak_share) }) : '');
-    if (fleet) o += node(30, 156, 'battery-charging', '#E1F5EE', '#0F6E56', `${battName} · ${battState}`, this._pct(fleet.soc / 100), full, socBar);
-    o += node(250, 156, 'home-lightning-bolt-outline', '#EAF3DE', '#3B6D11', this._t('home'), `${this._kw(load)}${day(T.load_kwh)}`, load > 0 ? this._t('solar_share', { v: this._pct(Math.min(pvHome / load, 1)) }) : '');
-    o += node(470, 156, 'transmission-tower', '#E6F1FB', '#185FA5', `${this._t('grid')} · ${grid < -0.02 ? this._t('exporting') : grid > 0.02 ? this._t('importing') : this._t('idle')}`, this._kw(grid), gridDay);
+    o += node(250, 12, 'white-balance-sunny', EH_AMBER, this._t('solar'), `${this._kw(pv)}${day(T.pv_kwh)}`, L.peak_share != null ? this._t('of_peak', { v: this._pct(L.peak_share) }) : '');
+    if (fleet) o += node(30, 156, 'battery-charging', EH_TEAL, `${battName} · ${battState}`, this._pct(fleet.soc / 100), full, socBar);
+    o += node(250, 156, 'home-lightning-bolt-outline', 'var(--success-color, #43a047)', this._t('home'), `${this._kw(load)}${day(T.load_kwh)}`, load > 0 ? this._t('solar_share', { v: this._pct(Math.min(pvHome / load, 1)) }) : '');
+    o += node(470, 156, 'transmission-tower', EH_BLUE, `${this._t('grid')} · ${grid < -0.02 ? this._t('exporting') : grid > 0.02 ? this._t('importing') : this._t('idle')}`, this._kw(grid), gridDay);
     return `${o}</svg>`;
   }
 
