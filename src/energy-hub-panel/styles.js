@@ -28,7 +28,7 @@ export const EH_CSS = `
 .tabpill:hover{background:color-mix(in srgb, currentColor 6%, transparent)}
 .tabpill:focus-visible{outline:2px solid ${EH_AMBER};outline-offset:2px}
 .tabpill svg{width:20px;height:20px;flex:none}
-.tabpill.on{color:${EH_AMBER};border:1.5px solid ${EH_AMBER};background:color-mix(in srgb, ${EH_AMBER} 14%, transparent)}
+.tabpill.on{color:${EH_AMBER};border:1.5px solid ${EH_AMBER}}
 .dot{position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:4px;background:${EH_RED}}
 .dot.inline{position:static;display:inline-block;margin-left:4px;vertical-align:6px}
 .banner.collapsed{height:52px;box-shadow:0 1px 0 var(--divider-color)}
