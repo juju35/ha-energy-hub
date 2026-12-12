@@ -486,6 +486,8 @@ test('a failed save shows its reason next to the button, not only in a tooltip (
   assert.equal(appended[0].textContent, 'again');
 });
 
+const SOLAR_BATT = 'M250 43 C170 43 120 90 120 156';
+
 test('the battery and the grid trade with the home, not with the solar node (#76)', () => {
   const flow = (live) => panel('en', { ...snapshot, live: { ...snapshot.live, ...live } })._flow();
   const motion = (svg, path) => [...svg.matchAll(new RegExp(`path="${path}" keyPoints="([^"]+)"`, 'g'))].map((m) => m[1]);
@@ -493,16 +495,18 @@ test('the battery and the grid trade with the home, not with the solar node (#76
   const imp = flow({ grid_kw: 2.1, battery_kw: -0.8, pv_kw: 0.4, load_kw: 3.3 });
   assert.ok(motion(imp, 'M430 187 L470 187').every((k) => k === '1;0') && motion(imp, 'M430 187 L470 187').length);
   assert.ok(motion(imp, 'M250 187 L210 187').every((k) => k === '1;0') && motion(imp, 'M250 187 L210 187').length);
-  // Exporting: home → grid; charging: home → battery
-  const exp = flow({ grid_kw: -2.0, battery_kw: 1.0, pv_kw: 3.4, load_kw: 0.4 });
+  // Exporting: home → grid; charging without solar surplus: home → battery
+  const exp = flow({ grid_kw: -2.0, battery_kw: 1.0, pv_kw: 0.4, load_kw: 0.4 });
   assert.ok(motion(exp, 'M430 187 L470 187').every((k) => k === '0;1') && motion(exp, 'M430 187 L470 187').length);
   assert.ok(motion(exp, 'M250 187 L210 187').every((k) => k === '0;1') && motion(exp, 'M250 187 L210 187').length);
   // No exchange: the grid link is drawn idle, without moving dots nor a power label
   const idle = flow({ grid_kw: 0, battery_kw: 0 });
   assert.match(idle, /<path d="M430 187 L470 187" fill="none" stroke="var\(--divider-color\)" stroke-width="6"/);
   assert.equal(motion(idle, 'M430 187 L470 187').length, 0);
-  // Nothing links the solar node to the battery or to the grid any more
+  // Nothing links the solar node to the grid any more, nor the old solar → battery curve
   assert.doesNotMatch(imp, /M285 46|M395 46/);
+  // Discharging: the solar → battery link stays idle
+  assert.equal(motion(imp, SOLAR_BATT).length, 0);
   // Short links keep the spacing and the speed of the long ones: fewer dots, shorter duration
   const big = flow({ grid_kw: 3, battery_kw: 0, pv_kw: 3, load_kw: 6 });
   const dots = (path) => [...big.matchAll(new RegExp(`dur="([\\d.]+)s"[^>]*path="${path}"`, 'g'))].map((m) => Number(m[1]));
@@ -569,4 +573,24 @@ test('the History box shows the rebuilt days and its button, hidden in the demo 
     assert.ok(html.includes(lang === 'fr' ? '730 jours' : '730 days'));
     assert.ok(html.includes(lang === 'fr' ? 'Reconstruire depuis le recorder' : 'Rebuild from the recorder'));
   }
+});
+
+test('the solar surplus charges the battery straight from the solar node (#76)', () => {
+  const flow = (live) => panel('en', { ...snapshot, live: { ...snapshot.live, ...live } })._flow();
+  const motion = (svg, path) => [...svg.matchAll(new RegExp(`path="${path}" keyPoints="([^"]+)"`, 'g'))].map((m) => m[1]);
+  const labels = (svg) => [...svg.matchAll(/class="svgt">([^<]+)</g)].map((m) => m[1]);
+  // Enough surplus: solar → battery only, the home → battery link stays idle
+  const solar = flow({ pv_kw: 4.0, load_kw: 1.0, battery_kw: 2.0, grid_kw: -1.0 });
+  assert.ok(motion(solar, SOLAR_BATT).every((k) => k === '0;1') && motion(solar, SOLAR_BATT).length);
+  assert.equal(motion(solar, 'M250 187 L210 187').length, 0);
+  // Mixed: 1.5 kW of surplus, 2.5 kW of charge → 1.5 from the solar, 1 from the home
+  const mixed = flow({ pv_kw: 2.5, load_kw: 1.0, battery_kw: 2.5, grid_kw: 1.0 });
+  assert.ok(motion(mixed, SOLAR_BATT).length && motion(mixed, 'M250 187 L210 187').every((k) => k === '0;1'));
+  const l = labels(mixed).join(' ');
+  assert.match(l, /1\.5\d* kW/);
+  assert.match(l, /1(\.0+)? kW/);
+  // No solar reading: all of the charge stays on the home link
+  const blind = flow({ pv_kw: null, load_kw: 1.0, battery_kw: 2.0, grid_kw: 3.0 });
+  assert.equal(motion(blind, SOLAR_BATT).length, 0);
+  assert.ok(motion(blind, 'M250 187 L210 187').length);
 });

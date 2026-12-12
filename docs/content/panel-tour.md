@@ -18,7 +18,7 @@ The tab to open every day.
 
 ![Overview tab](shot:overview|760)
 
-- **Energy flow**: where the power goes right now between **Solar**, **Home**, **Battery** and **Grid**, with the energy of the day under each one. Large consumers (EV charger, heat pump…) hang under the home. The solar, the battery and the grid each have their own link to the home; the moving dots show the direction: from the grid to the home when you buy, from the home to the grid when you sell, and the link stays still when nothing is exchanged.
+- **Energy flow**: where the power goes right now between **Solar**, **Home**, **Battery** and **Grid**, with the energy of the day under each one. Large consumers (EV charger, heat pump…) hang under the home. The solar, the battery and the grid each have their own link to the home; the moving dots show the direction: from the grid to the home when you buy, from the home to the grid when you sell, and the link stays still when nothing is exchanged. When the battery charges from your solar surplus (what the panels make beyond what the home uses), the dots go straight from **Solar** to **Battery**; any extra charge comes from the home. This split is an estimate for the drawing: it does not change any figure.
 - **The day's results**, compared with yesterday:
   - **Self-consumption**: the share of your production you used yourself;
   - **Self-sufficiency**: the share of your consumption covered by solar;
