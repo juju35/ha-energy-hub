@@ -416,6 +416,12 @@ export class EnergyHubPanel extends HTMLElement {
       return `<path d="${path}" fill="none" stroke="var(--divider-color)" stroke-width="${w(kw) + 3}" stroke-linecap="round"/>${dots}`;
     };
     const pvHome = Math.min(pv, load);
+    // Charging from the solar surplus is drawn solar → battery (#76): the surplus left once the home is served, capped at
+    // the charging power; the rest of the charge (or the discharge) stays on the home ↔ battery link. An estimate for the
+    // drawing only, not a measure of where the energy comes from; without a solar or a home reading, all of it stays on
+    // the home link.
+    const pvBattery = fleet && Number.isFinite(L.pv_kw) && Number.isFinite(L.load_kw) ? Math.min(Math.max(0, batt), Math.max(0, pv - Math.max(0, load))) : 0;
+    const homeBattery = batt - pvBattery;
     // Each node is tinted from its colour, as the round tinted badges of the ha-* cards: a translucent badge and a status
     // line mixed with the text colour, so both read on a light or a dark theme.
     const node = (x, y, icon, c, label, value, sub, extra = '') =>
@@ -448,15 +454,17 @@ export class EnergyHubPanel extends HTMLElement {
         o += `<foreignObject x="${x}" y="248" width="${mw}" height="58"><div xmlns="http://www.w3.org/1999/xhtml" class="node cnode" title="${ehEsc(`${c.name} · ${today}`)}"><div class="pa" style="background:${c.color}22;color:${c.color}">${ehIcon(c.icon, 15)}</div><div class="tt"><div class="t1">${ehEsc(c.name)}</div><div class="t2">${this._kw(c.kw || 0)}</div><div class="t3 ckwh">${ehEsc(today)}</div></div></div></foreignObject>`;
       });
     }
-    // Battery and grid trade with the home, not with the solar node (#76): each link spans the 40 px gap between the
+    // Battery and grid trade with the home (#76), the battery also takes the solar surplus straight from the solar node,
+    // on a curve from the solar's left side down to the battery's top, its label at the curve's middle. Each home link spans the 40 px gap between the
     // home (x 250–430) and its neighbour (battery x 30–210, grid x 470–650) at the nodes' mid-height, its power label
     // just above the gap, clear of the nodes and of the solar → home label. Each path runs from the home outwards, so
     // the direction flags keep their meaning: charging / exporting flow away from the home, discharging / importing
     // towards it.
     o += flowPath('M340 72 L340 156', pvHome, EH_GREEN);
-    if (fleet) o += flowPath('M250 187 L210 187', batt, EH_TEAL, batt < 0);
+    if (fleet) o += flowPath('M250 43 C170 43 120 90 120 156', pvBattery, EH_GREEN);
+    if (fleet) o += flowPath('M250 187 L210 187', homeBattery, EH_TEAL, homeBattery < 0);
     o += flowPath('M430 187 L470 187', grid, grid < 0 ? EH_BLUE : this._gridInColour, grid > 0);
-    o += label(378, 112, pvHome) + (fleet ? label(230, 144, batt) : '') + label(450, 144, grid);
+    o += label(378, 112, pvHome) + (fleet ? label(155, 75, pvBattery) + label(230, 144, homeBattery) : '') + label(450, 144, grid);
     o += node(250, 12, 'white-balance-sunny', EH_AMBER, this._t('solar'), `${this._kw(pv)}${day(T.pv_kwh)}`, L.peak_share != null ? this._t('of_peak', { v: this._pct(L.peak_share) }) : '');
     if (fleet) o += node(30, 156, 'battery-charging', EH_TEAL, `${battName} · ${battState}`, this._pct(fleet.soc / 100), full, socBar);
     o += node(250, 156, 'home-lightning-bolt-outline', 'var(--success-color, #43a047)', this._t('home'), `${this._kw(load)}${day(T.load_kwh)}`, load > 0 ? this._t('solar_share', { v: this._pct(Math.min(pvHome / load, 1)) }) : '');

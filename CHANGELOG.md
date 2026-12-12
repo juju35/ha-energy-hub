@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.2 - 2026-12-12
+
+### Fixes
+- Overview energy flow (#76): a battery charged from the solar surplus is now fed by a direct **Solar → Battery** link instead of seeming to go through the home. The surplus (solar production minus the home's consumption, capped at the charging power) goes on that link; the rest of the charge stays on **Home → Battery**, and a discharge still flows **Battery → Home**. Each link has its own power label. It is an estimate for the drawing only, not a measure of where the energy comes from: the figures, the sensors and the control do not change. Without a solar or a home reading, the whole charge stays on the home link as before.
+
 ## 1.17.1 - 2026-12-10
 
 ### Fixes
