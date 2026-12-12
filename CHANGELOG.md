@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.17.1 - 2026-12-10
+
+### Fixes
+- Overview (#76): the grid and battery links of the energy flow now join the **Home** node instead of the **Solar** node, which made it look as if the grid (or the battery) fed the panels. Importing flows from the grid to the home and exporting from the home to the grid, discharging from the battery to the home and charging from the home to the battery; a link without exchange stays idle. Each power label sits just above its link. Only the drawing changes, not the figures.
+- Overview energy flow: the moving dots keep the same spacing and speed on the short battery and grid links as on the long ones, instead of bunching up.
+- Overview energy flow: the nodes' icon badges are tinted from each node's colour instead of fixed pastels, and the home's "% solar" line uses the theme's OK colour, so both stay readable with a dark theme.
+- Overview energy flow: the faint bluish rectangle around each node's corners (its shadow cut by the drawing) is gone.
+- Every tab: icon badges, alert tiles, event and alert statuses, source capabilities, verdicts and the header pills are tinted from the status colours (green OK, amber active, blue flow, red alert, grey at rest) instead of fixed pastels, so they read on a light or a dark theme; tiles share the 10 px radius.
+- Buttons (save, copy, add, period selector, collapsed-tab buttons) follow the ha-* outline style: see-through face, thin outline, accent on hover, accent outline and icon when active, same size as before; the round buttons on the illustrated header keep their frosted face. The settings sub-tabs are underlined like the main tabs instead of filled pills. Text buttons have the 18 px radius of the ha-* cards, and the folded bar's tab pills follow the other ha-* panels (48 × 40, thin outline, the active one outlined in the accent without a tinted fill).
+
 ## 1.17.0 - 2026-12-09
 
 ### Features

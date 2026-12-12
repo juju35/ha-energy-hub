@@ -486,6 +486,35 @@ test('a failed save shows its reason next to the button, not only in a tooltip (
   assert.equal(appended[0].textContent, 'again');
 });
 
+test('the battery and the grid trade with the home, not with the solar node (#76)', () => {
+  const flow = (live) => panel('en', { ...snapshot, live: { ...snapshot.live, ...live } })._flow();
+  const motion = (svg, path) => [...svg.matchAll(new RegExp(`path="${path}" keyPoints="([^"]+)"`, 'g'))].map((m) => m[1]);
+  // Importing: grid → home; discharging: battery → home (the paths run from the home outwards, played backwards)
+  const imp = flow({ grid_kw: 2.1, battery_kw: -0.8, pv_kw: 0.4, load_kw: 3.3 });
+  assert.ok(motion(imp, 'M430 187 L470 187').every((k) => k === '1;0') && motion(imp, 'M430 187 L470 187').length);
+  assert.ok(motion(imp, 'M250 187 L210 187').every((k) => k === '1;0') && motion(imp, 'M250 187 L210 187').length);
+  // Exporting: home → grid; charging: home → battery
+  const exp = flow({ grid_kw: -2.0, battery_kw: 1.0, pv_kw: 3.4, load_kw: 0.4 });
+  assert.ok(motion(exp, 'M430 187 L470 187').every((k) => k === '0;1') && motion(exp, 'M430 187 L470 187').length);
+  assert.ok(motion(exp, 'M250 187 L210 187').every((k) => k === '0;1') && motion(exp, 'M250 187 L210 187').length);
+  // No exchange: the grid link is drawn idle, without moving dots nor a power label
+  const idle = flow({ grid_kw: 0, battery_kw: 0 });
+  assert.match(idle, /<path d="M430 187 L470 187" fill="none" stroke="var\(--divider-color\)" stroke-width="6"/);
+  assert.equal(motion(idle, 'M430 187 L470 187').length, 0);
+  // Nothing links the solar node to the battery or to the grid any more
+  assert.doesNotMatch(imp, /M285 46|M395 46/);
+  // Short links keep the spacing and the speed of the long ones: fewer dots, shorter duration
+  const big = flow({ grid_kw: 3, battery_kw: 0, pv_kw: 3, load_kw: 6 });
+  const dots = (path) => [...big.matchAll(new RegExp(`dur="([\\d.]+)s"[^>]*path="${path}"`, 'g'))].map((m) => Number(m[1]));
+  assert.equal(dots('M340 72 L340 156').length, 5);
+  assert.equal(dots('M430 187 L470 187').length, 2);
+  assert.ok(Math.abs(dots('M430 187 L470 187')[0] / dots('M340 72 L340 156')[0] - 40 / 84) < 0.01);
+  // Node badges tinted from the node colour (no hard-coded pastel), the home's status line in the theme's OK colour
+  assert.match(big, /class="pa" style="background:color-mix\(in srgb, #378ADD 18%, transparent\);color:#378ADD"/);
+  assert.match(big, /color:color-mix\(in srgb, var\(--success-color, #43a047\) 75%, var\(--primary-text-color\)\)">\d+ % solar/);
+  assert.doesNotMatch(big, /#FAEEDA|#E1F5EE|#EAF3DE|#E6F1FB/);
+});
+
 test('the flow gives the energy of the day beside the live power (#54)', () => {
   const flow = panel('en')._flow();
   assert.match(flow, /<div class="t1">Solar<\/div><div class="t2">[^<]*kW<span class="tday" title="20 kWh today">20 kWh<\/span>/);
