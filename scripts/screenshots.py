@@ -189,7 +189,9 @@ def main() -> None:
                     height = page.evaluate(
                         "() => document.querySelector('energy-hub-panel').shadowRoot.querySelector('.scroll').scrollHeight"
                     )
-                    page.set_viewport_size({"width": width, "height": min(max(height, 400), 3200)})
+                    # The phone capture is long and narrow: a taller cap, the others keep theirs.
+                    cap = 3200 if name == "overview-mobile" else 2400
+                    page.set_viewport_size({"width": width, "height": min(max(height, 400), cap)})
                     page.wait_for_timeout(120)
                     _save(page, out / f"{theme}-{name}.png")
                 if tab == "batteries":
