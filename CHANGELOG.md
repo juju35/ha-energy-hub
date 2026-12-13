@@ -10,6 +10,7 @@
 
 ### Fixes
 - Overview, today's production chart (#81): a five-minute reading missing from the history no longer looks like a measurement. The curves used to join the points on either side of a gap; now a single missing reading is bridged with a dotted guide and a longer gap stays open, while a measured zero is still drawn. Hovering a missing time shows **No data** instead of the nearest reading.
+
 ## 1.18.0 - 2026-12-13
 
 ### Features

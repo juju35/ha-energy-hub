@@ -585,6 +585,7 @@ export class EnergyHubPanel extends HTMLElement {
     // line runs only over consecutive buckets (a measured zero is kept); a single missing bucket is bridged by a dotted
     // guide, a longer gap stays open. A lone bucket is drawn over its own five minutes.
     const STEP = 300;
+    const nowT = Math.min(Date.parse(d.generated) / 1000 || Infinity, t1);
     const runs = (f) => {
       const out = [];
       const guides = [];
@@ -601,7 +602,10 @@ export class EnergyHubPanel extends HTMLElement {
         }
         prev = pt;
       }
-      return { out: out.map((run) => (run.length > 1 ? run : [run[0], { t: run[0].t + STEP, v: run[0].v }])), guides };
+      // A lone bucket spans its five minutes, but never past the snapshot's time: the open bucket of "now" after a gap
+      // would otherwise reach into the future.
+      const lone = (p) => [p, { t: Math.max(p.t, Math.min(p.t + STEP, nowT)), v: p.v }];
+      return { out: out.map((run) => (run.length > 1 ? run : lone(run[0]))), guides };
     };
     const pathOf = (list, f = Y) => list.map((run) => run.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)} ${f(p.v).toFixed(1)}`).join(' ')).join(' ');
     const guideOf = ({ guides }, color, f = Y) =>
