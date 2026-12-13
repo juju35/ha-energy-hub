@@ -1,5 +1,5 @@
 // ── energy-hub-panel ─────────────────────────────────────────────────────────
-import { EH_ICONS, EH_TABS, ENERGY_HUB_PANEL_VERSION } from "./core.js";
+import { EH_ICONS, EH_TABS, ENERGY_HUB_PANEL_VERSION, ehCopyText } from "./core.js";
 import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehSolid, ehTicks, ehTint } from "./colours-helpers.js";
 import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
@@ -1779,10 +1779,10 @@ export class EnergyHubPanel extends HTMLElement {
     for (const el of root.querySelectorAll('[data-snip]')) {
       el.addEventListener('click', async () => {
         try {
-          await navigator.clipboard.writeText(this._snips[Number(el.dataset.snip)]);
+          await ehCopyText(this._snips[Number(el.dataset.snip)], root);
           el.textContent = this._t('copied');
         } catch (_err) {
-          // clipboard unavailable (http)
+          // neither the Clipboard API nor the fallback could copy: the button keeps its label, no false "Copied"
         }
       });
     }

@@ -883,3 +883,41 @@ test('portrait flow: round dots at any width, consumer links in their own colour
   assert.ok(trunk && !trunk[1], 'a plain track');
   for (const c of p._consumers().filter((c) => c.kw > 0.02)) assert.match(portraitHtml, new RegExp(`<ellipse class="fp-dot"[^>]*fill="${c.color}"`));
 });
+
+test('copy to the clipboard: the Clipboard API, else a hidden textarea over plain HTTP, never a false success', async () => {
+  const copy = vm.runInContext('ehCopyText', context);
+  const added = [];
+  let execResult = true;
+  const focused = [];
+  const field = () => ({ style: {}, focus() {}, select() {}, remove() { added.splice(added.indexOf(this), 1); } });
+  const env = (clipboard) => {
+    context.navigator = { clipboard };
+    context.document = {
+      activeElement: { focus: () => focused.push('doc') },
+      createElement: () => field(),
+      body: { appendChild: (f) => added.push(f) },
+      execCommand: () => execResult,
+    };
+  };
+  // Secure context: the Clipboard API, no textarea
+  let written = null;
+  env({ writeText: async (t) => { written = t; } });
+  await copy('a: 1');
+  assert.equal(written, 'a: 1');
+  assert.equal(added.length, 0);
+  // Plain HTTP (no Clipboard API): the textarea, removed afterwards, the focus given back
+  env(undefined);
+  await copy('b: 2', { activeElement: { focus: () => focused.push('root') } });
+  assert.equal(added.length, 0);
+  assert.deepEqual(focused, ['root']);
+  // The API refuses: the fallback still copies
+  env({ writeText: async () => { throw new Error('NotAllowedError'); } });
+  await copy('c: 3');
+  // Neither works: it throws, so the button never says Copied
+  execResult = false;
+  env(undefined);
+  await assert.rejects(copy('d: 4'));
+  assert.equal(added.length, 0);
+  delete context.navigator;
+  delete context.document;
+});
