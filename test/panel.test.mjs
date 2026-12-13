@@ -531,8 +531,13 @@ test('the production chart draws the grid bought and sold (#57)', () => {
   const p = panel('en');
   p._period = 'today';
   const today = p._curve();
-  assert.match(today, /stroke="#378ADD" stroke-width="1\.4"/);
+  // What is sold is a translucent area below zero (#81): every point of its outline lies under the zero line
+  assert.match(today, /fill="#378ADD" fill-opacity="\.18"/);
   assert.match(today, /Grid export<\/span>/);
+  const zeroY = Number(today.match(/<line x1="50" x2="630" y1="([\d.]+)" y2="[\d.]+" stroke="var\(--secondary-text-color\)" stroke-width="\.6"\/>/)[1]);
+  const sold = today.match(/<path d="([^"]+)" fill="none" stroke="#378ADD" stroke-width="1\.2"\/>/)[1];
+  assert.ok([...sold.matchAll(/[ML][\d.]+ ([\d.]+)/g)].every((m) => Number(m[1]) >= zeroY - 0.05));
+  assert.ok([...sold.matchAll(/[ML][\d.]+ ([\d.]+)/g)].some((m) => Number(m[1]) > zeroY + 1));
   // The EV charger on its own meter is bought apart: the import line carries it, as the day's import does
   assert.match(today, /stroke="#5F5E5A" stroke-width="1\.4"/);
   assert.match(today, /Grid import<\/span>/);
@@ -608,21 +613,127 @@ test('the today curve keeps zeros, bridges one missing bucket and leaves longer 
   assert.match(load, /^M[\d.]+ 190\.0 /, 'the measured zero stays on the axis');
   const guide = html.match(/<path class="gap" d="([^"]+)" fill="none" stroke="#7F77DD"/)[1];
   assert.equal(guide.split('M').length - 1, 1, 'only the single missing bucket is bridged');
-  // The tooltip shows "No data" over a missing bucket and the measure over a present one
-  const handlers = {};
-  const tip = { style: {}, offsetWidth: 100, innerHTML: '' };
-  const node = (extra = {}) => ({ setAttribute() {}, style: {}, addEventListener: (type, f) => (handlers[type] = f), ...extra });
-  const hit = node();
-  const svg = { getBoundingClientRect: () => ({ left: 0, width: 680 }), querySelector: (s) => (s === '.hit' ? hit : node()) };
-  p.shadowRoot.querySelector = (s) => (s === 'svg.curve' ? svg : s === '.tip' ? tip : null);
-  const { t0, t1, x0, x1 } = p._curveMeta;
-  const at = (t) => handlers.mousemove({ clientX: x0 + ((t - t0) / (t1 - t0)) * (x1 - x0) });
-  p._bindCurve();
-  at(start + 600);
-  assert.match(tip.innerHTML, /No data$/);
-  at(start + 900);
-  assert.match(tip.innerHTML, /Consumption 3/);
+  // The readout under the chart says "No data" over the missing bucket and the measure over a present one
+  const { slots } = p._curveMeta;
+  assert.equal(slots.length, 7);
+  assert.match(p._readout(start + 600).html, /No data<\/span>$/);
+  assert.match(p._readout(start + 900).html, /Consumption <strong>3(\.0)? kW<\/strong>/);
   p._hass.locale.language = 'fr';
-  at(start + 1200);
-  assert.match(tip.innerHTML, /Aucune mesure$/);
+  assert.match(p._readout(start + 600).text, /Aucune mesure$/);
+});
+
+// A minimal stand-in for the chart's DOM: the hit area records its listeners and attributes.
+function fakeChart(p) {
+  const on = {};
+  const attrs = {};
+  const hit = { setAttribute: (k, v) => (attrs[k] = v), addEventListener: (type, f) => (on[type] = f), setPointerCapture() {} };
+  const hov = { setAttribute() {}, style: {} };
+  const out = { innerHTML: '' };
+  const svg = { getBoundingClientRect: () => ({ left: 0, width: p._curveMeta.W }), querySelector: (s) => (s === '.hit' ? hit : hov) };
+  p.shadowRoot.querySelector = (s) => (s === 'svg.curve' ? svg : s === '.readout' ? out : null);
+  p._render = () => (p.rendered = (p.rendered || 0) + 1);
+  const { t0, t1, x0, x1 } = p._curveMeta;
+  const x = (t) => x0 + ((t - t0) / (t1 - t0)) * (x1 - x0);
+  return { on, attrs, hov, out, x };
+}
+
+test('today chart: a readout under the chart, a slider for touch and keyboard (#81)', () => {
+  const p = panel('en');
+  p._period = 'today';
+  const html = p._curve();
+  const { slots } = p._curveMeta;
+  // Without interaction the readout shows the latest bucket; no floating tooltip any more
+  assert.doesNotMatch(html, /class="tip"/);
+  assert.match(html, new RegExp(`<div class="readout"><b>${p._time(slots.at(-1))}</b><span class="ro" style="border-color:#BA7517">Production <strong>`));
+  assert.match(html, /role="slider"[^>]*aria-valuemin="0" aria-valuemax="(\d+)" aria-valuenow="\1"/);
+  assert.match(html, /Hover, tap or drag across the chart/);
+  const { on, attrs, hov, out, x } = fakeChart(p);
+  p._bindCurve();
+  // Mouse: follows the pointer, back to the latest on leaving
+  on.pointermove({ pointerType: 'mouse', pointerId: 1, clientX: x(slots[10]) });
+  assert.equal(attrs['aria-valuenow'], 10);
+  assert.equal(hov.style.display, '');
+  on.pointerleave();
+  assert.equal(attrs['aria-valuenow'], slots.length - 1);
+  assert.equal(hov.style.display, 'none');
+  // Touch: a drag pins the slot under the finger, and a refresh waits for the drag to end
+  on.pointerdown({ pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0, clientX: x(slots[20]) });
+  on.pointermove({ pointerType: 'touch', pointerId: 7, clientX: x(slots[24]) });
+  assert.equal(attrs['aria-valuenow'], 24);
+  assert.equal(p._chartPin, slots[24]);
+  assert.equal(p._chartPointer, 7);
+  p._renderLater = true;
+  on.pointerup({ pointerId: 7 });
+  assert.equal(p._chartPointer, null);
+  assert.equal(p.rendered, 1);
+  on.pointerleave();
+  assert.equal(attrs['aria-valuenow'], 24, 'the pinned slot stays');
+  // Keyboard: arrows step, End jumps, Escape goes back to the latest
+  const key = (k) => on.keydown({ key: k, preventDefault() {} });
+  key('ArrowLeft');
+  assert.equal(attrs['aria-valuenow'], 23);
+  assert.match(attrs['aria-valuetext'], new RegExp(`^${p._time(slots[23])} · Production `));
+  key('Home');
+  assert.equal(attrs['aria-valuenow'], 0);
+  key('Escape');
+  assert.equal(attrs['aria-valuenow'], slots.length - 1);
+  assert.equal(p._chartPin, null);
+  assert.match(out.innerHTML, /^<b>/);
+  // The pinned slot survives a new render of the chart
+  key('ArrowLeft');
+  assert.match(p._curve(), new RegExp(`aria-valuenow="${slots.length - 2}"`));
+});
+
+test('today chart: grid export and battery charging below zero, battery power in the readout (#81)', () => {
+  const p = panel('en');
+  p._period = 'today';
+  const html = p._curve();
+  assert.match(html, /fill="#1D9E75" fill-opacity="\.18"/);
+  assert.match(html, /<text class="svgt" x="42" y="[\d.]+" text-anchor="end">−\d/, 'negative ticks');
+  // Forecast, clipping, Pmax, battery %, large consumers and the colours stay as they were
+  assert.match(html, /stroke="var\(--secondary-text-color\)" stroke-width="1\.3" stroke-dasharray="4 4"/);
+  assert.match(html, /fill="url\(#ehhatch\)"/);
+  assert.match(html, /Inverter max/);
+  assert.match(html, /stroke="#1D9E75" stroke-width="1\.5"/);
+  assert.match(html, /fill="#D4537E" fill-opacity="\.45"/);
+  assert.match(html, /stroke="#7F77DD" stroke-width="1\.8"/);
+  const charging = p._curveMeta.rows.find((r) => r.batt > 0.1);
+  assert.match(p._readout(charging.t).html, /Charging <strong>[\d.]+ kW<\/strong>/);
+  const night = p._curveMeta.rows.find((r) => r.batt < -0.1);
+  assert.match(p._readout(night.t).html, /Discharging <strong>/);
+  // Narrow screen: a narrower canvas, so the labels keep their size
+  p._isNarrow = () => true;
+  assert.match(p._curve(), /<svg class="curve narrow" viewBox="0 0 360 214"/);
+});
+
+test('energy flow: a portrait layout for narrow screens, same links and colours (#81)', () => {
+  const p = panel('en');
+  const flow = p._flow();
+  // The wide drawing is unchanged and the portrait follows it
+  assert.match(flow, /^<svg class="flow" viewBox="0 0 680 312" role="img" aria-label="Energy flow">/);
+  const portrait = flow.slice(flow.indexOf('<section class="flow-portrait"'));
+  assert.match(portrait, /^<section class="flow-portrait" aria-label="Energy flow" style="height:529px">/);
+  const cards = [...portrait.matchAll(/<div class="fp-card" style="left:([\d.]+)%;top:(\d+)px;width:([\d.]+)%;height:(\d+)px">.*?class="fp-name" title="([^"]+)"/g)].map((m) => [m[5], Number(m[1]), Number(m[2])]);
+  const at = Object.fromEntries(cards.map(([name, left, top]) => [name, [Math.round(left), top]]));
+  // Solar above the home, battery and grid below, the large consumers two per row
+  assert.deepEqual(at.Solar, [23, 4]);
+  assert.deepEqual(at.Home, [23, 138]);
+  assert.deepEqual(at['3 batteries'], [0, 280]);
+  assert.deepEqual(at.Grid, [54, 280]);
+  assert.deepEqual(at['EV charger'], [0, 427]);
+  assert.deepEqual(at['Heat pump'], [53, 427]);
+  // No highlighted home node; the links keep the wide drawing's colours: solar → home green, battery teal
+  assert.doesNotMatch(portrait, /flow-home/);
+  assert.match(portrait, /<path d="M180 98 L180 138" fill="none" stroke="var\(--divider-color\)" stroke-width="[\d.]+" stroke-linecap="round" vector-effect="non-scaling-stroke"\/>(<circle r="[\d.]+" fill="#3B6D11">)?/);
+  // Grid: grey when buying, blue when selling, each badge's arrow pointing the way the power goes
+  const grid = (kw) => panel('en', { ...snapshot, live: { ...snapshot.live, grid_kw: kw } })._flow();
+  const buying = grid(1.5);
+  assert.match(buying, /<span class="fp-badge" role="img" aria-label="Grid → Home: 1\.5 kW" style="left:69\.16+7%;top:255px"><span aria-hidden="true" style="color:#5F5E5A">↑<\/span>1\.5 kW<\/span>/);
+  assert.match(buying, /<circle r="[\d.]+" fill="#5F5E5A"><animateMotion [^>]*path="M236 232 C236 250 249 252 249 280" keyPoints="1;0"/);
+  const selling = grid(-2);
+  assert.match(selling, /aria-label="Home → Grid: 2(\.0)? kW"[^>]*><span aria-hidden="true" style="color:#378ADD">↓/);
+  // Translated label, and no consumer row without consumers
+  assert.match(panel('fr')._flow(), /<section class="flow-portrait" aria-label="Flux d’énergie"/);
+  const none = panel('en', { ...snapshot, consumers: [] })._flow();
+  assert.match(none, /<section class="flow-portrait" aria-label="Energy flow" style="height:399px">/);
 });

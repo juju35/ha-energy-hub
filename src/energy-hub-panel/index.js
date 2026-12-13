@@ -3,5 +3,6 @@
 import "./core.js";
 import "./strings.js";
 import "./colours-helpers.js";
+import "./flow-portrait.js";
 import "./panel.js";
 import "./styles.js";

@@ -2,6 +2,7 @@
 import { EH_ICONS, EH_TABS, ENERGY_HUB_PANEL_VERSION } from "./core.js";
 import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehSolid, ehTicks, ehTint } from "./colours-helpers.js";
+import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
 import { EH_CSS } from "./styles.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -12,23 +13,6 @@ const HA_PANEL_CONTRAST_CSS = `:host { --ha-card-box-shadow:0 1px 3px rgba(31,35
 .box { box-shadow:var(--ha-card-box-shadow); }`;
 
 /** Applies the contrast stylesheet once the shadow root exists, and follows Home Assistant's dark mode. */
-// The length of a flow path ("M x y L x y" or "M x y C x1 y1 x2 y2 x y"), the cubic sampled in 16 steps, so the dots
-// of a short link keep the spacing and the speed of a long one (#76).
-function ehFlowLength(path) {
-  const n = path.match(/-?[\d.]+/g).map(Number);
-  if (n.length < 8) return Math.hypot(n[2] - n[0], n[3] - n[1]);
-  const at = (t, a, b, c, e) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * e;
-  let len = 0;
-  for (let i = 1, px = n[0], py = n[1]; i <= 16; i++) {
-    const x = at(i / 16, n[0], n[2], n[4], n[6]);
-    const y = at(i / 16, n[1], n[3], n[5], n[7]);
-    len += Math.hypot(x - px, y - py);
-    px = x;
-    py = y;
-  }
-  return len;
-}
-
 function haPanelContrast(el, hass) {
   el.classList?.toggle("contrast-dark", Boolean(hass?.themes?.darkMode));
   const root = el.shadowRoot;
@@ -97,9 +81,17 @@ export class EnergyHubPanel extends HTMLElement {
 
   connectedCallback() {
     if (!this.shadowRoot.innerHTML) this._render();
+    // Crossing 600 px (a phone turned, a window resized) redraws the Overview for its width (#81).
+    if (typeof matchMedia === 'function' && !this._narrowQuery) {
+      this._narrowQuery = matchMedia('(max-width: 600px)');
+      this._onNarrow = () => this._data && this._tab === 'overview' && this._render();
+      this._narrowQuery.addEventListener?.('change', this._onNarrow);
+    }
   }
 
   disconnectedCallback() {
+    this._narrowQuery?.removeEventListener?.('change', this._onNarrow);
+    this._narrowQuery = null;
     this._unsub?.then((u) => u()).catch(() => {});
     this._unsub = null;
   }
@@ -110,7 +102,8 @@ export class EnergyHubPanel extends HTMLElement {
         (data) => {
           this._data = data;
           // Typing in the Entities form: wait for the field to lose focus, or the 30-second push would wipe it.
-          if (this.shadowRoot.activeElement?.classList?.contains('entin')) this._renderLater = true;
+          // Dragging across today's chart: wait for the drag to end, or the render would drop the pointer (#81).
+          if (this._chartPointer != null || this.shadowRoot.activeElement?.classList?.contains('entin')) this._renderLater = true;
           else this._render();
         },
         { type: 'energy_hub/subscribe' },
@@ -402,19 +395,7 @@ export class EnergyHubPanel extends HTMLElement {
     const load = L.load_kw || 0;
     const grid = L.grid_kw || 0;
     const batt = L.battery_kw || 0;
-    const w = (kw) => Math.max(2, Math.min(8, 2 + Math.abs(kw) * 1.4));
-    const speed = (kw) => Math.max(1.2, 3 - Math.abs(kw) * 0.4).toFixed(2);
-    const flowPath = (path, kw, color, reverse) => {
-      if (Math.abs(kw) < 0.02) return `<path d="${path}" fill="none" stroke="var(--divider-color)" stroke-width="6" stroke-linecap="round"/>`;
-      // Dots and duration in proportion to the length, against the 84 px solar → home link: the same gap between the
-      // dots and the same speed on every link, short or long (#76).
-      const scale = ehFlowLength(path) / 84;
-      let dots = '';
-      const n = Math.max(1, Math.round(Math.min(5, 2 + Math.round(Math.abs(kw))) * scale));
-      const dur = (speed(kw) * scale).toFixed(2);
-      for (let i = 0; i < n; i++) dots += `<circle r="${(w(kw) / 2).toFixed(1)}" fill="${color}"><animateMotion dur="${dur}s" begin="-${((i * dur) / n).toFixed(2)}s" repeatCount="indefinite" path="${path}" keyPoints="${reverse ? '1;0' : '0;1'}" keyTimes="0;1" calcMode="linear"/></circle>`;
-      return `<path d="${path}" fill="none" stroke="var(--divider-color)" stroke-width="${w(kw) + 3}" stroke-linecap="round"/>${dots}`;
-    };
+    const flowPath = ehFlowLink;
     const pvHome = Math.min(pv, load);
     // Charging from the solar surplus is drawn solar → battery (#76): the surplus left once the home is served, capped at
     // the charging power; the rest of the charge (or the discharge) stays on the home ↔ battery link. An estimate for the
@@ -441,7 +422,7 @@ export class EnergyHubPanel extends HTMLElement {
     // Large consumers under the home: the four drawing the most now (then today), each fed from the home, with the
     // power drawn and, on a smaller line, the energy drawn today (#54).
     const cons = this._consumers().slice().sort((a, b) => (b.kw || 0) - (a.kw || 0) || (b.kwh || 0) - (a.kwh || 0)).slice(0, 4);
-    let o = `<svg class="flow" viewBox="0 0 680 ${cons.length ? 312 : 228}" role="img" aria-label="Energy flow">`;
+    let o = `<svg class="flow" viewBox="0 0 680 ${cons.length ? 312 : 228}" role="img" aria-label="${ehEsc(this._t('energy_flow'))}">`;
     if (cons.length) {
       const mw = 150;
       const gap = 12;
@@ -469,7 +450,7 @@ export class EnergyHubPanel extends HTMLElement {
     if (fleet) o += node(30, 156, 'battery-charging', EH_TEAL, `${battName} · ${battState}`, this._pct(fleet.soc / 100), full, socBar);
     o += node(250, 156, 'home-lightning-bolt-outline', 'var(--success-color, #43a047)', this._t('home'), `${this._kw(load)}${day(T.load_kwh)}`, load > 0 ? this._t('solar_share', { v: this._pct(Math.min(pvHome / load, 1)) }) : '');
     o += node(470, 156, 'transmission-tower', EH_BLUE, `${this._t('grid')} · ${grid < -0.02 ? this._t('exporting') : grid > 0.02 ? this._t('importing') : this._t('idle')}`, this._kw(grid), gridDay);
-    return `${o}</svg>`;
+    return `${o}</svg>${ehFlowPortrait(this, { L, T, fleet, cons, pvHome, pvBattery, homeBattery, grid, battName, battState, full })}`;
   }
 
   // The power bought at a point of today's curve: the main meter's import, plus the large consumers on a separate
@@ -578,18 +559,26 @@ export class EnergyHubPanel extends HTMLElement {
     }
     const rows = d.curve;
     if (!rows.length) return '';
-    const W = 680;
+    // A narrow screen draws the day on a narrower canvas, so the labels keep a readable size (#81).
+    const narrow = this._isNarrow();
+    const W = narrow ? 360 : 680;
     const H = 214;
-    const x0 = 50;
-    const x1 = 630;
+    const x0 = narrow ? 34 : 50;
+    const x1 = W - x0;
     const start = new Date(d.generated);
     start.setHours(5, 0, 0, 0);
     const t0 = start.getTime() / 1000;
     const t1 = t0 + 17 * 3600;
     const gridIn = this._gridIn();
-    const max = Math.max(1, ...rows.map((r) => Math.max(r.pv || 0, r.exp || 0, r.load || 0, gridIn(r) || 0, Math.max(-(r.grid || 0), 0))), d.inverter_max_kw || 0) * 1.1;
+    // A signed axis (#81): what flows out of the home — power sold and battery charging — is drawn below zero, the rest
+    // above. Without export nor charging, the axis starts at zero as before.
+    const gridOut = (r) => (r.grid == null ? null : Math.max(-r.grid, 0));
+    const charge = (r) => (r.batt == null ? null : Math.max(r.batt, 0));
+    const max = Math.max(1, ...rows.map((r) => Math.max(r.pv || 0, r.exp || 0, r.load || 0, gridIn(r) || 0, Math.max(-(r.batt || 0), 0))), d.inverter_max_kw || 0) * 1.1;
+    const low = Math.max(0, ...rows.map((r) => Math.max(gridOut(r) || 0, charge(r) || 0))) * 1.1;
     const X = (t) => x0 + ((t - t0) / (t1 - t0)) * (x1 - x0);
-    const Y = (v) => 190 - (Math.min(v, max) / max) * 160;
+    const Y = (v) => 30 + ((max - Math.max(-low, Math.min(v, max))) / (max + low)) * 160;
+    const y0 = Y(0).toFixed(1);
     const YS = (s) => 190 - (s / 100) * 160;
     const inRange = rows.filter((r) => r.t >= t0 && r.t <= t1);
     // Gaps (#81): each row averages a 5-minute bucket, and a bucket missing from the history is not a measurement. A
@@ -618,14 +607,27 @@ export class EnergyHubPanel extends HTMLElement {
     const guideOf = ({ guides }, color, f = Y) =>
       guides.length ? `<path class="gap" d="${pathOf(guides, f)}" fill="none" stroke="${color}" stroke-width="1.2" stroke-dasharray="1 3" stroke-linecap="round"/>` : '';
     const line = (key, f = Y) => pathOf(runs((r) => r[key]).out, f);
-    let o = `<svg class="curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="${ehEsc(this._t('periods.today'))}">${hatchDef}`;
-    for (const v of ehTicks(max)) {
-      o += `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--divider-color)" stroke-width=".5"/><text class="svgt" x="${x0 - 8}" y="${Y(v) + 4}" text-anchor="end">${this._num(v, v % 1 ? 1 : 0)}</text>`;
-    }
-    o += `<text class="svgt" x="16" y="18">kW</text><text class="svgt" x="${x1 + 6}" y="34">100</text><text class="svgt" x="${x1 + 6}" y="194">0 %</text>`;
+    let o = `<svg class="curve${narrow ? ' narrow' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${ehEsc(this._t('periods.today'))}">${hatchDef}`;
+    const ticks = ehTicks(max);
+    const tick = (v) => `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--divider-color)" stroke-width=".5"/><text class="svgt" x="${x0 - 8}" y="${Y(v) + 4}" text-anchor="end">${v < 0 ? '−' : ''}${this._num(Math.abs(v), v % 1 ? 1 : 0)}</text>`;
+    for (const v of ticks) o += tick(v);
+    for (let v = ticks[1] || 1; low && v <= low + 1e-9; v += ticks[1] || 1) o += tick(-Math.round(v * 1000) / 1000);
+    if (low) o += `<line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" stroke="var(--secondary-text-color)" stroke-width=".6"/>`;
+    o += `<text class="svgt" x="${narrow ? 4 : 16}" y="18">kW</text><text class="svgt" x="${x1 + 6}" y="34">100</text><text class="svgt" x="${x1 + 6}" y="194">0 %</text>`;
+    const fill = (run, color, opacity) => `<path d="${pathOf([run])} L${X(run[run.length - 1].t).toFixed(1)} ${y0} L${X(run[0].t).toFixed(1)} ${y0} Z" fill="${color}" fill-opacity="${opacity}"/>`;
+    // Battery (discharging above zero, charging below) and power sold (below zero): translucent areas from the axis,
+    // not stacked, each with its outline.
+    const hasExport = inRange.some((r) => gridOut(r) > 0.02);
+    const hasBattery = inRange.some((r) => Math.abs(r.batt || 0) > 0.02);
+    const signed = (f, color) => {
+      const rs = runs(f);
+      return `${rs.out.map((run) => fill(run, color, '.18')).join('')}<path d="${pathOf(rs.out)}" fill="none" stroke="${color}" stroke-width="1.2"/>${guideOf(rs, color)}`;
+    };
+    if (hasBattery) o += signed((r) => (r.batt == null ? null : -r.batt), EH_TEAL);
+    if (hasExport) o += signed((r) => (gridOut(r) == null ? null : -gridOut(r)), EH_BLUE);
     const pvRuns = runs((r) => r.pv);
     const pv = pathOf(pvRuns.out);
-    for (const run of pvRuns.out) o += `<path d="${pathOf([run])} L${X(run[run.length - 1].t).toFixed(1)} 190 L${X(run[0].t).toFixed(1)} 190 Z" fill="#FAC775" fill-opacity=".5"/>`;
+    for (const run of pvRuns.out) o += fill(run, '#FAC775', '.5');
     // Clipping: the energy between the forecast and the plateau, hatched
     const clipped = d.losses.clipping_periods || [];
     for (const [a, b] of clipped) {
@@ -660,17 +662,14 @@ export class EnergyHubPanel extends HTMLElement {
     const expRuns = runs((r) => r.exp);
     const exp = pathOf(expRuns.out);
     if (exp) o += `<path d="${exp}" fill="none" stroke="var(--secondary-text-color)" stroke-width="1.3" stroke-dasharray="4 4"/>`;
-    // The grid (#57): what is bought and what is sold, each drawn from the axis up.
-    const gridOut = (r) => (r.grid == null ? null : Math.max(-r.grid, 0));
+    // The grid (#57): what is bought, drawn from the axis up (what is sold is the area below zero).
     const hasImport = inRange.some((r) => gridIn(r) > 0.02);
-    const hasExport = inRange.some((r) => gridOut(r) > 0.02);
     const series = (f, color, width, s = Y) => {
       const rs = runs(f);
       const shape = pathOf(rs.out, s);
       return shape ? `<path d="${shape}" fill="none" stroke="${color}" stroke-width="${width}"/>${guideOf(rs, color, s)}` : '';
     };
     if (hasImport) o += series(gridIn, this._gridInColour, 1.4);
-    if (hasExport) o += series(gridOut, EH_BLUE, 1.4);
     o += series((r) => r.load, EH_VIOLET, 1.8);
     o += series((r) => r.soc, EH_TEAL, 1.5, YS);
     if (d.inverter_max_kw) o += `<line x1="${x0}" x2="${x1}" y1="${Y(d.inverter_max_kw)}" y2="${Y(d.inverter_max_kw)}" stroke="${EH_RED}" stroke-dasharray="2 3"/><text class="svgt" x="${x1 - 4}" y="${Y(d.inverter_max_kw) - 6}" text-anchor="end" style="fill:${EH_RED}">${ehEsc(this._t('inverter_max', { v: this._kw(d.inverter_max_kw) }))}</text>`;
@@ -680,10 +679,48 @@ export class EnergyHubPanel extends HTMLElement {
       const t = t0 + (h - 5) * 3600;
       o += `<text class="svgt" x="${X(t)}" y="208" text-anchor="middle">${this._lang === 'fr' ? `${h} h` : `${h}:00`}</text>`;
     }
-    o += `<line class="hov" x1="0" x2="0" y1="30" y2="190" stroke="var(--secondary-text-color)" stroke-width=".5" style="display:none"/><rect class="hit" x="${x0}" y="30" width="${x1 - x0}" height="160" fill="transparent"/></svg>`;
-    const legend = `${chip(EH_AMBER, this._t('production'))}${chip('var(--secondary-text-color)', this._t('forecast'), true)}${chip(EH_VIOLET, this._t('consumption'))}${hasImport ? chip(this._gridInColour, this._t('role.grid_import_energy')) : ''}${hasExport ? chip(EH_BLUE, this._t('role.grid_export_energy')) : ''}${consChips}${chip(EH_TEAL, this._t('battery_pct'))}${chip(EH_RED, 'Pmax', true)}${clipped.length ? hatchChip : ''}`;
-    this._curveMeta = { t0, t1, x0, x1, max, rows: inRange, step: STEP };
-    return this._box(this._t('production'), '', `<div class="hd sub">${seg}<span class="hint">${ehEsc(this._t('produced_of', { a: this._kwh(d.today.pv_kwh), b: this._kwh(d.today.expected_kwh) }))}</span></div><div class="legend">${legend}</div><div class="curvewrap">${o}<div class="tip"></div></div><div class="hint">${ehEsc(this._t('hover_hint'))}</div>`);
+    // The 5-minute slots from the first bucket to the last, missing ones included: what the readout steps through, with
+    // the pointer (mouse, touch or pen) or with the arrow keys (#81).
+    const slots = [];
+    for (let t = inRange[0]?.t; last && t <= last.t; t += STEP) slots.push(t);
+    this._curveMeta = { t0, t1, x0, x1, W, max, rows: inRange, step: STEP, slots };
+    const pinned = slots.includes(this._chartPin) ? this._chartPin : null;
+    const shown = slots.length ? this._readout(pinned ?? slots[slots.length - 1]) : null;
+    o += `<line class="hov" x1="0" x2="0" y1="30" y2="190" stroke="var(--secondary-text-color)" stroke-width=".5" style="display:none"/><rect class="hit" x="${x0}" y="30" width="${x1 - x0}" height="160" fill="transparent"${slots.length ? ` tabindex="0" role="slider" aria-label="${ehEsc(`${this._t('production')} · ${this._t('periods.today')}`)}" aria-valuemin="0" aria-valuemax="${slots.length - 1}" aria-valuenow="${slots.indexOf(pinned ?? slots[slots.length - 1])}" aria-valuetext="${ehEsc(shown.text)}"` : ''}/></svg>`;
+    const areaChip = (c, label) => `<span class="chip"><span style="width:12px;height:10px;border-radius:2px;background:${c};opacity:.45"></span>${ehEsc(label)}</span>`;
+    const legend = `${chip(EH_AMBER, this._t('production'))}${chip('var(--secondary-text-color)', this._t('forecast'), true)}${chip(EH_VIOLET, this._t('consumption'))}${hasImport ? chip(this._gridInColour, this._t('role.grid_import_energy')) : ''}${hasExport ? areaChip(EH_BLUE, this._t('role.grid_export_energy')) : ''}${consChips}${hasBattery ? areaChip(EH_TEAL, this._t('battery')) : ''}${chip(EH_TEAL, this._t('battery_pct'))}${chip(EH_RED, 'Pmax', true)}${clipped.length ? hatchChip : ''}`;
+    return this._box(this._t('production'), '', `<div class="hd sub">${seg}<span class="hint">${ehEsc(this._t('produced_of', { a: this._kwh(d.today.pv_kwh), b: this._kwh(d.today.expected_kwh) }))}</span></div><div class="legend">${legend}</div><div class="curvewrap">${o}</div>${shown ? `<div class="readout">${shown.html}</div>` : ''}<div class="hint">${ehEsc(this._t('scrub_hint'))}</div>`);
+  }
+
+  // A screen at most 600 px wide (#81): the flow turns portrait (CSS) and today's chart is drawn narrower.
+  _isNarrow() {
+    return typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches;
+  }
+
+  // The readout under today's chart for the 5-minute slot starting at `t` (#81): the values of its bucket, or "No data"
+  // when the history has none. `text` is the same in one line, for the chart's slider.
+  _readout(t) {
+    const meta = this._curveMeta;
+    const row = meta.rows.find((r) => Math.abs(r.t - t) < meta.step / 2);
+    const time = this._time(t);
+    if (!row) return { html: `<b>${ehEsc(time)}</b><span class="ro">${ehEsc(this._t('no_data'))}</span>`, text: `${time} · ${this._t('no_data')}` };
+    const items = [
+      [this._t('production'), this._kw(row.pv), EH_AMBER],
+      [this._t('forecast'), this._kw(row.exp), 'var(--secondary-text-color)'],
+      [this._t('consumption'), this._kw(row.load), EH_VIOLET],
+    ];
+    const bought = this._gridIn()(row);
+    if (bought > 0.02) items.push([this._t('role.grid_import_energy'), this._kw(bought), this._gridInColour]);
+    if (row.grid < -0.02) items.push([this._t('role.grid_export_energy'), this._kw(-row.grid), EH_BLUE]);
+    if (Math.abs(row.batt || 0) > 0.02) items.push([this._t(row.batt > 0 ? 'charging' : 'discharging'), this._kw(row.batt), EH_TEAL]);
+    for (const c of this._consumers()) if (row.c?.[c.key] > 0.01) items.push([c.name, this._kw(row.c[c.key]), c.color]);
+    if (row.soc != null) items.push([this._t('battery'), `${this._num(row.soc, 0)} %`, EH_TEAL]);
+    const pmax = this._data.inverter_max_kw;
+    if (pmax && row.exp != null && row.pv != null && row.exp > pmax && row.pv >= 0.97 * pmax) items.push([this._t('clipped', { v: this._kw(row.exp - row.pv) }), '', EH_RED]);
+    return {
+      html: `<b>${ehEsc(time)}</b>${items.map(([label, value, c]) => `<span class="ro" style="border-color:${c}">${ehEsc(label)}${value ? ` <strong>${ehEsc(value)}</strong>` : ''}</span>`).join('')}`,
+      text: [time, ...items.map(([label, value]) => (value ? `${label} ${value}` : label))].join(' · '),
+    };
   }
 
   _overview() {
@@ -1665,6 +1702,8 @@ export class EnergyHubPanel extends HTMLElement {
     }
     const scroll = this.shadowRoot.querySelector('.scroll');
     const top = scroll?.scrollTop || 0;
+    // Keyboard on today's chart: keep the focus on it through the 30-second refresh (#81).
+    const chartFocus = this.shadowRoot.activeElement?.classList?.contains('hit');
     this.shadowRoot.innerHTML = `<style>${EH_CSS}</style><div class="scroll ${this._narrow ? 'narrow' : ''}">${body}</div>`;
     const sc = this.shadowRoot.querySelector('.scroll');
     sc.scrollTop = top;
@@ -1676,6 +1715,7 @@ export class EnergyHubPanel extends HTMLElement {
       }
     }, { passive: true });
     this._bind();
+    if (chartFocus) this.shadowRoot.querySelector('svg.curve .hit')?.focus({ preventScroll: true });
   }
 
   _bind() {
@@ -1703,6 +1743,7 @@ export class EnergyHubPanel extends HTMLElement {
     for (const el of root.querySelectorAll('[data-period]')) {
       el.addEventListener('click', () => {
         this._period = el.dataset.period;
+        this._chartPin = null;
         this._render();
       });
     }
@@ -1878,47 +1919,79 @@ export class EnergyHubPanel extends HTMLElement {
     await this._resubscribe();
   }
 
+  // Today's chart (#81): the readout under it follows the mouse; a touch, a pen or a click pins a slot (dragging moves
+  // it, the page still scrolls vertically); the arrow keys step through the slots, Home / End jump to the first / last
+  // and Escape goes back to the latest. A pinned slot survives the 30-second refresh, which waits for a drag to end.
   _bindCurve() {
     const svg = this.shadowRoot.querySelector('svg.curve');
     const meta = this._curveMeta;
-    if (!svg || !meta) return;
+    if (!svg || !meta?.slots?.length || this._period !== 'today') return;
     const hit = svg.querySelector('.hit');
     const hov = svg.querySelector('.hov');
-    const tip = this.shadowRoot.querySelector('.tip');
-    const gridIn = this._gridIn();
-    hit.addEventListener('mousemove', (ev) => {
-      const r = svg.getBoundingClientRect();
-      const sx = ((ev.clientX - r.left) * 680) / r.width;
-      const t = meta.t0 + ((sx - meta.x0) / (meta.x1 - meta.x0)) * (meta.t1 - meta.t0);
-      const rows = meta.rows;
-      if (!rows.length) return;
-      // The 5-minute bucket under the cursor, within the measured part of the day: a bucket the history lacks shows
-      // "No data" rather than the nearest measurement (#81).
-      const first = rows[0].t;
-      const slot = first + Math.round((Math.min(Math.max(t, first), rows[rows.length - 1].t) - first) / meta.step) * meta.step;
-      const best = rows.find((row) => Math.abs(row.t - slot) < meta.step / 2);
-      const x = meta.x0 + (((best?.t ?? slot) - meta.t0) / (meta.t1 - meta.t0)) * (meta.x1 - meta.x0);
+    const out = this.shadowRoot.querySelector('.readout');
+    const { slots } = meta;
+    const end = slots.length - 1;
+    let active = -1;
+    const show = (i, mark) => {
+      active = i;
+      const x = meta.x0 + ((slots[i] - meta.t0) / (meta.t1 - meta.t0)) * (meta.x1 - meta.x0);
       hov.setAttribute('x1', x);
       hov.setAttribute('x2', x);
-      hov.style.display = '';
-      const place = () => {
-        tip.style.display = 'block';
-        const px = (x * r.width) / 680;
-        tip.style.left = `${px > r.width / 2 ? px - tip.offsetWidth - 10 : px + 10}px`;
-      };
-      if (!best) {
-        tip.innerHTML = `<b>${this._time(slot)}</b><br>${ehEsc(this._t('no_data'))}`;
-        place();
+      hov.style.display = mark ? '' : 'none';
+      const { html, text } = this._readout(slots[i]);
+      out.innerHTML = html;
+      hit.setAttribute('aria-valuenow', i);
+      hit.setAttribute('aria-valuetext', text);
+    };
+    const rest = () => {
+      const i = slots.indexOf(this._chartPin);
+      show(i >= 0 ? i : end, i >= 0);
+    };
+    const pin = (i) => {
+      this._chartPin = slots[i];
+      show(i, true);
+    };
+    const at = (ev) => {
+      const r = svg.getBoundingClientRect();
+      const sx = ((ev.clientX - r.left) * meta.W) / (r.width || 1);
+      const t = meta.t0 + ((sx - meta.x0) / (meta.x1 - meta.x0)) * (meta.t1 - meta.t0);
+      return Math.max(0, Math.min(end, Math.round((t - slots[0]) / meta.step)));
+    };
+    hit.addEventListener('pointermove', (ev) => {
+      if (this._chartPointer === ev.pointerId) pin(at(ev));
+      else if (ev.pointerType === 'mouse') show(at(ev), true);
+    });
+    hit.addEventListener('pointerdown', (ev) => {
+      if (!ev.isPrimary || ev.button > 0) return;
+      this._chartPointer = ev.pointerId;
+      hit.setPointerCapture?.(ev.pointerId);
+      pin(at(ev));
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      hit.addEventListener(type, (ev) => {
+        if (this._chartPointer !== ev.pointerId) return;
+        this._chartPointer = null;
+        if (this._renderLater) {
+          this._renderLater = false;
+          this._render();
+        }
+      });
+    }
+    hit.addEventListener('pointerleave', () => {
+      if (this._chartPointer == null) rest();
+    });
+    hit.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') {
+        this._chartPin = null;
+        rest();
         return;
       }
-      const bought = gridIn(best);
-      const clipped = this._data.inverter_max_kw && best.exp != null && best.pv != null && best.exp > this._data.inverter_max_kw && best.pv >= 0.97 * this._data.inverter_max_kw;
-      tip.innerHTML = `<b>${this._time(best.t)}</b><br>${ehEsc(this._t('production'))} ${this._kw(best.pv)}<br>${ehEsc(this._t('forecast'))} ${this._kw(best.exp)}<br>${ehEsc(this._t('consumption'))} ${this._kw(best.load)}${bought > 0.02 ? `<br>${ehEsc(this._t('role.grid_import_energy'))} ${this._kw(bought)}` : ''}${best.grid < -0.02 ? `<br>${ehEsc(this._t('role.grid_export_energy'))} ${this._kw(-best.grid)}` : ''}${this._consumers().filter((c) => best.c?.[c.key] > 0.01).map((c) => `<br><span style="color:${c.color}">●</span> ${ehEsc(c.name)} ${this._kw(best.c[c.key])}`).join('')}${best.soc != null ? `<br>${ehEsc(this._t('battery'))} ${this._num(best.soc, 0)} %` : ''}${clipped ? `<br><span style="color:${EH_RED}">${ehEsc(this._t('clipped', { v: this._kw(best.exp - best.pv) }))}</span>` : ''}`;
-      place();
+      const i = { ArrowLeft: active - 1, ArrowDown: active - 1, ArrowRight: active + 1, ArrowUp: active + 1, Home: 0, End: end }[ev.key];
+      if (i == null) return;
+      ev.preventDefault();
+      pin(Math.max(0, Math.min(end, i)));
     });
-    hit.addEventListener('mouseleave', () => {
-      hov.style.display = 'none';
-      tip.style.display = 'none';
-    });
+    rest();
   }
+
 }

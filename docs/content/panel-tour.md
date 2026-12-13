@@ -18,7 +18,7 @@ The tab to open every day.
 
 ![Overview tab](shot:overview|760)
 
-- **Energy flow**: where the power goes right now between **Solar**, **Home**, **Battery** and **Grid**, with the energy of the day under each one. Large consumers (EV charger, heat pump…) hang under the home. The solar, the battery and the grid each have their own link to the home; the moving dots show the direction: from the grid to the home when you buy, from the home to the grid when you sell, and the link stays still when nothing is exchanged. When the battery charges from your solar surplus (what the panels make beyond what the home uses), the dots go straight from **Solar** to **Battery**; any extra charge comes from the home. This split is an estimate for the drawing: it does not change any figure.
+- **Energy flow**: where the power goes right now between **Solar**, **Home**, **Battery** and **Grid**, with the energy of the day under each one. Large consumers (EV charger, heat pump…) hang under the home. The solar, the battery and the grid each have their own link to the home; the moving dots show the direction: from the grid to the home when you buy, from the home to the grid when you sell, and the link stays still when nothing is exchanged. When the battery charges from your solar surplus (what the panels make beyond what the home uses), the dots go straight from **Solar** to **Battery**; any extra charge comes from the home. This split is an estimate for the drawing: it does not change any figure. On a phone (a screen 600 px wide or less), the flow is drawn top to bottom: **Solar** above **Home**, **Battery** and **Grid** below it, then the large consumers two per row; a badge on each busy link gives its power, its arrow pointing the way the power goes.
 - **The day's results**, compared with yesterday:
   - **Self-consumption**: the share of your production you used yourself;
   - **Self-sufficiency**: the share of your consumption covered by solar;
@@ -27,10 +27,12 @@ The tab to open every day.
 > [!EXAMPLE]
 > Today your panels produced **20 kWh** and your home used **15 kWh**. You used **12 kWh** of your solar directly or through the battery, and sold the other 8. Your **self-consumption** is 12 ÷ 20 = **60 %** (the share of your production you used). Your **self-sufficiency** is 12 ÷ 15 = **80 %** (the share of your needs covered by the sun); the last 3 kWh came from the grid.
 
-- **Production chart**: switch between **Today**, **7 d**, **30 d** and **12 mo**. Hover the curve for details. You see the production, the forecast (dashed), the consumption (large consumers stacked under it), the battery %, power bought and sold, and the clipping (hatched) above the inverter maximum line. Where no reading was recorded, the curve leaves a gap and the details say **No data**; a single missing five-minute reading is bridged with a dotted line.
+- **Production chart**: switch between **Today**, **7 d**, **30 d** and **12 mo**. You see the production, the forecast (dashed), the consumption (large consumers stacked under it), the battery %, power bought and sold, and the clipping (hatched) above the inverter maximum line. On **Today**, what leaves the home is drawn below zero: power sold to the grid (blue) and battery charging (teal, the battery discharging is above zero). The box under the chart gives the values of one five-minute moment, the latest by default: hover the chart with the mouse, or tap and drag along it with a finger, to read another moment; with the keyboard, select the chart and use ← →, Escape goes back to the latest. Where no reading was recorded, the curve leaves a gap and the box says **No data**; a single missing five-minute reading is bridged with a dotted line. On **7 d**, **30 d** and **12 mo**, hover a bar for its details.
 - **Alerts**: what needs your attention, if anything.
 
 ![Overview tab, 30 days](shot:overview-30d|760)
+
+![Overview tab on a phone](shot:overview-mobile|320)
 
 ## Production
 
