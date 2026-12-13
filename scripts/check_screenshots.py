@@ -44,7 +44,8 @@ def main() -> int:
     if missing:
         source = generator_text()
         for name in sorted(missing):
-            stem = re.sub(r"-(dark|light)$", "", name.rsplit(".", 1)[0])
+            # The theme is a suffix (overview-dark) or a prefix (dark-overview): the script names the capture without it.
+            stem = re.sub(r"^(dark|light)-|-(dark|light)$", "", name.rsplit(".", 1)[0])
             if stem not in source:
                 errors.append(f"README.md shows screenshots/{name}: no such file, no script renders it")
     for error in errors:

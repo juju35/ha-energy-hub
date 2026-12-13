@@ -45,6 +45,18 @@ export const EH_CSS = `
 .tab.on{color:var(--primary-text-color);font-weight:500;border-bottom-color:${EH_AMBER}}
 main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .flow{width:100%;max-width:760px;margin:0 auto;display:block}
+.flow-portrait{display:none;position:relative}
+.fp-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fp-card{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:7px 9px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;min-width:0}
+.fp-head{display:flex;align-items:center;gap:6px;min-width:0}
+.fp-head .pa{width:26px;height:26px}
+.fp-name{font-size:12px;color:var(--secondary-text-color);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-value{font-size:18px;font-weight:500;line-height:1.2;white-space:nowrap}
+.fp-meta{font-size:11px;line-height:1.25;color:var(--secondary-text-color)}
+.fp-io{white-space:nowrap;margin-right:6px}
+.fp-badge{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;white-space:nowrap;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:1px 7px;font-size:12px;line-height:1.4;color:var(--secondary-text-color)}
+@media (max-width:600px){.flow{display:none}.flow-portrait{display:block}}
+@media (prefers-reduced-motion:reduce){.flow-portrait .fp-dot{display:none}}
 .node{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:8px 10px;display:flex;gap:9px;align-items:center;height:100%;box-sizing:border-box}
 .node.cnode{padding:4px 8px;gap:7px}
 .node.cnode .pa{width:28px;height:28px}
@@ -78,8 +90,13 @@ main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-dir
 .curvewrap{position:relative}
 .curve{width:100%;display:block}
 .curve .svgt{font-size:9px}
-.tip{position:absolute;top:8px;pointer-events:none;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.5;min-width:130px;display:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.tip b{font-weight:500}
+.curve.narrow .svgt{font-size:10px}
+.curve .hit{cursor:crosshair;touch-action:pan-y;outline:none}
+.curve .hit:focus-visible{stroke:var(--primary-color,#03a9f4);stroke-width:1.5}
+.readout{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:var(--secondary-background-color);border-radius:8px;padding:6px 10px;margin:4px 0;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.readout b{font-weight:500}
+.readout .ro{border-left:2px solid var(--divider-color);padding-left:6px;color:var(--secondary-text-color)}
+.readout strong{font-weight:500;color:var(--primary-text-color);white-space:nowrap}
 .grid-auto{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}

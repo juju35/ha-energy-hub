@@ -6,6 +6,8 @@ that answers the websocket commands with it. Only Playwright and Pillow are need
 
     python scripts/screenshots.py [--chrome /usr/bin/google-chrome] [--out screenshots] [--lang en]
     python scripts/screenshots.py --refresh-fixture   # rewrite the fixture from the demo plant (needs Home Assistant)
+
+Each capture is 1100 px wide, except the ones given their own viewport width (the Overview on a phone, 390 px).
 """
 
 from __future__ import annotations
@@ -24,6 +26,9 @@ sys.path.insert(0, str(ROOT))
 PANEL = ROOT / "custom_components/energy_hub/frontend/energy-hub-panel.js"
 FIXTURE = ROOT / "test/fixtures/demo.json"
 TABS = ("overview", "production", "batteries", "losses", "finances", "settings")
+WIDTH = 1100
+# A phone in portrait: the Overview's flow turns vertical and its chart narrower at 600 px and below.
+MOBILE_WIDTH = 390
 NOW = datetime(2026, 7, 17, 15, 2, tzinfo=timezone(timedelta(hours=2)))
 LAT, LON = 48.11, -1.68
 
@@ -132,7 +137,7 @@ def main() -> None:
         browser = pw.chromium.launch(**launch, args=["--disable-partial-raster"])
         # The demo is a summer afternoon in western France: render it in its own time zone, whatever the runner's.
         page = browser.new_page(
-            viewport={"width": 1100, "height": 900}, device_scale_factor=2, timezone_id="Europe/Paris"
+            viewport={"width": WIDTH, "height": 900}, device_scale_factor=2, timezone_id="Europe/Paris"
         )
         page.clock.set_fixed_time(NOW)
         page.on("pageerror", lambda err: print("page error:", err, file=sys.stderr))
@@ -153,18 +158,27 @@ def main() -> None:
                 height = page.evaluate(
                     "() => document.querySelector('energy-hub-panel').shadowRoot.querySelector('.scroll').scrollHeight"
                 )
-                page.set_viewport_size({"width": 1100, "height": min(max(height, 400), 2400)})
+                page.set_viewport_size({"width": WIDTH, "height": min(max(height, 400), 2400)})
                 page.wait_for_timeout(150)
                 _save(page, out / f"{theme}-{tab}.png")
+                # Extra captures: (name, selectors clicked first, viewport width). Each starts from the state the
+                # previous one left.
                 extra = {
-                    "overview": [("overview-30d", ["[data-period='30d']"])],
+                    "overview": [
+                        ("overview-mobile", [], MOBILE_WIDTH),
+                        ("overview-30d", ["[data-period='30d']"], WIDTH),
+                    ],
                     "settings": [
-                        ("settings-installation", ["[data-sub=installation]", "[data-node='battery:maison']"]),
-                        ("settings-alerts", ["[data-sub=alerts]"]),
-                        ("settings-tariffs", ["[data-sub=tariffs]"]),
+                        ("settings-installation", ["[data-sub=installation]", "[data-node='battery:maison']"], WIDTH),
+                        ("settings-alerts", ["[data-sub=alerts]"], WIDTH),
+                        ("settings-tariffs", ["[data-sub=tariffs]"], WIDTH),
                     ],
                 }.get(tab, [])
-                for name, clicks in extra:
+                for name, clicks, width in extra:
+                    if width != page.viewport_size["width"]:
+                        # A new width first, so the panel redraws for it before its height is measured.
+                        page.set_viewport_size({"width": width, "height": 900})
+                        page.wait_for_timeout(250)
                     for selector in clicks:
                         page.evaluate(
                             "(s) => document.querySelector('energy-hub-panel').shadowRoot.querySelector(s).dispatchEvent("
@@ -175,7 +189,9 @@ def main() -> None:
                     height = page.evaluate(
                         "() => document.querySelector('energy-hub-panel').shadowRoot.querySelector('.scroll').scrollHeight"
                     )
-                    page.set_viewport_size({"width": 1100, "height": min(max(height, 400), 2400)})
+                    # The phone capture is long and narrow: a taller cap, the others keep theirs.
+                    cap = 3200 if name == "overview-mobile" else 2400
+                    page.set_viewport_size({"width": width, "height": min(max(height, 400), cap)})
                     page.wait_for_timeout(120)
                     _save(page, out / f"{theme}-{name}.png")
                 if tab == "batteries":
@@ -192,10 +208,10 @@ def main() -> None:
                     height = page.evaluate(
                         "() => document.querySelector('energy-hub-panel').shadowRoot.querySelector('.scroll').scrollHeight"
                     )
-                    page.set_viewport_size({"width": 1100, "height": min(max(height, 400), 3200)})
+                    page.set_viewport_size({"width": WIDTH, "height": min(max(height, 400), 3200)})
                     page.wait_for_timeout(150)
                     _save(page, out / f"{theme}-cells.png")
-                page.set_viewport_size({"width": 1100, "height": 900})
+                page.set_viewport_size({"width": WIDTH, "height": 900})
         browser.close()
 
 
