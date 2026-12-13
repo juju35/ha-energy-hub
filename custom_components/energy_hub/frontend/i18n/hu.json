@@ -47,6 +47,7 @@
   "clipping": "Levágás",
   "produced_of": "{a} termelve · {b} várható",
   "hover_hint": "Vidd az egeret a görbére a részletekért",
+  "no_data": "Nincs adat",
   "inverter_max": "Inverter max. {v}",
   "clipped": "Levágva {v}",
   "alerts": {

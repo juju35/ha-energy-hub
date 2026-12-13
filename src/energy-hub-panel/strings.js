@@ -45,6 +45,7 @@ export const EH_I18N = {
     clipping: 'Clipping',
     produced_of: '{a} produced · {b} expected',
     hover_hint: 'Hover the curve for details',
+    no_data: 'No data',
     inverter_max: 'Inverter max {v}',
     clipped: 'Clipped {v}',
     alerts: {

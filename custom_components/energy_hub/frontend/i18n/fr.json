@@ -47,6 +47,7 @@
   "clipping": "Écrêtage",
   "produced_of": "{a} produits · {b} prévus",
   "hover_hint": "Survole la courbe pour le détail",
+  "no_data": "Aucune mesure",
   "inverter_max": "Pmax onduleur {v}",
   "clipped": "Écrêté {v}",
   "alerts": {

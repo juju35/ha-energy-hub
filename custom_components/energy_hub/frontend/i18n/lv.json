@@ -47,6 +47,7 @@
   "clipping": "Ierobežošana",
   "produced_of": "{a} saražots · {b} gaidīts",
   "hover_hint": "Novietojiet kursoru uz līknes, lai redzētu detaļas",
+  "no_data": "Nav datu",
   "inverter_max": "Invertora maks. {v}",
   "clipped": "Nogriezts {v}",
   "alerts": {

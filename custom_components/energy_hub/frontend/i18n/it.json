@@ -47,6 +47,7 @@
   "clipping": "Clipping",
   "produced_of": "{a} prodotti · {b} previsti",
   "hover_hint": "Passa sulla curva per i dettagli",
+  "no_data": "Nessun dato",
   "inverter_max": "Max inverter {v}",
   "clipped": "Tagliato {v}",
   "alerts": {

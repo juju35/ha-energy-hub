@@ -47,6 +47,7 @@
   "clipping": "Ořezání",
   "produced_of": "{a} vyrobeno · {b} očekáváno",
   "hover_hint": "Najeďte na křivku pro podrobnosti",
+  "no_data": "Žádná data",
   "inverter_max": "Max. střídače {v}",
   "clipped": "Ořezáno {v}",
   "alerts": {

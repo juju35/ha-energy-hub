@@ -47,6 +47,7 @@
   "clipping": "Orezanie",
   "produced_of": "{a} vyrobené · {b} očakávané",
   "hover_hint": "Prejdite na krivku pre podrobnosti",
+  "no_data": "Žiadne údaje",
   "inverter_max": "Max. meniča {v}",
   "clipped": "Orezané {v}",
   "alerts": {

@@ -47,6 +47,7 @@
   "clipping": "Limitare",
   "produced_of": "{a} produși · {b} estimați",
   "hover_hint": "Treci peste curbă pentru detalii",
+  "no_data": "Fără date",
   "inverter_max": "Max. invertor {v}",
   "clipped": "Limitat {v}",
   "alerts": {

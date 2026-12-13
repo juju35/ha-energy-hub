@@ -47,6 +47,7 @@
   "clipping": "Corte",
   "produced_of": "{a} produzidos · {b} previstos",
   "hover_hint": "Passe sobre a curva para ver o detalhe",
+  "no_data": "Sem dados",
   "inverter_max": "Máx. inversor {v}",
   "clipped": "Cortado {v}",
   "alerts": {
