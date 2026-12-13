@@ -626,3 +626,18 @@ test('the today curve keeps zeros, bridges one missing bucket and leaves longer 
   at(start + 1200);
   assert.match(tip.innerHTML, /Aucune mesure$/);
 });
+
+test('a lone open bucket after a gap stops at the snapshot time, not five minutes ahead (#81)', () => {
+  const p = panel('en');
+  p._period = 'today';
+  const start = snapshot.curve[0].t + 6 * 3600;
+  // The open bucket of "now" (start + 1800) began 100 s before the snapshot, after a gap
+  p._data.generated = new Date((start + 1900) * 1000).toISOString();
+  p._data.curve = [0, 1, 6].map((i) => ({ t: start + 300 * i, load: 1 }));
+  const html = p._curve();
+  const load = html.match(/<path d="([^"]+)" fill="none" stroke="#7F77DD" stroke-width="1\.8"\/>/)[1];
+  const { t0, t1, x0, x1 } = p._curveMeta;
+  const X = (t) => (x0 + ((t - t0) / (t1 - t0)) * (x1 - x0)).toFixed(1);
+  const lone = load.split('M').pop().trim();
+  assert.match(lone, new RegExp(`^${X(start + 1800)} [\\d.]+ L${X(start + 1900)} `));
+});
