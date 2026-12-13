@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.19.1 - 2026-12-13
+
+### Fixes
+- **Copy over plain HTTP**: the panel's copy buttons now work when Home Assistant is reached over plain HTTP (its LAN address), where the Clipboard API is unavailable: they fall back to a hidden text field, and never show *Copied* when nothing was copied.
+
 ## 1.19.0 - 2026-12-13
 
 ### Features
