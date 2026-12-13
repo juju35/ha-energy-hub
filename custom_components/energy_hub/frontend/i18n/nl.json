@@ -47,6 +47,7 @@
   "clipping": "Clipping",
   "produced_of": "{a} geproduceerd · {b} verwacht",
   "hover_hint": "Beweeg over de curve voor details",
+  "no_data": "Geen gegevens",
   "inverter_max": "Omvormer max. {v}",
   "clipped": "Afgekapt {v}",
   "alerts": {

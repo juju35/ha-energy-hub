@@ -47,6 +47,7 @@
   "clipping": "Klipning",
   "produced_of": "{a} produceret · {b} forventet",
   "hover_hint": "Hold over kurven for detaljer",
+  "no_data": "Ingen data",
   "inverter_max": "Inverter maks. {v}",
   "clipped": "Klippet {v}",
   "alerts": {

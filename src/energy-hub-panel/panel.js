@@ -592,51 +592,91 @@ export class EnergyHubPanel extends HTMLElement {
     const Y = (v) => 190 - (Math.min(v, max) / max) * 160;
     const YS = (s) => 190 - (s / 100) * 160;
     const inRange = rows.filter((r) => r.t >= t0 && r.t <= t1);
-    const line = (key, f = Y) => inRange.filter((r) => r[key] != null).map((r, i) => `${i ? 'L' : 'M'}${X(r.t).toFixed(1)} ${f(r[key]).toFixed(1)}`).join(' ');
+    // Gaps (#81): each row averages a 5-minute bucket, and a bucket missing from the history is not a measurement. A
+    // line runs only over consecutive buckets (a measured zero is kept); a single missing bucket is bridged by a dotted
+    // guide, a longer gap stays open. A lone bucket is drawn over its own five minutes.
+    const STEP = 300;
+    const nowT = Math.min(Date.parse(d.generated) / 1000 || Infinity, t1);
+    const runs = (f) => {
+      const out = [];
+      const guides = [];
+      let prev = null;
+      for (const r of inRange) {
+        const v = f(r);
+        if (v == null || !Number.isFinite(v)) continue;
+        const pt = { t: r.t, v };
+        const dt = prev ? r.t - prev.t : Infinity;
+        if (dt <= STEP * 1.5) out[out.length - 1].push(pt);
+        else {
+          if (dt <= STEP * 2.5) guides.push([prev, pt]);
+          out.push([pt]);
+        }
+        prev = pt;
+      }
+      // A lone bucket spans its five minutes, but never past the snapshot's time: the open bucket of "now" after a gap
+      // would otherwise reach into the future.
+      const lone = (p) => [p, { t: Math.max(p.t, Math.min(p.t + STEP, nowT)), v: p.v }];
+      return { out: out.map((run) => (run.length > 1 ? run : lone(run[0]))), guides };
+    };
+    const pathOf = (list, f = Y) => list.map((run) => run.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)} ${f(p.v).toFixed(1)}`).join(' ')).join(' ');
+    const guideOf = ({ guides }, color, f = Y) =>
+      guides.length ? `<path class="gap" d="${pathOf(guides, f)}" fill="none" stroke="${color}" stroke-width="1.2" stroke-dasharray="1 3" stroke-linecap="round"/>` : '';
+    const line = (key, f = Y) => pathOf(runs((r) => r[key]).out, f);
     let o = `<svg class="curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="${ehEsc(this._t('periods.today'))}">${hatchDef}`;
     for (const v of ehTicks(max)) {
       o += `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--divider-color)" stroke-width=".5"/><text class="svgt" x="${x0 - 8}" y="${Y(v) + 4}" text-anchor="end">${this._num(v, v % 1 ? 1 : 0)}</text>`;
     }
     o += `<text class="svgt" x="16" y="18">kW</text><text class="svgt" x="${x1 + 6}" y="34">100</text><text class="svgt" x="${x1 + 6}" y="194">0 %</text>`;
-    const pv = line('pv');
-    if (pv && inRange.length) o += `<path d="${pv} L${X(inRange[inRange.length - 1].t).toFixed(1)} 190 L${X(inRange[0].t).toFixed(1)} 190 Z" fill="#FAC775" fill-opacity=".5"/>`;
+    const pvRuns = runs((r) => r.pv);
+    const pv = pathOf(pvRuns.out);
+    for (const run of pvRuns.out) o += `<path d="${pathOf([run])} L${X(run[run.length - 1].t).toFixed(1)} 190 L${X(run[0].t).toFixed(1)} 190 Z" fill="#FAC775" fill-opacity=".5"/>`;
     // Clipping: the energy between the forecast and the plateau, hatched
     const clipped = d.losses.clipping_periods || [];
     for (const [a, b] of clipped) {
-      const seg2 = inRange.filter((r) => r.t >= a && r.t <= b && r.exp != null && r.pv != null);
-      if (seg2.length < 2) continue;
-      const top = seg2.map((r) => `${X(r.t).toFixed(1)} ${Y(Math.max(r.exp, r.pv)).toFixed(1)}`);
-      const bottom = seg2.map((r) => `${X(r.t).toFixed(1)} ${Y(r.pv).toFixed(1)}`).reverse();
-      o += `<path d="M${top.join(' L')} L${bottom.join(' L')} Z" fill="url(#ehhatch)" stroke="${EH_RED}" stroke-width=".8"/>`;
-    }
-    // The large consumers, stacked from the axis under the consumption line: what is left above them is the
-    // rest of the home.
-    if (cons.length && inRange.some((r) => r.c)) {
-      const below = inRange.map(() => 0);
-      for (const c of cons) {
-        const above = inRange.map((r, i) => below[i] + Math.max(r.c?.[c.key] || 0, 0));
-        if (above.some((v, i) => v - below[i] > 0.01)) {
-          const top = inRange.map((r, i) => `${X(r.t).toFixed(1)} ${Y(above[i]).toFixed(1)}`);
-          const bottom = inRange.map((r, i) => `${X(r.t).toFixed(1)} ${Y(below[i]).toFixed(1)}`).reverse();
-          o += `<path d="M${top.join(' L')} L${bottom.join(' L')} Z" fill="${c.color}" fill-opacity=".45"/>`;
-        }
-        for (let i = 0; i < above.length; i++) below[i] = above[i];
+      const inside = (r) => (r.t >= a && r.t <= b && r.exp != null && r.pv != null ? r : null);
+      for (const run of runs((r) => (inside(r) ? r.pv : null)).out) {
+        const seg2 = run.map((p) => inRange.find((r) => r.t === p.t)).filter((r) => r && inside(r));
+        if (seg2.length < 2) continue;
+        const top = seg2.map((r) => `${X(r.t).toFixed(1)} ${Y(Math.max(r.exp, r.pv)).toFixed(1)}`);
+        const bottom = seg2.map((r) => `${X(r.t).toFixed(1)} ${Y(r.pv).toFixed(1)}`).reverse();
+        o += `<path d="M${top.join(' L')} L${bottom.join(' L')} Z" fill="url(#ehhatch)" stroke="${EH_RED}" stroke-width=".8"/>`;
       }
     }
-    if (pv) o += `<path d="${pv}" fill="none" stroke="${EH_AMBER}" stroke-width="2"/>`;
-    const exp = line('exp');
+    // The large consumers, stacked from the axis under the consumption line: what is left above them is the
+    // rest of the home. Each stretch of consecutive buckets is stacked on its own, so a gap stays open.
+    if (cons.length && inRange.some((r) => r.c)) {
+      for (const run of runs((r) => (r.c ? 0 : null)).out) {
+        const part = run.map((p) => inRange.find((r) => r.t === p.t)).filter(Boolean);
+        if (part.length < 2) continue;
+        const below = part.map(() => 0);
+        for (const c of cons) {
+          const above = part.map((r, i) => below[i] + Math.max(r.c?.[c.key] || 0, 0));
+          if (above.some((v, i) => v - below[i] > 0.01)) {
+            const top = part.map((r, i) => `${X(r.t).toFixed(1)} ${Y(above[i]).toFixed(1)}`);
+            const bottom = part.map((r, i) => `${X(r.t).toFixed(1)} ${Y(below[i]).toFixed(1)}`).reverse();
+            o += `<path d="M${top.join(' L')} L${bottom.join(' L')} Z" fill="${c.color}" fill-opacity=".45"/>`;
+          }
+          for (let i = 0; i < above.length; i++) below[i] = above[i];
+        }
+      }
+    }
+    if (pv) o += `<path d="${pv}" fill="none" stroke="${EH_AMBER}" stroke-width="2"/>${guideOf(pvRuns, EH_AMBER)}`;
+    const expRuns = runs((r) => r.exp);
+    const exp = pathOf(expRuns.out);
     if (exp) o += `<path d="${exp}" fill="none" stroke="var(--secondary-text-color)" stroke-width="1.3" stroke-dasharray="4 4"/>`;
     // The grid (#57): what is bought and what is sold, each drawn from the axis up.
-    const gridLine = (f) => inRange.map((r) => [r, f(r)]).filter(([, v]) => v != null).map(([r, v], i) => `${i ? 'L' : 'M'}${X(r.t).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
     const gridOut = (r) => (r.grid == null ? null : Math.max(-r.grid, 0));
     const hasImport = inRange.some((r) => gridIn(r) > 0.02);
     const hasExport = inRange.some((r) => gridOut(r) > 0.02);
-    if (hasImport) o += `<path d="${gridLine(gridIn)}" fill="none" stroke="${this._gridInColour}" stroke-width="1.4"/>`;
-    if (hasExport) o += `<path d="${gridLine(gridOut)}" fill="none" stroke="${EH_BLUE}" stroke-width="1.4"/>`;
-    const load = line('load');
-    if (load) o += `<path d="${load}" fill="none" stroke="${EH_VIOLET}" stroke-width="1.8"/>`;
-    const soc = line('soc', YS);
-    if (soc) o += `<path d="${soc}" fill="none" stroke="${EH_TEAL}" stroke-width="1.5"/>`;
+    const series = (f, color, width, s = Y) => {
+      const rs = runs(f);
+      const shape = pathOf(rs.out, s);
+      return shape ? `<path d="${shape}" fill="none" stroke="${color}" stroke-width="${width}"/>${guideOf(rs, color, s)}` : '';
+    };
+    if (hasImport) o += series(gridIn, this._gridInColour, 1.4);
+    if (hasExport) o += series(gridOut, EH_BLUE, 1.4);
+    o += series((r) => r.load, EH_VIOLET, 1.8);
+    o += series((r) => r.soc, EH_TEAL, 1.5, YS);
     if (d.inverter_max_kw) o += `<line x1="${x0}" x2="${x1}" y1="${Y(d.inverter_max_kw)}" y2="${Y(d.inverter_max_kw)}" stroke="${EH_RED}" stroke-dasharray="2 3"/><text class="svgt" x="${x1 - 4}" y="${Y(d.inverter_max_kw) - 6}" text-anchor="end" style="fill:${EH_RED}">${ehEsc(this._t('inverter_max', { v: this._kw(d.inverter_max_kw) }))}</text>`;
     const last = inRange[inRange.length - 1];
     if (last) o += `<line x1="${X(last.t)}" x2="${X(last.t)}" y1="30" y2="190" stroke="var(--secondary-text-color)" stroke-width=".5" stroke-dasharray="3 3"/><circle cx="${X(last.t)}" cy="${Y(last.pv || 0)}" r="4.5" fill="${EH_AMBER}" stroke="var(--card-background-color)" stroke-width="2"/>`;
@@ -646,7 +686,7 @@ export class EnergyHubPanel extends HTMLElement {
     }
     o += `<line class="hov" x1="0" x2="0" y1="30" y2="190" stroke="var(--secondary-text-color)" stroke-width=".5" style="display:none"/><rect class="hit" x="${x0}" y="30" width="${x1 - x0}" height="160" fill="transparent"/></svg>`;
     const legend = `${chip(EH_AMBER, this._t('production'))}${chip('var(--secondary-text-color)', this._t('forecast'), true)}${chip(EH_VIOLET, this._t('consumption'))}${hasImport ? chip(this._gridInColour, this._t('role.grid_import_energy')) : ''}${hasExport ? chip(EH_BLUE, this._t('role.grid_export_energy')) : ''}${consChips}${chip(EH_TEAL, this._t('battery_pct'))}${chip(EH_RED, 'Pmax', true)}${clipped.length ? hatchChip : ''}`;
-    this._curveMeta = { t0, t1, x0, x1, max, rows: inRange };
+    this._curveMeta = { t0, t1, x0, x1, max, rows: inRange, step: STEP };
     return this._box(this._t('production'), '', `<div class="hd sub">${seg}<span class="hint">${ehEsc(this._t('produced_of', { a: this._kwh(d.today.pv_kwh), b: this._kwh(d.today.expected_kwh) }))}</span></div><div class="legend">${legend}</div><div class="curvewrap">${o}<div class="tip"></div></div><div class="hint">${ehEsc(this._t('hover_hint'))}</div>`);
   }
 
@@ -1854,19 +1894,31 @@ export class EnergyHubPanel extends HTMLElement {
       const r = svg.getBoundingClientRect();
       const sx = ((ev.clientX - r.left) * 680) / r.width;
       const t = meta.t0 + ((sx - meta.x0) / (meta.x1 - meta.x0)) * (meta.t1 - meta.t0);
-      let best = null;
-      for (const row of meta.rows) if (!best || Math.abs(row.t - t) < Math.abs(best.t - t)) best = row;
-      if (!best) return;
-      const x = meta.x0 + ((best.t - meta.t0) / (meta.t1 - meta.t0)) * (meta.x1 - meta.x0);
+      const rows = meta.rows;
+      if (!rows.length) return;
+      // The 5-minute bucket under the cursor, within the measured part of the day: a bucket the history lacks shows
+      // "No data" rather than the nearest measurement (#81).
+      const first = rows[0].t;
+      const slot = first + Math.round((Math.min(Math.max(t, first), rows[rows.length - 1].t) - first) / meta.step) * meta.step;
+      const best = rows.find((row) => Math.abs(row.t - slot) < meta.step / 2);
+      const x = meta.x0 + (((best?.t ?? slot) - meta.t0) / (meta.t1 - meta.t0)) * (meta.x1 - meta.x0);
       hov.setAttribute('x1', x);
       hov.setAttribute('x2', x);
       hov.style.display = '';
+      const place = () => {
+        tip.style.display = 'block';
+        const px = (x * r.width) / 680;
+        tip.style.left = `${px > r.width / 2 ? px - tip.offsetWidth - 10 : px + 10}px`;
+      };
+      if (!best) {
+        tip.innerHTML = `<b>${this._time(slot)}</b><br>${ehEsc(this._t('no_data'))}`;
+        place();
+        return;
+      }
       const bought = gridIn(best);
       const clipped = this._data.inverter_max_kw && best.exp != null && best.pv != null && best.exp > this._data.inverter_max_kw && best.pv >= 0.97 * this._data.inverter_max_kw;
       tip.innerHTML = `<b>${this._time(best.t)}</b><br>${ehEsc(this._t('production'))} ${this._kw(best.pv)}<br>${ehEsc(this._t('forecast'))} ${this._kw(best.exp)}<br>${ehEsc(this._t('consumption'))} ${this._kw(best.load)}${bought > 0.02 ? `<br>${ehEsc(this._t('role.grid_import_energy'))} ${this._kw(bought)}` : ''}${best.grid < -0.02 ? `<br>${ehEsc(this._t('role.grid_export_energy'))} ${this._kw(-best.grid)}` : ''}${this._consumers().filter((c) => best.c?.[c.key] > 0.01).map((c) => `<br><span style="color:${c.color}">●</span> ${ehEsc(c.name)} ${this._kw(best.c[c.key])}`).join('')}${best.soc != null ? `<br>${ehEsc(this._t('battery'))} ${this._num(best.soc, 0)} %` : ''}${clipped ? `<br><span style="color:${EH_RED}">${ehEsc(this._t('clipped', { v: this._kw(best.exp - best.pv) }))}</span>` : ''}`;
-      tip.style.display = 'block';
-      const px = (x * r.width) / 680;
-      tip.style.left = `${px > r.width / 2 ? px - tip.offsetWidth - 10 : px + 10}px`;
+      place();
     });
     hit.addEventListener('mouseleave', () => {
       hov.style.display = 'none';

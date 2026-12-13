@@ -27,7 +27,7 @@ The tab to open every day.
 > [!EXAMPLE]
 > Today your panels produced **20 kWh** and your home used **15 kWh**. You used **12 kWh** of your solar directly or through the battery, and sold the other 8. Your **self-consumption** is 12 ÷ 20 = **60 %** (the share of your production you used). Your **self-sufficiency** is 12 ÷ 15 = **80 %** (the share of your needs covered by the sun); the last 3 kWh came from the grid.
 
-- **Production chart**: switch between **Today**, **7 d**, **30 d** and **12 mo**. Hover the curve for details. You see the production, the forecast (dashed), the consumption (large consumers stacked under it), the battery %, power bought and sold, and the clipping (hatched) above the inverter maximum line.
+- **Production chart**: switch between **Today**, **7 d**, **30 d** and **12 mo**. Hover the curve for details. You see the production, the forecast (dashed), the consumption (large consumers stacked under it), the battery %, power bought and sold, and the clipping (hatched) above the inverter maximum line. Where no reading was recorded, the curve leaves a gap and the details say **No data**; a single missing five-minute reading is bridged with a dotted line.
 - **Alerts**: what needs your attention, if anything.
 
 ![Overview tab, 30 days](shot:overview-30d|760)

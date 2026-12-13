@@ -47,6 +47,7 @@
   "clipping": "Rezanje",
   "produced_of": "{a} proizvedeno · {b} pričakovano",
   "hover_hint": "Pojdite čez krivuljo za podrobnosti",
+  "no_data": "Ni podatkov",
   "inverter_max": "Najv. razsmernika {v}",
   "clipped": "Odrezano {v}",
   "alerts": {

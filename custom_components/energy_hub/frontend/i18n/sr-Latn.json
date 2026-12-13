@@ -47,6 +47,7 @@
   "clipping": "Odsecanje",
   "produced_of": "{a} proizvedeno · {b} očekivano",
   "hover_hint": "Pređite preko krive za detalje",
+  "no_data": "Nema podataka",
   "inverter_max": "Maks. invertora {v}",
   "clipped": "Odsečeno {v}",
   "alerts": {

@@ -47,6 +47,7 @@
   "clipping": "Klippning",
   "produced_of": "{a} producerat · {b} väntat",
   "hover_hint": "Håll över kurvan för detaljer",
+  "no_data": "Inga data",
   "inverter_max": "Växelriktare max {v}",
   "clipped": "Klippt {v}",
   "alerts": {

@@ -47,6 +47,7 @@
   "clipping": "Abregelung",
   "produced_of": "{a} erzeugt · {b} erwartet",
   "hover_hint": "Über die Kurve fahren für Details",
+  "no_data": "Keine Daten",
   "inverter_max": "Wechselrichter max. {v}",
   "clipped": "Abgeregelt {v}",
   "alerts": {

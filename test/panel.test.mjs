@@ -594,3 +594,50 @@ test('the solar surplus charges the battery straight from the solar node (#76)',
   assert.equal(motion(blind, SOLAR_BATT).length, 0);
   assert.ok(motion(blind, 'M250 187 L210 187').length);
 });
+
+test('the today curve keeps zeros, bridges one missing bucket and leaves longer gaps open (#81)', () => {
+  const p = panel('en');
+  p._period = 'today';
+  const start = snapshot.curve[0].t + 6 * 3600;
+  p._data.generated = new Date((start + 2100) * 1000).toISOString();
+  // Buckets 0, 1, 3 and 6: one bucket missing after the second, two after the third
+  p._data.curve = [0, 1, 3, 6].map((i) => ({ t: start + 300 * i, load: i }));
+  const html = p._curve();
+  const load = html.match(/<path d="([^"]+)" fill="none" stroke="#7F77DD" stroke-width="1\.8"\/>/)[1];
+  assert.equal(load.split('M').length - 1, 3, 'three stretches: 0–1, 3 and 6');
+  assert.match(load, /^M[\d.]+ 190\.0 /, 'the measured zero stays on the axis');
+  const guide = html.match(/<path class="gap" d="([^"]+)" fill="none" stroke="#7F77DD"/)[1];
+  assert.equal(guide.split('M').length - 1, 1, 'only the single missing bucket is bridged');
+  // The tooltip shows "No data" over a missing bucket and the measure over a present one
+  const handlers = {};
+  const tip = { style: {}, offsetWidth: 100, innerHTML: '' };
+  const node = (extra = {}) => ({ setAttribute() {}, style: {}, addEventListener: (type, f) => (handlers[type] = f), ...extra });
+  const hit = node();
+  const svg = { getBoundingClientRect: () => ({ left: 0, width: 680 }), querySelector: (s) => (s === '.hit' ? hit : node()) };
+  p.shadowRoot.querySelector = (s) => (s === 'svg.curve' ? svg : s === '.tip' ? tip : null);
+  const { t0, t1, x0, x1 } = p._curveMeta;
+  const at = (t) => handlers.mousemove({ clientX: x0 + ((t - t0) / (t1 - t0)) * (x1 - x0) });
+  p._bindCurve();
+  at(start + 600);
+  assert.match(tip.innerHTML, /No data$/);
+  at(start + 900);
+  assert.match(tip.innerHTML, /Consumption 3/);
+  p._hass.locale.language = 'fr';
+  at(start + 1200);
+  assert.match(tip.innerHTML, /Aucune mesure$/);
+});
+
+test('a lone open bucket after a gap stops at the snapshot time, not five minutes ahead (#81)', () => {
+  const p = panel('en');
+  p._period = 'today';
+  const start = snapshot.curve[0].t + 6 * 3600;
+  // The open bucket of "now" (start + 1800) began 100 s before the snapshot, after a gap
+  p._data.generated = new Date((start + 1900) * 1000).toISOString();
+  p._data.curve = [0, 1, 6].map((i) => ({ t: start + 300 * i, load: 1 }));
+  const html = p._curve();
+  const load = html.match(/<path d="([^"]+)" fill="none" stroke="#7F77DD" stroke-width="1\.8"\/>/)[1];
+  const { t0, t1, x0, x1 } = p._curveMeta;
+  const X = (t) => (x0 + ((t - t0) / (t1 - t0)) * (x1 - x0)).toFixed(1);
+  const lone = load.split('M').pop().trim();
+  assert.match(lone, new RegExp(`^${X(start + 1800)} [\\d.]+ L${X(start + 1900)} `));
+});
