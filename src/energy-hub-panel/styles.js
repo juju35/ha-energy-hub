@@ -56,7 +56,7 @@ main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-dir
 .fp-io{white-space:nowrap;margin-right:6px}
 .fp-badge{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;white-space:nowrap;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:1px 7px;font-size:12px;line-height:1.4;color:var(--secondary-text-color)}
 @media (max-width:600px){.flow{display:none}.flow-portrait{display:block}}
-@media (prefers-reduced-motion:reduce){.flow-portrait circle{display:none}}
+@media (prefers-reduced-motion:reduce){.flow-portrait .fp-dot{display:none}}
 .node{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:8px 10px;display:flex;gap:9px;align-items:center;height:100%;box-sizing:border-box}
 .node.cnode{padding:4px 8px;gap:7px}
 .node.cnode .pa{width:28px;height:28px}

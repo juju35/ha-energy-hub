@@ -626,7 +626,12 @@ test('the today curve keeps zeros, bridges one missing bucket and leaves longer 
 function fakeChart(p) {
   const on = {};
   const attrs = {};
-  const hit = { setAttribute: (k, v) => (attrs[k] = v), addEventListener: (type, f) => (on[type] = f), setPointerCapture() {} };
+  // Several listeners of one type run in the order they were added
+  const listen = (type, f) => {
+    const prev = on[type];
+    on[type] = prev ? (ev) => (prev(ev), f(ev)) : f;
+  };
+  const hit = { setAttribute: (k, v) => (attrs[k] = v), addEventListener: listen, setPointerCapture() {} };
   const hov = { setAttribute() {}, style: {} };
   const out = { innerHTML: '' };
   const svg = { getBoundingClientRect: () => ({ left: 0, width: p._curveMeta.W }), querySelector: (s) => (s === '.hit' ? hit : hov) };
@@ -657,8 +662,8 @@ test('today chart: a readout under the chart, a slider for touch and keyboard (#
   assert.equal(attrs['aria-valuenow'], slots.length - 1);
   assert.equal(hov.style.display, 'none');
   // Touch: a drag pins the slot under the finger, and a refresh waits for the drag to end
-  on.pointerdown({ pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0, clientX: x(slots[20]) });
-  on.pointermove({ pointerType: 'touch', pointerId: 7, clientX: x(slots[24]) });
+  on.pointerdown({ pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0, clientX: x(slots[20]), clientY: 50 });
+  on.pointermove({ pointerType: 'touch', pointerId: 7, clientX: x(slots[24]), clientY: 52 });
   assert.equal(attrs['aria-valuenow'], 24);
   assert.equal(p._chartPin, slots[24]);
   assert.equal(p._chartPointer, 7);
@@ -724,12 +729,12 @@ test('energy flow: a portrait layout for narrow screens, same links and colours 
   assert.deepEqual(at['Heat pump'], [53, 427]);
   // No highlighted home node; the links keep the wide drawing's colours: solar → home green, battery teal
   assert.doesNotMatch(portrait, /flow-home/);
-  assert.match(portrait, /<path d="M180 98 L180 138" fill="none" stroke="var\(--divider-color\)" stroke-width="[\d.]+" stroke-linecap="round" vector-effect="non-scaling-stroke"\/>(<circle r="[\d.]+" fill="#3B6D11">)?/);
+  assert.match(portrait, /<path d="M180 98 L180 138" fill="none" stroke="var\(--divider-color\)" stroke-width="[\d.]+" stroke-linecap="round" vector-effect="non-scaling-stroke"\/>(<ellipse class="fp-dot" data-r="[\d.]+" rx="[\d.]+" ry="[\d.]+" fill="#3B6D11">)?/);
   // Grid: grey when buying, blue when selling, each badge's arrow pointing the way the power goes
   const grid = (kw) => panel('en', { ...snapshot, live: { ...snapshot.live, grid_kw: kw } })._flow();
   const buying = grid(1.5);
   assert.match(buying, /<span class="fp-badge" role="img" aria-label="Grid → Home: 1\.5 kW" style="left:69\.16+7%;top:255px"><span aria-hidden="true" style="color:#5F5E5A">↑<\/span>1\.5 kW<\/span>/);
-  assert.match(buying, /<circle r="[\d.]+" fill="#5F5E5A"><animateMotion [^>]*path="M236 232 C236 250 249 252 249 280" keyPoints="1;0"/);
+  assert.match(buying, /<ellipse class="fp-dot" data-r="[\d.]+" rx="[\d.]+" ry="[\d.]+" fill="#5F5E5A"><animateMotion [^>]*path="M236 232 C236 250 249 252 249 280" keyPoints="1;0"/);
   const selling = grid(-2);
   assert.match(selling, /aria-label="Home → Grid: 2(\.0)? kW"[^>]*><span aria-hidden="true" style="color:#378ADD">↓/);
   // Translated label, and no consumer row without consumers
@@ -751,4 +756,130 @@ test('a lone open bucket after a gap stops at the snapshot time, not five minute
   const X = (t) => (x0 + ((t - t0) / (t1 - t0)) * (x1 - x0)).toFixed(1);
   const lone = load.split('M').pop().trim();
   assert.match(lone, new RegExp(`^${X(start + 1800)} [\\d.]+ L${X(start + 1900)} `));
+});
+
+test('today chart: a vertical swipe never pins a slot, a tap pins one and a second tap releases it (#81)', () => {
+  const p = panel('en');
+  p._period = 'today';
+  p._curve();
+  const { slots } = p._curveMeta;
+  const latest = slots.length - 1;
+  const { on, attrs, hov, x } = fakeChart(p);
+  p._bindCurve();
+  const touch = (type, slot, y = 50) => on[type]({ pointerType: 'touch', pointerId: 3, isPrimary: true, button: 0, clientX: x(slots[slot]), clientY: y });
+  // The page scrolls: pointerdown then pointercancel, nothing pinned, the readout stays on the latest
+  touch('pointerdown', 30);
+  touch('pointermove', 30, 70);
+  touch('pointercancel', 30, 70);
+  assert.equal(p._chartPin, undefined);
+  assert.equal(p._chartPointer, undefined);
+  assert.equal(p._chartTouch, null);
+  assert.equal(attrs['aria-valuenow'], latest);
+  assert.equal(hov.style.display, 'none');
+  // A tap pins the slot under the finger
+  touch('pointerdown', 30);
+  touch('pointerup', 30);
+  assert.equal(p._chartPin, slots[30]);
+  assert.equal(attrs['aria-valuenow'], 30);
+  // A sideways drag moves it; a cancel after it gives back what was pinned before
+  touch('pointerdown', 30);
+  touch('pointermove', 40, 51);
+  assert.equal(p._chartPin, slots[40]);
+  touch('pointercancel', 40);
+  assert.equal(p._chartPin, slots[30]);
+  assert.equal(p._chartPointer, null);
+  // A tap on the pinned slot releases it, back to the latest
+  touch('pointerdown', 30);
+  touch('pointerup', 30);
+  assert.equal(p._chartPin, null);
+  assert.equal(attrs['aria-valuenow'], latest);
+  // The mouse still pins on press
+  on.pointerdown({ pointerType: 'mouse', pointerId: 1, isPrimary: true, button: 0, clientX: x(slots[12]) });
+  assert.equal(p._chartPin, slots[12]);
+  on.pointerup({ pointerType: 'mouse', pointerId: 1 });
+  assert.equal(p._chartPointer, null);
+});
+
+test('today chart: the slider is not inside a presentational image (#81)', () => {
+  const p = panel('en');
+  p._period = 'today';
+  const html = p._curve();
+  assert.match(html, /<svg class="curve" viewBox="0 0 680 214" role="group" aria-label="Today">/);
+  assert.doesNotMatch(html.slice(html.indexOf('<svg class="curve"')), /^<svg[^>]*role="img"/);
+  assert.match(html, /<rect class="hit"[^>]*role="slider"[^>]*aria-valuenow="\d+" aria-valuetext="[^"]+"/);
+});
+
+test('today chart: a render during a drag ends it, so the next pushes are drawn (#81)', async () => {
+  const p = panel('en');
+  const scroll = { scrollTop: 0, addEventListener() {} };
+  p.shadowRoot = { innerHTML: '', activeElement: null, querySelector: (s) => (s === '.scroll' ? scroll : null), querySelectorAll: () => [] };
+  let push;
+  p._hass.connection = { subscribeMessage: (cb) => ((push = cb), Promise.resolve(() => {})) };
+  p._hass.callWS = () => Promise.resolve(settings);
+  await p._connect();
+  // A drag (or a touch) was in progress when the panel redrew itself, e.g. on crossing 600 px
+  p._chartPointer = 7;
+  p._chartTouch = { id: 7 };
+  p._render();
+  assert.equal(p._chartPointer, null);
+  assert.equal(p._chartTouch, null);
+  p.shadowRoot.innerHTML = '';
+  push(structuredClone(snapshot));
+  assert.notEqual(p.shadowRoot.innerHTML, '', 'the push is drawn, not deferred');
+  assert.ok(!p._renderLater);
+});
+
+test('today chart: the slot under the mouse survives the 30-second refresh (#81)', () => {
+  const p = panel('en');
+  p._period = 'today';
+  p._curve();
+  const { slots } = p._curveMeta;
+  let chart = fakeChart(p);
+  p._bindCurve();
+  chart.on.pointermove({ pointerType: 'mouse', pointerId: 1, clientX: chart.x(slots[10]) });
+  // A refresh draws the chart again: the readout and the line stay on the hovered slot
+  p._curve();
+  chart = fakeChart(p);
+  p._bindCurve();
+  assert.equal(chart.attrs['aria-valuenow'], 10);
+  assert.equal(chart.hov.style.display, '');
+  chart.on.pointerleave();
+  assert.equal(chart.attrs['aria-valuenow'], slots.length - 1);
+});
+
+test('today chart: the axis is scaled on the plotted hours only (#81)', () => {
+  const p = panel('en');
+  p._period = 'today';
+  const base = p._curve();
+  // A big load and a big export before 5:00 are outside the chart: they do not move its axis
+  const before = snapshot.curve.filter((r) => r.t < p._curveMeta.t0);
+  assert.ok(before.length, 'the fixture has rows before 5:00');
+  p._data.curve = p._data.curve.map((r) => (r.t < p._curveMeta.t0 ? { ...r, load: 40, grid: -30 } : r));
+  assert.equal(p._curve(), base);
+});
+
+test('portrait flow: round dots at any width, consumer links in their own colour (#81)', () => {
+  const p = panel('en');
+  const portrait = p._flow().slice(p._flow().indexOf('<section class="flow-portrait"'));
+  // Drawn at 360 px: x and y radii equal
+  for (const m of portrait.matchAll(/<ellipse class="fp-dot" data-r="([\d.]+)" rx="([\d.]+)" ry="([\d.]+)"/g)) assert.equal(Number(m[2]), Number(m[3]));
+  // Once the section measured 720 px, the x radius is halved (the drawing is stretched ×2 in x)
+  p._portraitWidth = 720;
+  const wide = p._flow();
+  const dots = [...wide.matchAll(/<ellipse class="fp-dot" data-r="([\d.]+)" rx="([\d.]+)" ry="([\d.]+)"/g)];
+  assert.ok(dots.length);
+  for (const m of dots) assert.equal(Number(m[2]).toFixed(2), (Number(m[3]) / 2).toFixed(2));
+  // _fitPortrait sets the x radius from the measured width
+  const set = [];
+  const dot = { dataset: { r: '3.0' }, setAttribute: (k, v) => set.push([k, v]) };
+  const section = { getBoundingClientRect: () => ({ width: 480 }), querySelectorAll: () => [dot] };
+  p.shadowRoot.querySelector = (s) => (s === '.flow-portrait' ? section : null);
+  p._fitPortrait();
+  assert.deepEqual(set, [['rx', '2.25']]);
+  assert.equal(p._portraitWidth, 480);
+  // The trunk under the home carries no dots of its own: every consumer's dots are in its colour
+  const portraitHtml = wide.slice(wide.indexOf('<section class="flow-portrait"'));
+  const trunk = portraitHtml.match(/<path d="M180 232 L180 407"[^>]*\/>(<ellipse)?/);
+  assert.ok(trunk && !trunk[1], 'a plain track');
+  for (const c of p._consumers().filter((c) => c.kw > 0.02)) assert.match(portraitHtml, new RegExp(`<ellipse class="fp-dot"[^>]*fill="${c.color}"`));
 });

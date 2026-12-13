@@ -40,6 +40,8 @@ export function ehFlowLink(path, kw, color, reverse = false, track = '') {
 export function ehFlowPortrait(p, f) {
   const { L, T, fleet, cons, pvHome, pvBattery, homeBattery, grid, battName, battState, full } = f;
   const width = 360;
+  // The x scale of the last width measured (none yet: drawn at 360 px).
+  const fit = p._portraitWidth ? width / p._portraitWidth : 1;
   const cx = width / 2;
   const solar = { x: 82, y: 4, w: 196, h: 94 };
   const home = { ...solar, y: 138 };
@@ -51,7 +53,10 @@ export function ehFlowPortrait(p, f) {
   const bottom = (r) => r.y + r.h;
   const height = cons.length ? consY + (cons.length > 2 ? nextRow : 0) + consSize.h + 4 : bottom(network) + 4;
   const pc = (n) => `${(n / width) * 100}%`;
-  const link = (path, kw, color, reverse) => ehFlowLink(path, kw, color, reverse, ' vector-effect="non-scaling-stroke"');
+  // The drawing is stretched to the section's width (x only): each dot is an ellipse whose x radius _fitPortrait()
+  // narrows by the same factor, so it stays round at any width.
+  const link = (path, kw, color, reverse) =>
+    ehFlowLink(path, kw, color, reverse, ' vector-effect="non-scaling-stroke"').replace(/<circle r="([\d.]+)"([^>]*)>(.*?)<\/circle>/g, (m, r, rest, motion) => `<ellipse class="fp-dot" data-r="${r}" rx="${(r * fit).toFixed(2)}" ry="${r}"${rest}>${motion}</ellipse>`);
   const line = (content) => (content ? `<div class="fp-meta">${content}</div>` : '');
   const card = (r, icon, color, name, value, extra) =>
     `<div class="fp-card" style="left:${pc(r.x)};top:${r.y}px;width:${pc(r.w)};height:${r.h}px"><div class="fp-head"><span class="pa" style="background:color-mix(in srgb, ${color} 18%, transparent);color:${color}">${ehIcon(icon, 16)}</span><span class="fp-name" title="${ehEsc(name)}">${ehEsc(name)}</span></div><div class="fp-value">${ehEsc(value)}</div>${extra}</div>`;
@@ -90,11 +95,14 @@ export function ehFlowPortrait(p, f) {
   badges += badge(249, 255, -grid, gridColour, homeName, gridName);
   cards += card(network, 'transmission-tower', EH_BLUE, gridName, p._kw(grid), line(ehEsc(gridState)) + line(gridDay));
   if (cons.length) {
-    // The consumers hang from a trunk under the home, two per row; a lone last one is centred.
+    // The consumers hang from a trunk under the home, two per row; a lone last one is centred. The trunk is a plain
+    // track, as wide as the links it carries; the dots run on each consumer's branch, in its colour, as in the wide
+    // drawing where each consumer has its own link from the home.
     const branchY = (row) => consY + row * nextRow - 20;
     const rowPower = (row) => cons.slice(row * 2).reduce((sum, c) => sum + Math.max(0, c.kw || 0), 0);
-    paths += link(`M${cx} ${bottom(home)} L${cx} ${branchY(0)}`, rowPower(0), EH_GREEN);
-    if (cons.length > 2) paths += link(`M${cx} ${branchY(0)} L${cx} ${branchY(1)}`, rowPower(1), EH_GREEN);
+    const trunk = (path, kw) => `<path d="${path}" fill="none" stroke="var(--divider-color)" stroke-width="${kw < 0.02 ? 6 : Math.max(2, Math.min(8, 2 + kw * 1.4)) + 3}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    paths += trunk(`M${cx} ${bottom(home)} L${cx} ${branchY(0)}`, rowPower(0));
+    if (cons.length > 2) paths += trunk(`M${cx} ${branchY(0)} L${cx} ${branchY(1)}`, rowPower(1));
     cons.forEach((c, i) => {
       const row = Math.floor(i / 2);
       const single = i % 2 === 0 && i === cons.length - 1;

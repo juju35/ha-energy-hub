@@ -4,8 +4,9 @@
 
 ### Features
 - Overview on a phone (#81): at 600 px wide or less, the energy flow is drawn top to bottom — **Solar** above **Home**, **Battery** and **Grid** below it, the large consumers two per row — with the same links, colours and moving dots as the wide drawing, and a badge on each busy link whose arrow points the way the power goes. The moving dots stop when the system asks for reduced motion. The wide drawing does not change.
-- Overview, today's production chart (#81): power sold to the grid and battery charging are drawn below zero (battery discharging above), as translucent areas; the axis keeps starting at zero when nothing leaves the home. The floating tooltip is replaced by a box under the chart with the values of one five-minute moment (the latest by default): hover it with the mouse, tap or drag along it with a finger, or select it and use ← → (Home / End, Escape for the latest) with the keyboard. On a narrow screen the chart is drawn narrower so its labels stay readable. Forecast, clipping, inverter maximum, battery %, large consumers and the 7 d / 30 d / 12 mo bars stay as they were.
+- Overview, today's production chart (#81): power sold to the grid and battery charging are drawn below zero (battery discharging above), as translucent areas; the axis keeps starting at zero when nothing leaves the home. The floating tooltip is replaced by a box under the chart with the values of one five-minute moment (the latest by default): hover it with the mouse, tap or drag along it with a finger (tap the same moment again to go back to the latest; a vertical swipe only scrolls the page), or select it and use ← → (Home / End, Escape for the latest) with the keyboard. On a narrow screen the chart is drawn narrower so its labels stay readable. Forecast, clipping, inverter maximum, battery %, large consumers and the 7 d / 30 d / 12 mo bars stay as they were.
 - The energy flow's accessible name is translated.
+
 ## 1.18.1 - 2026-12-13
 
 ### Fixes

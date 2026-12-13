@@ -92,6 +92,8 @@ export class EnergyHubPanel extends HTMLElement {
   disconnectedCallback() {
     this._narrowQuery?.removeEventListener?.('change', this._onNarrow);
     this._narrowQuery = null;
+    this._portraitObserver?.disconnect();
+    this._portraitObserver = null;
     this._unsub?.then((u) => u()).catch(() => {});
     this._unsub = null;
   }
@@ -103,7 +105,7 @@ export class EnergyHubPanel extends HTMLElement {
           this._data = data;
           // Typing in the Entities form: wait for the field to lose focus, or the 30-second push would wipe it.
           // Dragging across today's chart: wait for the drag to end, or the render would drop the pointer (#81).
-          if (this._chartPointer != null || this.shadowRoot.activeElement?.classList?.contains('entin')) this._renderLater = true;
+          if (this._chartPointer != null || this._chartTouch || this.shadowRoot.activeElement?.classList?.contains('entin')) this._renderLater = true;
           else this._render();
         },
         { type: 'energy_hub/subscribe' },
@@ -225,6 +227,7 @@ export class EnergyHubPanel extends HTMLElement {
 
   _setTab(tab) {
     this._tab = tab;
+    this._chartHover = null;
     const url = new URL(location.href);
     url.searchParams.set('tab', tab);
     history.replaceState(history.state, '', url);
@@ -574,13 +577,14 @@ export class EnergyHubPanel extends HTMLElement {
     // above. Without export nor charging, the axis starts at zero as before.
     const gridOut = (r) => (r.grid == null ? null : Math.max(-r.grid, 0));
     const charge = (r) => (r.batt == null ? null : Math.max(r.batt, 0));
-    const max = Math.max(1, ...rows.map((r) => Math.max(r.pv || 0, r.exp || 0, r.load || 0, gridIn(r) || 0, Math.max(-(r.batt || 0), 0))), d.inverter_max_kw || 0) * 1.1;
-    const low = Math.max(0, ...rows.map((r) => Math.max(gridOut(r) || 0, charge(r) || 0))) * 1.1;
+    // Both ends of the axis come from the plotted hours (5:00–22:00), not from the night before.
+    const inRange = rows.filter((r) => r.t >= t0 && r.t <= t1);
+    const max = Math.max(1, ...inRange.map((r) => Math.max(r.pv || 0, r.exp || 0, r.load || 0, gridIn(r) || 0, Math.max(-(r.batt || 0), 0))), d.inverter_max_kw || 0) * 1.1;
+    const low = Math.max(0, ...inRange.map((r) => Math.max(gridOut(r) || 0, charge(r) || 0))) * 1.1;
     const X = (t) => x0 + ((t - t0) / (t1 - t0)) * (x1 - x0);
     const Y = (v) => 30 + ((max - Math.max(-low, Math.min(v, max))) / (max + low)) * 160;
     const y0 = Y(0).toFixed(1);
     const YS = (s) => 190 - (s / 100) * 160;
-    const inRange = rows.filter((r) => r.t >= t0 && r.t <= t1);
     // Gaps (#81): each row averages a 5-minute bucket, and a bucket missing from the history is not a measurement. A
     // line runs only over consecutive buckets (a measured zero is kept); a single missing bucket is bridged by a dotted
     // guide, a longer gap stays open. A lone bucket is drawn over its own five minutes.
@@ -611,7 +615,7 @@ export class EnergyHubPanel extends HTMLElement {
     const guideOf = ({ guides }, color, f = Y) =>
       guides.length ? `<path class="gap" d="${pathOf(guides, f)}" fill="none" stroke="${color}" stroke-width="1.2" stroke-dasharray="1 3" stroke-linecap="round"/>` : '';
     const line = (key, f = Y) => pathOf(runs((r) => r[key]).out, f);
-    let o = `<svg class="curve${narrow ? ' narrow' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${ehEsc(this._t('periods.today'))}">${hatchDef}`;
+    let o = `<svg class="curve${narrow ? ' narrow' : ''}" viewBox="0 0 ${W} ${H}" role="group" aria-label="${ehEsc(this._t('periods.today'))}">${hatchDef}`;
     const ticks = ehTicks(max);
     const tick = (v) => `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--divider-color)" stroke-width=".5"/><text class="svgt" x="${x0 - 8}" y="${Y(v) + 4}" text-anchor="end">${v < 0 ? '−' : ''}${this._num(Math.abs(v), v % 1 ? 1 : 0)}</text>`;
     for (const v of ticks) o += tick(v);
@@ -1697,6 +1701,10 @@ export class EnergyHubPanel extends HTMLElement {
   // ---------- render
   _render() {
     if (!this.shadowRoot) return;
+    // The chart's drawing is replaced, with the pointer it had captured: a drag (or a touch) in progress ends here, or
+    // every later push would wait for a release that never comes (#81).
+    this._chartPointer = null;
+    this._chartTouch = null;
     let body;
     if (this._error) body = `<div class="empty">${ehEsc(this._t('not_loaded'))}<br><small>${ehEsc(this._error)}</small></div>`;
     else if (!this._data) body = `<div class="empty">${ehEsc(this._t('loading'))}</div>`;
@@ -1748,6 +1756,7 @@ export class EnergyHubPanel extends HTMLElement {
       el.addEventListener('click', () => {
         this._period = el.dataset.period;
         this._chartPin = null;
+        this._chartHover = null;
         this._render();
       });
     }
@@ -1872,6 +1881,27 @@ export class EnergyHubPanel extends HTMLElement {
     );
     root.querySelector('[data-action="menu"]')?.addEventListener('click', () => this.dispatchEvent(new Event('hass-toggle-menu', { bubbles: true, composed: true })));
     this._bindCurve();
+    this._fitPortrait();
+  }
+
+  // The portrait flow's drawing is stretched to its section's width (#81): its dots, ellipses, get the x radius that
+  // keeps them round, now and whenever the width changes (the last width is also used by the next render).
+  _fitPortrait() {
+    this._portraitObserver?.disconnect();
+    this._portraitObserver = null;
+    const section = this.shadowRoot.querySelector('.flow-portrait');
+    if (!section) return;
+    const fit = () => {
+      const w = section.getBoundingClientRect?.().width;
+      if (!w) return;
+      this._portraitWidth = w;
+      for (const dot of section.querySelectorAll('.fp-dot')) dot.setAttribute('rx', ((dot.dataset.r * 360) / w).toFixed(2));
+    };
+    fit();
+    if (typeof ResizeObserver === 'function') {
+      this._portraitObserver = new ResizeObserver(fit);
+      this._portraitObserver.observe(section);
+    }
   }
 
   /**
@@ -1923,9 +1953,11 @@ export class EnergyHubPanel extends HTMLElement {
     await this._resubscribe();
   }
 
-  // Today's chart (#81): the readout under it follows the mouse; a touch, a pen or a click pins a slot (dragging moves
-  // it, the page still scrolls vertically); the arrow keys step through the slots, Home / End jump to the first / last
-  // and Escape goes back to the latest. A pinned slot survives the 30-second refresh, which waits for a drag to end.
+  // Today's chart (#81): the readout under it follows the mouse; a click or a pen pins a slot (dragging moves it); a
+  // finger pins one with a tap or a sideways drag, a tap on the pinned slot goes back to the latest, and a vertical swipe
+  // only scrolls the page. The arrow keys step through the slots, Home / End jump to the first / last and Escape goes
+  // back to the latest. A pinned slot, or the one under the mouse, survives the 30-second refresh, which waits for a drag
+  // to end.
   _bindCurve() {
     const svg = this.shadowRoot.querySelector('svg.curve');
     const meta = this._curveMeta;
@@ -1948,11 +1980,14 @@ export class EnergyHubPanel extends HTMLElement {
       hit.setAttribute('aria-valuetext', text);
     };
     const rest = () => {
+      const hovered = slots.indexOf(this._chartHover);
+      if (hovered >= 0) return show(hovered, true);
       const i = slots.indexOf(this._chartPin);
       show(i >= 0 ? i : end, i >= 0);
     };
     const pin = (i) => {
       this._chartPin = slots[i];
+      this._chartHover = null;
       show(i, true);
     };
     const at = (ev) => {
@@ -1961,32 +1996,76 @@ export class EnergyHubPanel extends HTMLElement {
       const t = meta.t0 + ((sx - meta.x0) / (meta.x1 - meta.x0)) * (meta.t1 - meta.t0);
       return Math.max(0, Math.min(end, Math.round((t - slots[0]) / meta.step)));
     };
+    // A push that waited for the release is drawn now.
+    const flush = () => {
+      if (this._chartPointer != null || this._chartTouch || !this._renderLater) return;
+      this._renderLater = false;
+      this._render();
+    };
+    // Past this many CSS pixels sideways (and more sideways than down), a finger drags along the chart.
+    const SLOP = 8;
     hit.addEventListener('pointermove', (ev) => {
+      const touch = this._chartTouch;
+      if (touch?.id === ev.pointerId && this._chartPointer !== ev.pointerId) {
+        const dx = Math.abs(ev.clientX - touch.x);
+        if (dx <= SLOP || dx <= Math.abs(ev.clientY - touch.y)) return;
+        this._chartPointer = ev.pointerId;
+        hit.setPointerCapture?.(ev.pointerId);
+      }
       if (this._chartPointer === ev.pointerId) pin(at(ev));
-      else if (ev.pointerType === 'mouse') show(at(ev), true);
+      else if (ev.pointerType === 'mouse') {
+        const i = at(ev);
+        this._chartHover = slots[i];
+        show(i, true);
+      }
     });
     hit.addEventListener('pointerdown', (ev) => {
       if (!ev.isPrimary || ev.button > 0) return;
+      if (ev.pointerType === 'touch') {
+        // Nothing is pinned yet: the browser may still take the gesture for a page scroll (pointercancel).
+        this._chartTouch = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, before: this._chartPin };
+        return;
+      }
       this._chartPointer = ev.pointerId;
       hit.setPointerCapture?.(ev.pointerId);
       pin(at(ev));
     });
+    hit.addEventListener('pointerup', (ev) => {
+      const touch = this._chartTouch;
+      if (touch?.id !== ev.pointerId) return;
+      this._chartTouch = null;
+      if (this._chartPointer === ev.pointerId) return;
+      // A tap: pins the slot under the finger, or releases it when it was the one already pinned.
+      const i = at(ev);
+      if (slots[i] === touch.before) {
+        this._chartPin = null;
+        rest();
+      } else pin(i);
+    });
+    hit.addEventListener('pointercancel', (ev) => {
+      const touch = this._chartTouch;
+      if (touch?.id !== ev.pointerId) return;
+      // The page scrolled: undo what this finger pinned.
+      this._chartTouch = null;
+      if (this._chartPointer === ev.pointerId) this._chartPointer = null;
+      this._chartPin = touch.before;
+      rest();
+      flush();
+    });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       hit.addEventListener(type, (ev) => {
-        if (this._chartPointer !== ev.pointerId) return;
-        this._chartPointer = null;
-        if (this._renderLater) {
-          this._renderLater = false;
-          this._render();
-        }
+        if (this._chartPointer === ev.pointerId) this._chartPointer = null;
+        flush();
       });
     }
     hit.addEventListener('pointerleave', () => {
+      this._chartHover = null;
       if (this._chartPointer == null) rest();
     });
     hit.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape') {
         this._chartPin = null;
+        this._chartHover = null;
         rest();
         return;
       }
