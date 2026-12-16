@@ -665,3 +665,32 @@ def test_declared_unit_keeps_the_reason_of_a_wrong_value():
         DECLARED_UNIT_SCHEMA({"name": "S1", "kwp": -1})
     with pytest.raises(vol.Invalid, match="invalid entity ID"):
         DECLARED_UNIT_SCHEMA({"name": "S1", "power": "not_an_entity"})
+
+
+async def test_fronius_split_battery_power(hass: HomeAssistant) -> None:
+    """Use both SolarNet directions when YAML points at the German discharge entity."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    hub = MockConfigEntry(domain="fronius")
+    hub.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=hub.entry_id, identifiers={("fronius", "net")})
+    for key, name, value in (("charge", "ladeleistung", "800"), ("discharge", "entladeleistung", "0")):
+        er.async_get(hass).async_get_or_create(
+            "sensor",
+            "fronius",
+            key,
+            suggested_object_id=name,
+            device_id=device.id,
+            translation_key=f"power_battery_{key}",
+        )
+        hass.states.async_set(f"sensor.{name}", value, {"unit_of_measurement": "W"})
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, options={"demo": False, "show_panel": False})
+    entry.add_to_hass(hass)
+    battery = {"power": "sensor.entladeleistung", "power_sign": "discharge_positive", "soc": "sensor.soc"}
+    assert await async_setup_component(hass, DOMAIN, {DOMAIN: {"batteries": {"house": battery}}})
+    await hass.async_block_till_done()
+    assert entry.runtime_data._read(dt_util.now())[0].batteries[0].power_kw == 0.8
+    hass.states.async_set("sensor.ladeleistung", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.entladeleistung", "400", {"unit_of_measurement": "W"})
+    assert entry.runtime_data._read(dt_util.now())[0].batteries[0].power_kw == -0.4

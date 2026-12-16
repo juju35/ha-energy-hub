@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.19.2 - 2026-12-16
+
+### Fixes
+- Fronius SolarNet batteries now show both directions when power points to either one-way sensor and its counterpart is enabled on the same device (#86).
+
 ## 1.19.1 - 2026-12-13
 
 ### Fixes
