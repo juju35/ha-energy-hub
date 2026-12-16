@@ -921,3 +921,17 @@ test('copy to the clipboard: the Clipboard API, else a hidden textarea over plai
   delete context.navigator;
   delete context.document;
 });
+
+test('roof: shared readings reserve the left column once, even with a colliding position', () => {
+  const p = panel();
+  const units = [1, 2, 3, 4].map((n) => ({ name: `PV${n}`, system: 'SolarFlow', pct: 100 }));
+  units.push({ name: 'Shelly', panels: 2, position: { row: 1, col: 1 }, pct: 90 });
+  p._data.production.units = units;
+  const html = p._production();
+  assert.equal(html.match(/class="roof"/g).length, 1);
+  assert.equal(html.match(/>Shelly<\/text>/g).length, 1);
+  units.push({ name: 'Conflict', position: { row: 1, col: 1 } });
+  const { cells } = p._roofLayout(units);
+  assert.equal(new Set(cells.map(({ row, c }) => row + ',' + c)).size, 7);
+  assert.equal(cells.filter(({ c, u }) => c === 0 && u.name === 'Shelly').length, 2);
+});
