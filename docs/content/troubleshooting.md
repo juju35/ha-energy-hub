@@ -76,3 +76,5 @@ Restart Home Assistant **and** refresh the browser: the panel and the integratio
 - Download the diagnostics (**Settings → Devices & services → Energy Hub → ⋮ → Download diagnostics**): they contain your detected installation only, no location and no history.
 - Open an [issue](https://github.com/juju35/ha-energy-hub/issues/new?template=bug_report.md) with the diagnostics attached.
 - Your device works well? [Validate its profile](https://github.com/juju35/ha-energy-hub/issues/new?template=profile_validation.md).
+
+For Fronius SolarNet, keep both charge and discharge power sensors enabled. Setting `power` to either one pairs them automatically on the same device. The combined reading uses charge minus discharge, independently of `power_sign`.

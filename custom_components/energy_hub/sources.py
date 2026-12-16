@@ -741,6 +741,23 @@ def _suggest_bms(inst: Installation) -> None:
             )
 
 
+def _fronius_power(inst: Installation, entries: list[er.RegistryEntry]) -> None:
+    """SolarNet exposes the two halves of its signed battery power by default (#86)."""
+    by_device: dict[str, dict[str, str]] = {}
+    for entry in entries:
+        if entry.device_id and entry.translation_key in ("power_battery_charge", "power_battery_discharge"):
+            by_device.setdefault(entry.device_id, {})[entry.translation_key] = entry.entity_id
+    for pair in by_device.values():
+        charge = pair.get("power_battery_charge")
+        discharge = pair.get("power_battery_discharge")
+        if charge and discharge:
+            for battery in inst.batteries:
+                if battery.power in (charge, discharge):
+                    battery.power = None
+                    battery.charge_power = charge
+                    battery.discharge_power = discharge
+
+
 def discover(
     hass: HomeAssistant, cfg: HubConfig, prefs: dict[str, Any] | None, profiles: list[Profile]
 ) -> Installation:
@@ -765,6 +782,7 @@ def discover(
         inst.sources.append(SourceInfo("energy", "Energy dashboard", "energy", "core", "", "prefs", {}, []))
     all_ids = [e.entity_id for e in entries] + [s.entity_id for s in hass.states.async_all("sensor")]
     _apply_yaml(cfg, inst, sorted(set(all_ids)), {e.entity_id: e.platform for e in entries})
+    _fronius_power(inst, by_platform.get("fronius", []))
     _weather(hass, cfg, inst, entries)
     _tariff(inst)
     # A charge input already counted by an inverter's battery: listed as excluded for the Settings tab.
