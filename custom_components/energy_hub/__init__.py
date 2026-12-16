@@ -307,6 +307,8 @@ def _unit_payload(unit) -> dict[str, Any]:
         "voltage": unit.voltage,
         "current": unit.current,
         "count_in_total": unit.count_in_total,
+        **({"panels": unit.panels} if unit.panels > 1 else {}),
+        **({"position": unit.position} if unit.position else {}),
         "system": unit.system,
     }
 
@@ -385,6 +387,10 @@ def settings_yaml(cfg, inst) -> str:
             for attr in ("kwp", "tilt", "azimuth"):
                 if getattr(u, attr) is not None:
                     lines.append(f"      {attr}: {getattr(u, attr):g}")
+            if u.panels > 1:
+                lines.append(f"      panels: {u.panels}")
+            if u.position:
+                lines.append(f"      position: {{row: {u.position['row']}, col: {u.position['col']}}}")
             if u.count_in_total is not None:
                 lines.append(f"      count_in_total: {str(u.count_in_total).lower()}")
             if u.system:

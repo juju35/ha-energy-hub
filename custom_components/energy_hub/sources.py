@@ -118,6 +118,8 @@ class UnitSource:
     standalone: bool = False
     # The system (installation) the unit belongs to, the source integration's name; YAML may override it.
     system: str | None = None
+    panels: int = 1
+    position: dict[str, int] | None = None
 
 
 @dataclass(slots=True)
@@ -568,6 +570,8 @@ def _merge_unit(cfg: UnitConfig, units: list[UnitSource]) -> None:
         cfg.kwp,
         tilt=cfg.tilt,
         azimuth=cfg.azimuth,
+        panels=cfg.panels,
+        position=cfg.position,
         count_in_total=cfg.count_in_total,
         declared=True,
         standalone=True,
@@ -578,6 +582,8 @@ def _merge_unit(cfg: UnitConfig, units: list[UnitSource]) -> None:
         return
     same.name = cfg.name
     same.power = cfg.power or same.power
+    same.panels = cfg.panels
+    same.position = cfg.position
     same.voltage = cfg.voltage or same.voltage
     same.current = cfg.current or same.current
     same.kwp = cfg.kwp if cfg.kwp is not None else same.kwp

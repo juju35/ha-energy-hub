@@ -74,3 +74,24 @@ def test_user_profiles_are_loaded_and_replace_a_builtin(tmp_path: Path) -> None:
 
 def test_a_missing_user_profile_folder_is_fine(tmp_path: Path) -> None:
     assert len(load_profiles(PROFILES_DIR, tmp_path / "missing")) == len(load_profiles())
+
+
+def test_roof_positions_and_grouped_meter() -> None:
+    inst = Installation(units=[UnitSource("Panel 1", "sensor.pv1")])
+    pos = {"row": 1, "col": 2}
+    cfg = parse(
+        {
+            "panels": [
+                {"name": "East", "power": "sensor.pv1", "position": pos},
+                {"name": "Pair", "power": "sensor.pair", "panels": 2, "kwp": 0.85},
+            ]
+        }
+    )
+    _apply_yaml(cfg, inst, [])
+    assert len(inst.units) == 2
+    assert inst.units[0].position == pos
+    assert inst.units[1].panels == 2
+    assert inst.units[1].kwp == 0.85
+    for invalid in ({"panels": 0}, {"position": {"row": 0, "col": 1}}, {"position": {"row": 1}}):
+        with pytest.raises(vol.Invalid):
+            parse({"panels": [{"name": "Bad", "power": "sensor.pv", **invalid}]})

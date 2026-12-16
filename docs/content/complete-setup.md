@@ -185,6 +185,25 @@ energy_hub:
 
 An input with nothing wired to it (an unused MPPT input) is hidden as long as it has never produced. To leave out an entity for good, click **Remove** next to it, or list it under `ignore:`.
 
+### Place panels on the roof
+
+Use one-based row and column numbers from the top left. For a detected panel, repeat its power entity to position it without adding a second reading. For a shared meter, give the total capacity and the number of panels.
+
+```yaml
+energy_hub:
+  panels:
+    - name: Shelly × 2
+      power: sensor.shelly_panneaux_channel_1_power
+      kwp: 0.85
+      panels: 2
+      position: {row: 1, col: 1}
+    - name: Panel 1
+      power: sensor.zendure_pv1_power
+      position: {row: 1, col: 2}
+```
+
+Groups fill downwards, then to the right. One label covers the group. The roof compares the average yield per panel while the meter contributes its energy only once. Unpositioned panels and later conflicting groups take the next free space. A positioned meter joins the only named roof automatically. With several systems, specify `system` to choose one. Rows run from 1 to 12, columns and group sizes from 1 to 48.
+
 ## My installation is not detected at all
 
 1. Add your solar production to the [Energy dashboard](https://www.home-assistant.io/docs/energy/solar-panels/) (**Settings → Dashboards → Energy**): Energy Hub reads it from there.

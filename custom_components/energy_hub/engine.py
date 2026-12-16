@@ -280,14 +280,16 @@ def build_snapshot(
         }
         for u in inst.strings
     ]
-    best_unit = max((rec["units"].get(u.name, 0) for u in inst.units), default=0)
+    best_unit = max((rec["units"].get(u.name, 0) / u.panels for u in inst.units), default=0)
     units = [
         {
             "name": u.name,
             "system": u.system,
+            **({"panels": u.panels} if u.panels > 1 else {}),
+            **({"position": u.position} if u.position else {}),
             "kw": _r(reading.units.get(u.name) if reading else None, 3),
             "kwh": _r(rec["units"].get(u.name), 3),
-            "pct": round(rec["units"].get(u.name, 0) / best_unit * 100) if best_unit else None,
+            "pct": round(rec["units"].get(u.name, 0) / u.panels / best_unit * 100) if best_unit else None,
             "lagging_days": unit_scores[u.name].lagging_days if u.name in unit_scores else 0,
             **_unit_loss_fields(unit_loss.get(u.name), u),
         }

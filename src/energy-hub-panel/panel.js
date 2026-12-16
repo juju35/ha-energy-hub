@@ -736,6 +736,33 @@ export class EnergyHubPanel extends HTMLElement {
   }
 
   // ---------- Production
+  // Reserve explicit cells first. A shared meter fills a column before wrapping right.
+  _roofLayout(units) {
+    const total = units.reduce((sum, u) => sum + (u.panels || 1), 0);
+    const rows = Math.max(total > 1 ? 2 : 1, ...units.map((u) => u.position?.row || 1));
+    let cols = Math.max(Math.ceil(total / rows), ...units.map((u) => u.position?.col || 1));
+    const occupied = new Set();
+    const cells = [];
+    const place = (u, row, col) => {
+      const slots = Array.from({ length: u.panels || 1 }, (_, i) => col * rows + row + i);
+      if (slots.some((slot) => occupied.has(slot))) return false;
+      for (const [i, slot] of slots.entries()) {
+        occupied.add(slot);
+        const c = Math.floor(slot / rows);
+        cols = Math.max(cols, c + 1);
+        cells.push({ u, row: slot % rows, c, label: i === 0 });
+      }
+      return true;
+    };
+    const pending = units.filter((u) => !u.position || !place(u, u.position.row - 1, u.position.col - 1));
+    for (const u of pending) {
+      let i = 0;
+      while (i < rows * cols && !place(u, Math.floor(i / cols), i % cols)) i++;
+      if (i === rows * cols) place(u, 0, cols);
+    }
+    return { rows, cols, cells };
+  }
+
   _production() {
     const d = this._data;
     const P = d.production;
@@ -748,15 +775,14 @@ export class EnergyHubPanel extends HTMLElement {
       ${this._tile('calendar-month', EH_AMBER, this._t('this_month'), this._kwh(P.month_kwh), P.month_expected ? this._t('of_expected', { v: this._pct(P.month_kwh / P.month_expected) }) : '')}
     </div>`;
     // One roof per system when there are two (two arrays stay apart), a single roof otherwise.
-    const roofs = this._bySystem(P.units);
+    const systems = new Set(P.units.map((u) => u.system).filter(Boolean));
+    const [only] = systems;
+    const roofs = this._bySystem(P.units.map((u) => !u.system && u.position && systems.size === 1 ? { ...u, system: only } : u));
     roofs.forEach((units, sys) => {
-      const per = Math.ceil(units.length / 2);
+      const { rows: rowsN, cols: per, cells } = this._roofLayout(units);
       let svg = '<svg viewBox="0 0 640 200" class="roof" role="img" aria-label="Roof">';
       svg += '<polygon points="60,180 580,180 520,20 120,20" fill="#B4553A" fill-opacity=".18" stroke="#B4553A" stroke-opacity=".4"/>';
-      const rowsN = units.length > per ? 2 : 1;
-      units.forEach((u, i) => {
-        const row = Math.floor(i / per);
-        const c = i % per;
+      cells.forEach(({ u, row, c, label }) => {
         const y0 = 30 + row * (152 / rowsN);
         const y1 = y0 + 152 / rowsN - 10;
         const tf = (y) => (y - 20) / 160;
@@ -772,7 +798,8 @@ export class EnergyHubPanel extends HTMLElement {
         const pts = [[L0 + c * w0 + g, y0], [L0 + (c + 1) * w0 - g, y0], [L1 + (c + 1) * w1 - g, y1], [L1 + c * w1 + g, y1]];
         const cx = pts.reduce((a, p) => a + p[0], 0) / 4;
         const cy = (y0 + y1) / 2;
-        svg += `<polygon points="${pts.map((p) => p.join(',')).join(' ')}" fill="${col}" fill-opacity="${(0.3 + (0.7 * pct) / 100).toFixed(2)}" stroke="#2F4A70" stroke-opacity=".5"><title>${ehEsc(u.name)} · ${pct} % · ${this._kwh(u.kwh)}</title></polygon><text class="svgt dark" x="${cx}" y="${cy - 3}" text-anchor="middle">${ehEsc(u.name)}</text><text class="svgth dark" x="${cx}" y="${cy + 13}" text-anchor="middle">${u.pct ?? '–'}</text>`;
+        svg += `<polygon points="${pts.map((p) => p.join(',')).join(' ')}" fill="${col}" fill-opacity="${(0.3 + (0.7 * pct) / 100).toFixed(2)}" stroke="#2F4A70" stroke-opacity=".5"><title>${ehEsc(u.name)} · ${pct} % · ${this._kwh(u.kwh)}</title></polygon>`;
+        if (label) svg += `<text class="svgt dark" x="${cx}" y="${cy - 3}" text-anchor="middle">${ehEsc(u.name)}</text><text class="svgth dark" x="${cx}" y="${cy + 13}" text-anchor="middle">${u.pct ?? '–'}</text>`;
       });
       svg += '</svg>';
       const legend = `<span class="chip"><span class="sw" style="background:${EH_AMBER}"></span>≥ 92 %</span><span class="chip"><span class="sw" style="background:#EF9F27"></span>70 – 92 %</span><span class="chip"><span class="sw" style="background:${EH_RED}"></span>&lt; 70 %</span>`;
@@ -1468,6 +1495,9 @@ export class EnergyHubPanel extends HTMLElement {
             if (s) o[k] = s;
           }
           // Unset stays unset (counted the 1.9.0 way); only a choice of the user is written.
+          if (u.position) o.position = u.position;
+          if (u.panels > 1) o.panels = u.panels;
+          if (u.system) o.system = u.system;
           if (typeof u.count_in_total === 'boolean') o.count_in_total = u.count_in_total;
           return o;
         });

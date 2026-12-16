@@ -221,13 +221,22 @@ UNIT_FIELDS: dict[Any, Any] = {
     vol.Optional(CONF_COUNT_IN_TOTAL): vol.Any(cv.boolean, None),
     vol.Optional("system"): vol.Any(cv.string, None),
 }
+ROOF_FIELDS = {
+    vol.Optional("panels"): vol.All(cv.positive_int, vol.Range(min=1, max=48)),
+    vol.Optional("position"): {
+        vol.Required("row"): vol.All(cv.positive_int, vol.Range(min=1, max=12)),
+        vol.Required("col"): vol.All(cv.positive_int, vol.Range(min=1, max=48)),
+    },
+}
 UNIT_SCHEMA = vol.All(vol.Schema(UNIT_FIELDS), _power_or_voltage_current)
+PANEL_SCHEMA = vol.All(vol.Schema({**UNIT_FIELDS, **ROOF_FIELDS}), _power_or_voltage_current)
 # Declared from the panel's Settings tab or the options flow: the entity list is validated elsewhere, so a unit
 # may stay a name only (a plane the user wants to see listed before wiring its sensor). `declared` and `detected`
 # are read-only flags the panel gets with the unit: accepted so saving the rows as shown never fails.
 DECLARED_UNIT_SCHEMA = vol.Schema(
     {
         **UNIT_FIELDS,
+        **ROOF_FIELDS,
         vol.Optional("declared"): vol.Any(cv.boolean, None),
         vol.Optional("detected"): vol.Any(cv.boolean, None),
     }
@@ -265,7 +274,7 @@ YAML_SCHEMA = vol.Schema(
         vol.Optional(CONF_IGNORE, default=[]): [cv.entity_id],
         vol.Optional(CONF_CONSUMERS, default={}): {cv.slug: CONSUMER_SCHEMA},
         vol.Optional(CONF_FORECAST, default=[]): [cv.entity_id],
-        vol.Optional(CONF_PANELS, default=[]): [UNIT_SCHEMA],
+        vol.Optional(CONF_PANELS, default=[]): [PANEL_SCHEMA],
         vol.Optional(CONF_STRINGS, default=[]): [UNIT_SCHEMA],
         vol.Optional(CONF_TARIFF, default={}): vol.Schema(
             {
@@ -341,6 +350,8 @@ class UnitConfig:
     count_in_total: bool | None = None
     # The system (installation) the unit belongs to (None: not grouped, e.g. a template sensor with no source).
     system: str | None = None
+    panels: int = 1
+    position: dict[str, int] | None = None
 
 
 @dataclass(slots=True)

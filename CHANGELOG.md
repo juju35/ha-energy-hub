@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.20.0 - 2026-12-16
+
+### Features
+- Position detected and manual panels on each roof with YAML. A shared meter can cover several cells with one reading and one contribution to production (#85).
+
 ## 1.19.2 - 2026-12-16
 
 ### Fixes
