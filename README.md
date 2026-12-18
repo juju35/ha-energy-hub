@@ -234,13 +234,19 @@ energy_hub:
       energy: sensor.heat_pump_energy
       import_price: 0.24          # its own price per kWh (default: the contract's)
       separate_meter: true        # on its own meter: no solar, outside the main contract
-  panels:                         # panels / micro-inverter inputs no profile finds
+  panels:                         # panels / micro-inverter inputs no profile finds, or roof positions
     - name: TM 1
       power: sensor.solar_tm_l2000m_pv1_power
+      position: {row: 1, col: 1}  # optional 1-based row (1–12) and col (1–48) on the roof
     - name: TM 2
       voltage: sensor.tm_pv2_voltage        # or voltage × current
       current: sensor.tm_pv2_current
       kwp: 0.5                    # optional
+    - name: Shelly × 2            # a shared meter drawn across several cells, counted once
+      power: sensor.shelly_panneaux_channel_1_power
+      kwp: 0.85
+      panels: 2                   # group size (1–48); use system: with several systems
+      position: {row: 2, col: 1}
   strings:                        # string / MPPT inputs, same keys as panels
     - name: MPPT 1
       power: sensor.inverter_pv1_power
@@ -278,7 +284,7 @@ energy_hub:
 
 Good to know:
 
-- A YAML panel or string that reads the same sensor as a detected one just renames it; the others are added.
+- A YAML panel or string that reads the same sensor as a detected one just renames or positions it (without adding a second reading); a shared meter with `panels:` draws a group on the roof while counting its energy once; the others are added.
 - An input that has never produced (nothing wired to it) is hidden until it does.
 - If the YAML is invalid, the error shows in **Settings → System → Logs** (`Invalid config for 'energy_hub'`).
 

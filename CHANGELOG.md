@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.20.1 - 2026-12-18
+
+### Fixes
+- Document roof panel `position`, shared-meter `panels`, and `system` options under `panels:` in the README.
+
 ## 1.20.0 - 2026-12-16
 
 ### Features
