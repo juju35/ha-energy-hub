@@ -3,6 +3,8 @@
 ```yaml
 energy_hub:
   demo: false
+  view: auto                    # auto, solar, home (without solar panels)
+  budget: 170                   # electricity budget of a month, subscription included
   planes:
     - kwp: 3.0
       tilt: 30
@@ -41,6 +43,9 @@ energy_hub:
     offpeak: "22:00-06:00"      # your Enedis off-peak hours
     price: sensor.tarif_actuel_tempo_9kva_ttc
     color: sensor.rte_tempo_couleur_actuelle
+    color_next: sensor.rte_tempo_prochaine_couleur
+    water: 4.30                 # price of a unit of the water and gas meters
+    gas: 1.12
     offers:                     # override the embedded grid, or add an offer to compare
       zen_weekend:
         prices: {week: 0.2285, weekend: 0.1710}
@@ -67,6 +72,7 @@ from .analytics.tariffs import CONTRACTS
 from .const import (
     CONF_AZIMUTH,
     CONF_BATTERIES,
+    CONF_BUDGET,
     CONF_CONSUMERS,
     CONF_COUNT_IN_TOTAL,
     CONF_DEMO,
@@ -84,7 +90,9 @@ from .const import (
     CONF_STRINGS,
     CONF_TARIFF,
     CONF_TILT,
+    CONF_VIEW,
     CONF_WEATHER,
+    VIEWS,
 )
 
 ROLES = (
@@ -100,7 +108,15 @@ ROLES = (
     "tariff_price",
     "export_price",
     "tariff_color",
+    "tariff_color_next",
+    "ecowatt",
+    "water_meter",
+    "gas_meter",
 )
+# Announced once a day or only when there is something to say: unknown in between, which is no fault to report.
+ANNOUNCED_ROLES = ("tariff_color_next", "ecowatt")
+# Shown by the view without solar only.
+HOME_ROLES = ("water_meter", "gas_meter")
 KINDS = ("base", "hphc", "tempo", "weekend", "weekend_hphc", "flex")
 OFFPEAK_RE = r"^\s*\d{1,2}:\d{2}-\d{1,2}:\d{2}(\s*,\s*\d{1,2}:\d{2}-\d{1,2}:\d{2})*\s*$"
 
@@ -266,6 +282,8 @@ YAML_SCHEMA = vol.Schema(
     {
         vol.Optional(CONF_DEMO): cv.boolean,
         vol.Optional(CONF_SHOW_PANEL): cv.boolean,
+        vol.Optional(CONF_VIEW, default="auto"): vol.In(VIEWS),
+        vol.Optional(CONF_BUDGET): vol.All(vol.Coerce(float), vol.Range(min=1)),
         vol.Optional(CONF_PLANES, default=[]): [PLANE_SCHEMA],
         vol.Optional(CONF_INVERTER_MAX_KW): vol.All(vol.Coerce(float), vol.Range(min=0.1)),
         vol.Optional(CONF_EXPORT_LIMIT_KW): vol.All(vol.Coerce(float), vol.Range(min=0)),
@@ -278,7 +296,7 @@ YAML_SCHEMA = vol.Schema(
         vol.Optional(CONF_STRINGS, default=[]): [UNIT_SCHEMA],
         vol.Optional(CONF_TARIFF, default={}): vol.Schema(
             {
-                vol.Optional("import", default=0.2016): vol.Coerce(float),
+                vol.Optional("import"): vol.Coerce(float),
                 vol.Optional("export", default=0.04): vol.Coerce(float),
                 vol.Optional("currency", default="EUR"): cv.string,
                 vol.Optional("contract"): vol.In(CONTRACTS),
@@ -286,6 +304,10 @@ YAML_SCHEMA = vol.Schema(
                 vol.Optional("offpeak"): vol.Match(OFFPEAK_RE),
                 vol.Optional("price"): cv.entity_id,
                 vol.Optional("color"): cv.entity_id,
+                vol.Optional("color_next"): cv.entity_id,
+                # Price of a unit of the water and gas meters (m³, kWh…), for their cost in the Meters tab.
+                vol.Optional("water"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+                vol.Optional("gas"): vol.All(vol.Coerce(float), vol.Range(min=0)),
                 vol.Optional("offers", default={}): {cv.slug: OFFER_SCHEMA},
             }
         ),
@@ -367,6 +389,10 @@ class SystemConfig:
 class HubConfig:
     demo: bool = False
     show_panel: bool = True
+    # auto: the view without solar when no solar source is found; solar or home: forced.
+    view: str = "auto"
+    # Monthly budget of the electricity, subscription included (the Budget tab of the view without solar).
+    budget: float | None = None
     planes: list[Plane] = field(default_factory=list)
     inverter_max_kw: float | None = None
     export_limit_kw: float | None = None
@@ -380,6 +406,10 @@ class HubConfig:
     panels: list[UnitConfig] = field(default_factory=list)
     strings: list[UnitConfig] = field(default_factory=list)
     import_price: float = 0.2016
+    # Whether that flat price was given (not the default): the costs of a home without a contract rely on it.
+    import_price_set: bool = False
+    # Price of a unit of the water and gas meters, by kind.
+    meter_prices: dict[str, float] = field(default_factory=dict)
     export_price: float = 0.04
     currency: str = "EUR"
     contract: str | None = None
@@ -448,6 +478,7 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
     options = options or {}
     data = YAML_SCHEMA(dict(raw or {}))
     tariff = data[CONF_TARIFF] or YAML_SCHEMA({})[CONF_TARIFF]
+    price_set = "import" in tariff
     tariff = {"import": 0.2016, "export": 0.04, "currency": "EUR", **tariff}
     inst = {
         "subsidy": 0.0,
@@ -460,6 +491,8 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
         show_panel=bool(
             data[CONF_SHOW_PANEL] if raw and CONF_SHOW_PANEL in raw else options.get(CONF_SHOW_PANEL, True)
         ),
+        view=data[CONF_VIEW],
+        budget=data.get(CONF_BUDGET),
         planes=_planes(_declared(options, CONF_PLANES, data[CONF_PLANES])),
         inverter_max_kw=data.get(CONF_INVERTER_MAX_KW),
         export_limit_kw=data.get(CONF_EXPORT_LIMIT_KW),
@@ -467,7 +500,11 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
             {
                 **{
                     role: tariff[key]
-                    for role, key in (("tariff_price", "price"), ("tariff_color", "color"))
+                    for role, key in (
+                        ("tariff_price", "price"),
+                        ("tariff_color", "color"),
+                        ("tariff_color_next", "color_next"),
+                    )
                     if tariff.get(key)
                 },
                 **data[CONF_ENTITIES],
@@ -513,6 +550,8 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
         panels=_units(_declared(options, CONF_PANELS, data[CONF_PANELS])),
         strings=_units(_declared(options, CONF_STRINGS, data[CONF_STRINGS])),
         import_price=tariff["import"],
+        import_price_set=price_set,
+        meter_prices={kind: tariff[kind] for kind in ("water", "gas") if tariff.get(kind) is not None},
         export_price=tariff["export"],
         currency=tariff["currency"],
         contract=tariff.get("contract"),

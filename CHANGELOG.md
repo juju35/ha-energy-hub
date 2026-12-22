@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.23.0 - 2026-12-22
+
+### Features
+- Add a view for homes without solar panels, shown by itself when no solar source is found (`view: home` or `view: solar` forces it). Overview: live flow from the grid with the price of the kWh, cost of the day, forecast of the month, standby use, Tempo colour of tomorrow, advice when waiting saves money, and the day hour by hour under its tariff and EcoWatt periods. Consumption: ranking, 7 days hour by hour, standby of the last 30 nights. Budget: the month against `budget:`, where the money goes, where to save, 12 months, offer comparator. Meters: electricity, water and gas.
+- Read EcoWatt (My EcoWatt by RTE, EcoWatt, MyElectricalData), the next Tempo or Zen Flex day, and the water and gas meters of the Energy dashboard.
+- Rebuild the past days from the recorder in homes without solar panels too, with the water and gas used.
+- Redraw every header: detailed house, hills and clouds, a state for each moment (charging, full or low battery, overcast, night, tariff period, Tempo red, tense grid, alerts), and an illustration of its own for each tab.
+- Add a demo of the home without solar panels (`demo: true` with `view: home`).
+
+### Fixes
+- Read an apparent power under 100 VA in kVA: 85 VA were read as 85 kW.
+- Read the grid of the Energy dashboard when it is stored as a single source.
+
 ## 1.22.0 - 2026-12-22
 
 ### Features

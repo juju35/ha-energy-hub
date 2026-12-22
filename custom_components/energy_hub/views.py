@@ -317,12 +317,14 @@ def bill(history: History, today: date, import_price: float, export_price: float
 
 
 # ---- data quality
-def quality(buckets: list[dict[str, Any]], inst: Installation, now: datetime) -> list[dict[str, Any]]:
+def quality(
+    buckets: list[dict[str, Any]], inst: Installation, now: datetime, skipped: tuple[str, ...] = ()
+) -> list[dict[str, Any]]:
     """For each entity in use, the share of the last 24 hours with a usable value, in 96 quarter-hour slots
     (1 = every reading usable, 0 = none), and the gaps."""
     start = now.timestamp() - 86400
     rows = [b for b in buckets if b["t"] >= start]
-    ids: list[tuple[str, str]] = [(role, e) for role, e in sorted(inst.roles.items())]
+    ids: list[tuple[str, str]] = [(role, e) for role, e in sorted(inst.roles.items()) if role not in skipped]
     for b in inst.batteries:
         ids += [(f"{b.key}.soc", b.soc), (f"{b.key}.power", b.power)] if b.soc and b.power else []
         if b.soc and b.charge_power and b.discharge_power:
@@ -382,7 +384,11 @@ def correlation(buckets: list[dict[str, Any]], a: str, b: str) -> float | None:
 
 
 def suggestions(
-    inst: Installation, kwp_estimated: bool, items: list[dict[str, Any]], buckets: list[dict[str, Any]]
+    inst: Installation,
+    kwp_estimated: bool,
+    items: list[dict[str, Any]],
+    buckets: list[dict[str, Any]],
+    solar: bool = True,
 ) -> list[dict[str, Any]]:
     """What would make the hub more accurate, each with the YAML that does it."""
     out = [
@@ -391,7 +397,7 @@ def suggestions(
         else s
         for s in inst.suggestions
     ]
-    if kwp_estimated:
+    if solar and kwp_estimated:
         out.append(
             {"kind": "planes", "yaml": "energy_hub:\n  planes:\n    - kwp: 3.0\n      tilt: 30\n      azimuth: 180\n"}
         )
@@ -404,7 +410,7 @@ def suggestions(
         for item in items
         if item.get("capacity_estimated")
     )
-    if not inst.roles.get("forecast_power"):
+    if solar and not inst.roles.get("forecast_power"):
         out.append(
             {"kind": "forecast", "yaml": "energy_hub:\n  entities:\n    forecast_power: sensor.power_production_now\n"}
         )

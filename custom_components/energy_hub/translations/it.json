@@ -40,7 +40,11 @@
           "irradiance": "Irraggiamento",
           "tariff_price": "Prezzo dell'energia",
           "export_price": "Prezzo di vendita",
-          "tariff_color": "Colore della tariffa"
+          "tariff_color": "Colore della tariffa",
+          "tariff_color_next": "Colore del giorno dopo",
+          "ecowatt": "EcoWatt, uno al giorno",
+          "water_meter": "Contatore dell'acqua",
+          "gas_meter": "Contatore del gas"
         }
       },
       "installation": {

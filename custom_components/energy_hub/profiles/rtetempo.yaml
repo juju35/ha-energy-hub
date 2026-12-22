@@ -4,5 +4,6 @@ status: beta
 url: https://github.com/hekmon/rtetempo
 roles:
   tariff_color: ['^rte_tempo_couleur_actuelle$']
+  tariff_color_next: ['^rte_tempo_prochaine_couleur$']
 capabilities:
   tariff: provided

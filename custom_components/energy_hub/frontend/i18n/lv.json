@@ -6,7 +6,10 @@
     "batteries": "Akumulatori",
     "losses": "Zudumi",
     "finances": "Finanses",
-    "settings": "Iestatījumi"
+    "settings": "Iestatījumi",
+    "consumption": "Patēriņš",
+    "budget": "Budžets",
+    "meters": "Skaitītāji"
   },
   "demo": "Demo",
   "phone_header": "Galvene tālrunī",
@@ -346,7 +349,8 @@
     "tempo": "tarifa krāsa",
     "tariff": "tarifs",
     "irradiance": "starojums",
-    "clouds": "mākoņainība"
+    "clouds": "mākoņainība",
+    "ecowatt": "tīkla noslodze"
   },
   "role": {
     "pv_power": "Saules jauda",
@@ -361,7 +365,11 @@
     "weather": "Laikapstākļi",
     "tariff_price": "kWh cena",
     "export_price": "Pārdošanas cena",
-    "tariff_color": "Dienas krāsa"
+    "tariff_color": "Dienas krāsa",
+    "tariff_color_next": "Nākamās dienas krāsa",
+    "ecowatt": "EcoWatt, viens dienā",
+    "water_meter": "Ūdens skaitītājs",
+    "gas_meter": "Gāzes skaitītājs"
   },
   "alert_kind": {
     "clipping": "Ierobežošana",
@@ -464,5 +472,121 @@
   "no_units": "Vēl nekas nav norādīts: pievienojiet rindu zemāk un saglabājiet.",
   "string_lagging": "{n} d aiz muguras",
   "uh": "vērtības izteiktas {u}",
-  "uh_color": "dienas krāsas nosaukums (tempo: zila, balta, sarkana)"
+  "uh_color": "dienas krāsas nosaukums (tempo: zila, balta, sarkana)",
+  "hv": {
+    "save": {
+      "offer": [
+        "{name}",
+        "salīdzināts ar jūsu rādījumiem"
+      ],
+      "standby": [
+        "Par 10 W mazāka gaidstāve",
+        "dienu un nakti"
+      ],
+      "standby_rise": [
+        "Samaziniet gaidstāvi",
+        "līdz līmenim pirms {d}"
+      ],
+      "shift": [
+        "Pārceliet uz lētajām stundām",
+        "par 1 kWh dienā"
+      ]
+    },
+    "day": {
+      "blue": "Tempo zila",
+      "white": "Tempo balta",
+      "red": "Tempo sarkana",
+      "eco": "Eko diena",
+      "sobriety": "Taupības diena"
+    },
+    "peak": "Maksimumstundas",
+    "peak_short": "Maksimums",
+    "offpeak": "Lētās stundas",
+    "offpeak_short": "Lētais",
+    "peak_in": "maksimums pēc {v}",
+    "offpeak_in": "lētais pēc {v}",
+    "colour": {
+      "blue": "Zila",
+      "white": "Balta",
+      "red": "Sarkana",
+      "eco": "Eko",
+      "sobriety": "Taupība"
+    },
+    "tense_until": "Tīkls noslogots līdz {v}",
+    "tense_short": "Noslogots",
+    "cost_today": "{v} šodien",
+    "month_forecast": "{v} gaidāmi šomēnes",
+    "standby_sub": "gaidstāve {v}",
+    "price_until": "{p}/kWh līdz {v}",
+    "self_consumed": "{v} pašpatēriņš",
+    "home_load": "Māja {v}",
+    "autonomy": "Autonomija {v}",
+    "of_kva": "no {v} kVA līgumā",
+    "per_hour": "{v}/h",
+    "standby": "Gaidstāve",
+    "rest": "Pārējā māja",
+    "unmeasured": "Nav izmērīts",
+    "with_offpeak": "{a}, no tiem {b} lētajās stundās",
+    "average": "vidēji {v}",
+    "average_30": "30 dienu vidējais",
+    "a_day": "dienā",
+    "a_month": "mēnesī",
+    "month_end": "Gaidāms mēneša beigās",
+    "month_learning": "vajag {n} dienu rādījumus",
+    "over_budget": "{v} virs budžeta",
+    "under_budget": "{v} zem budžeta",
+    "spent_so_far": "{v} iztērēti līdz šim",
+    "per_month": "apmēram {v} mēnesī",
+    "of_a_day": "{v} no dienas",
+    "tempo_tomorrow": "Tempo rīt",
+    "tomorrow": "Rīt",
+    "at_peak": "{v} maksimumstundās",
+    "not_announced": "vēl nav paziņots",
+    "advice_wait": "Veļas un trauku mazgājamā mašīna: pagaidiet līdz {t}. kWh cena mainīsies no {a} uz {b}.",
+    "advice_tense": "Tīkls ir noslogots no {a} līdz {b}: atlieciet to, kas var pagaidīt.",
+    "advice_red": "Rīt ir sarkanā diena, {p} par kWh maksimumstundās: lielās ierīces darbiniet pirms tam.",
+    "day_title": "Diena",
+    "used_offpeak": "Patērēts lētajās stundās",
+    "used_peak": "Patērēts maksimumstundās",
+    "yesterday": "vakar",
+    "yesterday_dotted": "Punktēts: vakar tajās pašās stundās",
+    "ecowatt": {
+      "normal": "normāls",
+      "tense": "noslogots",
+      "cuts": "atslēgumi"
+    },
+    "draws": "Kas patērē elektrību",
+    "max_power": "Lielākā jauda šodien",
+    "hourly": "Stundu pa stundai",
+    "hourly_hint": "7 dienas, tumšāks = vairāk kWh",
+    "standby_hint": "{v}, mazākā jauda starp 1:00 un 5:00",
+    "standby_learning": "zināms pēc pirmās nakts",
+    "standby_higher": "Augstāka kopš {d}: {a}, nevis {b}.",
+    "standby_steady": "Stabila šajās naktīs.",
+    "to_check": "Jāpārbauda: {v}.",
+    "nights": "Gaidstāve 30 naktīs",
+    "spent": "iztērēti",
+    "month_spend": "Šī mēneša izdevumi",
+    "sub_included": "ar abonēšanas maksu",
+    "sub_unknown": "bez abonēšanas maksas",
+    "budget_line": "budžets {v}",
+    "left_per_day": "Atliek dienā",
+    "to_stay": "lai paliktu pie {v}",
+    "offpeak_month": "Lētās stundas šomēnes",
+    "no_budget": "budžets nav iestatīts",
+    "no_tariff": "Cena nav zināma: norādiet YAML līgumu vai fiksētu cenu, lai redzētu izmaksas un budžetu.",
+    "where_goes": "Kur paliek nauda",
+    "where_save": "Kur ietaupīt",
+    "forecast_month": "{m}: prognoze",
+    "meter": {
+      "electricity": "Elektrība",
+      "water": "Ūdens",
+      "gas": "Gāze"
+    },
+    "apparent": "Šķietamā jauda",
+    "period": "Tarifa periods",
+    "until": "līdz {v}",
+    "month_cost": "Šī mēneša izmaksas",
+    "last_14": "pēdējās 14 dienas"
+  }
 }

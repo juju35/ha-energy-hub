@@ -40,7 +40,11 @@
           "irradiance": "Ensoleillement",
           "tariff_price": "Prix de l'énergie",
           "export_price": "Prix de revente",
-          "tariff_color": "Couleur du tarif"
+          "tariff_color": "Couleur du tarif",
+          "tariff_color_next": "Couleur du lendemain",
+          "ecowatt": "EcoWatt, un par jour",
+          "water_meter": "Compteur d'eau",
+          "gas_meter": "Compteur de gaz"
         }
       },
       "installation": {

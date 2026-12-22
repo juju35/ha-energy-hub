@@ -13,19 +13,26 @@ from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from homeassistant.const import UnitOfEnergy, UnitOfPower
+from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfVolume
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import VolumeConverter
 
 from .config import HubConfig
 from .const import DAYS_KEPT
-from .history import History, HourTotals, recorder_days
-from .sources import Installation, role_entities
+from .history import METERS, History, HourTotals, recorder_days
+from .sources import Installation, has_solar, role_entities
 from .views import contract_offer
 
 _LOGGER = logging.getLogger(__name__)
 
-UNITS = {"energy": UnitOfEnergy.KILO_WATT_HOUR, "power": UnitOfPower.KILO_WATT}
+# The volumes read live as m³ (litres converted).
+VOLUME_FACTORS = {"L": 0.001, "m³": 1.0}
+UNITS = {
+    "energy": UnitOfEnergy.KILO_WATT_HOUR,
+    "power": UnitOfPower.KILO_WATT,
+    "volume": UnitOfVolume.CUBIC_METERS,
+}
 
 
 def rebuild_start(cfg: HubConfig, today: date) -> date:
@@ -34,9 +41,13 @@ def rebuild_start(cfg: HubConfig, today: date) -> date:
     return max(cfg.commissioned, oldest) if cfg.commissioned else oldest
 
 
-def needs_rebuild(history: History, cfg: HubConfig, today: date) -> bool:
-    """At start-up: never tried yet, or the commissioning date moved before the start of the last attempt."""
+def needs_rebuild(history: History, cfg: HubConfig, today: date, inst: Installation | None = None) -> bool:
+    """At start-up: never tried yet, the commissioning date moved before the start of the last attempt, or a solar
+    source found since an attempt made without one (panels added, or an integration set up later)."""
     asked = history.rebuilt.get("start")
+    found = inst is not None and any(role_entities(inst, role) for role in ("pv_energy", "pv_power"))
+    if found and history.rebuilt.get("solar") is False:
+        return True
     return not asked or rebuild_start(cfg, today).isoformat() < asked
 
 
@@ -68,6 +79,9 @@ def statistic_ids(inst: Installation) -> dict[str, list[str]]:
     for key, role in (("import_price", "tariff_price"), ("export_price", "export_price")):
         if found := role_entities(inst, role)[:1]:
             ids[key] = found
+    for kind in ("water", "gas"):
+        if found := role_entities(inst, METERS[kind])[:1]:
+            ids[f"meter:{kind}"] = found
     return ids
 
 
@@ -82,6 +96,7 @@ def hours_from_statistics(
     *,
     grid_export_positive: bool = False,
     price_at: Callable[[datetime], float | None] | None = None,
+    volume_factors: dict[str, float] | None = None,
 ) -> dict[float, HourTotals]:
     """Hourly totals keyed by their start (UTC timestamp) from the rows of ``statistics_during_period`` (energy
     ``change``, power and price ``mean``)."""
@@ -117,6 +132,11 @@ def hours_from_statistics(
             hour.grid_export = max(-mean, 0.0)
     for key, entity_ids in ids.items():
         side, _, name = key.partition(":")
+        if side == "meter":
+            for hour, row in rows(entity_ids):
+                if row.get("change") is not None:
+                    hour.meters[name] = row["change"] * (volume_factors or {}).get(name, 1.0)
+            continue
         if side not in ("in", "out"):
             continue
         for hour, row in rows(entity_ids):
@@ -148,8 +168,10 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
     today = now.date()
     first = rebuild_start(cfg, today)
     ids = statistic_ids(inst)
-    if not any(k in ids for k in ("pv", "pv_power")):
-        _LOGGER.info("Energy Hub: no solar entity to rebuild the history from the recorder")
+    solar = has_solar(cfg, inst)
+    # In a home with solar panels the past needs their production; without, what the meter counted is enough.
+    if not any(k in ids for k in (("pv", "pv_power") if solar else ("import", "grid_power"))):
+        _LOGGER.info("Energy Hub: no %s entity to rebuild the history from the recorder", "solar" if solar else "grid")
         return 0
     written = 0
     if first < today:
@@ -168,12 +190,26 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
             minute = local.hour * 60
             return (offer.slot_price(local.date(), minute) + offer.slot_price(local.date(), minute + 30)) / 2
 
+        def factor(entity_id: str) -> float:
+            """The statistics come in m³; a meter read live in another unit (gallons, cubic feet) keeps its own."""
+            state = hass.states.get(entity_id)
+            unit = state.attributes.get("unit_of_measurement") if state else None
+            if unit in VOLUME_FACTORS or unit not in VolumeConverter.VALID_UNITS:
+                return 1.0
+            return VolumeConverter.convert(1.0, UnitOfVolume.CUBIC_METERS, unit)
+
         hours = hours_from_statistics(
-            ids, stats, grid_export_positive=inst.signs.get("grid_power") == "export_positive", price_at=price_at
+            ids,
+            stats,
+            grid_export_positive=inst.signs.get("grid_power") == "export_positive",
+            price_at=price_at,
+            volume_factors={k: factor(ids[f"meter:{k}"][0]) for k in ("water", "gas") if f"meter:{k}" in ids},
         )
         grid_expected = any(k in ids for k in ("import", "export", "grid_power"))
-        records = recorder_days(hours, dt_util.get_default_time_zone(), grid_expected=grid_expected)
+        records = recorder_days(
+            hours, dt_util.get_default_time_zone(), grid_expected=grid_expected, solar_expected=solar
+        )
         written = history.merge_recorder_days(records, today.isoformat())
         _LOGGER.info("Energy Hub: %s past days rebuilt from the recorder's statistics (since %s)", written, first)
-    history.rebuilt = {"at": now.isoformat(), "start": first.isoformat(), "days": written}
+    history.rebuilt = {"at": now.isoformat(), "start": first.isoformat(), "days": written, "solar": solar}
     return written

@@ -5,10 +5,10 @@ icon: mdiTuneVariant
 subtitle: The details that make the figures accurate
 ---
 
-Energy Hub works as soon as it finds a solar sensor. A few details make its figures much more accurate. They are listed here **from the most useful to the least**: stop whenever you like.
+Energy Hub works as soon as it finds a solar sensor or, without panels, a grid meter. A few details make its figures much more accurate. They are listed here **from the most useful to the least**: stop whenever you like.
 
 > [!SUMMARY]
-> Energy Hub already works. Each step below makes its figures more accurate — the roof first, then the inverter, the tariff and the installation cost. Do the first one or two, stop whenever you like.
+> Energy Hub already works. Each step below makes its figures more accurate — the roof first, then the inverter, the tariff and the installation cost. Without solar panels, go straight to [Without solar panels](#without-solar-panels). Do the first one or two, stop whenever you like.
 
 ## Panel or YAML?
 
@@ -21,6 +21,7 @@ Energy Hub works as soon as it finds a solar sensor. A few details make its figu
 | Installation cost (payback) | | ✓ `installation:` |
 | Batteries (when not detected) | | ✓ `batteries:` |
 | Large consumers (when not in the Energy dashboard) | | ✓ `consumers:` |
+| Monthly budget, view without solar | | ✓ `budget:`, `view:` |
 | Notification target | | ✓ `notify:` |
 
 What you save **in the panel** wins over YAML. To go back to YAML (or to the detection), empty the field or the list in the panel and save.
@@ -129,6 +130,32 @@ To run it again (after adding an energy sensor, for example), open **Settings �
 
 > [!TIP]
 > The rebuild reads the entities of the roles `pv_energy`, `grid_import_energy` and `grid_export_energy` (taken from the Energy dashboard when you filled it: every solar source there is added up), and the batteries' charge and discharge energies. Without an energy entity — or when more solar power sensors are added up than there are solar meters, a second system without its own meter — it uses the hourly mean of the power sensors.
+
+## Without solar panels
+
+**Why**: everything in euros depends on your contract, and the **Budget** tab on the amount you give yourself.
+
+```yaml
+energy_hub:
+  budget: 170              # electricity budget of a month, subscription included
+  tariff:
+    contract: hphc         # base, hphc, tempo, zen_weekend, zen_weekend_hc, zen_flex
+    kva: 6                 # subscribed power
+    offpeak: "22:00-06:00" # your off-peak hours
+```
+
+With another supplier, give a flat price instead: `tariff: import: 0.21`. The costs then use that price, without off-peak hours nor subscription.
+
+- **Tempo**: install [RTE Tempo](https://github.com/hekmon/rtetempo) or [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) for the colour of today and tomorrow.
+- **EcoWatt**: [My EcoWatt by RTE](https://github.com/kamaradclimber/rte-ecowatt), [EcoWatt](https://github.com/adetante/ha-ecowatt) and MyElectricalData are detected. Another source: `entities: ecowatt:`, one entity per day, today first.
+- **Water and gas**: add the meters to the Energy dashboard, or choose them in **Settings → Sources → Entities** (Water meter, Gas meter). Their price comes from the dashboard's fixed price, or from `tariff: water:` and `tariff: gas:`, per unit of the meter.
+- **What uses electricity**: add your measured appliances to the Energy dashboard as **individual devices**. The more are measured, the smaller the *Rest of the home*.
+
+> [!EXAMPLE]
+> Your contract is Heures Creuses, 6 kVA, and you want to stay under 120 € a month: write `contract: hphc`, `kva: 6`, your off-peak hours and `budget: 120`. The Budget tab then says how much is left per day until the end of the month.
+
+> [!TIP]
+> `view: solar` or `view: home` forces a view. Useful when the panels are ordered but not there yet, or when a template sensor is mistaken for a solar source. A home that produced during its last 7 recorded days keeps the solar view, even when its production sensor disappears: write `view: home` if you removed your panels.
 
 ## Batteries
 

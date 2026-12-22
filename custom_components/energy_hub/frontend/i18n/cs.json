@@ -6,7 +6,10 @@
     "batteries": "Baterie",
     "losses": "Ztráty",
     "finances": "Finance",
-    "settings": "Nastavení"
+    "settings": "Nastavení",
+    "consumption": "Spotřeba",
+    "budget": "Rozpočet",
+    "meters": "Měřiče"
   },
   "demo": "Demo",
   "phone_header": "Záhlaví v telefonu",
@@ -346,7 +349,8 @@
     "tempo": "barva tarifu",
     "tariff": "tarif",
     "irradiance": "ozáření",
-    "clouds": "oblačnost"
+    "clouds": "oblačnost",
+    "ecowatt": "zatížení sítě"
   },
   "role": {
     "pv_power": "Výkon FVE",
@@ -361,7 +365,11 @@
     "weather": "Počasí",
     "tariff_price": "Cena kWh",
     "export_price": "Prodejní cena",
-    "tariff_color": "Barva dne"
+    "tariff_color": "Barva dne",
+    "tariff_color_next": "Barva následujícího dne",
+    "ecowatt": "EcoWatt, jeden na den",
+    "water_meter": "Vodoměr",
+    "gas_meter": "Plynoměr"
   },
   "alert_kind": {
     "clipping": "Ořezání",
@@ -464,5 +472,121 @@
   "no_units": "Zatím nic není zadáno: přidejte řádek níže a uložte.",
   "string_lagging": "{n} d pozadu",
   "uh": "hodnoty vyjádřené v {u}",
-  "uh_color": "název barvy dne (tempo: modrá, bílá, červená)"
+  "uh_color": "název barvy dne (tempo: modrá, bílá, červená)",
+  "hv": {
+    "save": {
+      "offer": [
+        "{name}",
+        "porovnáno na vašich odečtech"
+      ],
+      "standby": [
+        "O 10 W méně v pohotovosti",
+        "ve dne v noci"
+      ],
+      "standby_rise": [
+        "Snižte pohotovost",
+        "na úroveň před {d}"
+      ],
+      "shift": [
+        "Přesuňte do nízkého tarifu",
+        "za 1 kWh denně"
+      ]
+    },
+    "day": {
+      "blue": "Tempo modrá",
+      "white": "Tempo bílá",
+      "red": "Tempo červená",
+      "eco": "Eko den",
+      "sobriety": "Den úspor"
+    },
+    "peak": "Vysoký tarif",
+    "peak_short": "Vysoký",
+    "offpeak": "Nízký tarif",
+    "offpeak_short": "Nízký",
+    "peak_in": "vysoký za {v}",
+    "offpeak_in": "nízký za {v}",
+    "colour": {
+      "blue": "Modrá",
+      "white": "Bílá",
+      "red": "Červená",
+      "eco": "Eko",
+      "sobriety": "Úspora"
+    },
+    "tense_until": "Síť zatížená do {v}",
+    "tense_short": "Zatížená",
+    "cost_today": "{v} dnes",
+    "month_forecast": "{v} očekáváno tento měsíc",
+    "standby_sub": "pohotovost {v}",
+    "price_until": "{p}/kWh do {v}",
+    "self_consumed": "{v} vlastní spotřeba",
+    "home_load": "Dům {v}",
+    "autonomy": "Autonomie {v}",
+    "of_kva": "z {v} kVA podle smlouvy",
+    "per_hour": "{v}/h",
+    "standby": "Pohotovost",
+    "rest": "Zbytek domu",
+    "unmeasured": "Neměřeno",
+    "with_offpeak": "{a}, z toho {b} v nízkém",
+    "average": "{v} v průměru",
+    "average_30": "Průměr za 30 dní",
+    "a_day": "denně",
+    "a_month": "měsíčně",
+    "month_end": "Očekáváno na konci měsíce",
+    "month_learning": "potřebuje {n} dní odečtů",
+    "over_budget": "{v} nad rozpočtem",
+    "under_budget": "{v} pod rozpočtem",
+    "spent_so_far": "{v} utraceno dosud",
+    "per_month": "asi {v} měsíčně",
+    "of_a_day": "{v} dne",
+    "tempo_tomorrow": "Tempo zítra",
+    "tomorrow": "Zítra",
+    "at_peak": "{v} ve vysokém tarifu",
+    "not_announced": "zatím neoznámeno",
+    "advice_wait": "Pračka, myčka: počkejte do {t}. Cena kWh klesne z {a} na {b}.",
+    "advice_tense": "Síť je zatížená od {a} do {b}: odložte, co může počkat.",
+    "advice_red": "Zítra je červený den, {p} za kWh ve vysokém tarifu: velké spotřebiče spusťte předtím.",
+    "day_title": "Den",
+    "used_offpeak": "Spotřebováno v nízkém",
+    "used_peak": "Spotřebováno ve vysokém",
+    "yesterday": "včera",
+    "yesterday_dotted": "Tečkovaně: včera ve stejnou dobu",
+    "ecowatt": {
+      "normal": "normální",
+      "tense": "zatížená",
+      "cuts": "výpadky"
+    },
+    "draws": "Co spotřebovává elektřinu",
+    "max_power": "Nejvyšší výkon dnes",
+    "hourly": "Hodinu po hodině",
+    "hourly_hint": "7 dní, tmavší = více kWh",
+    "standby_hint": "{v}, nejnižší výkon mezi 1:00 a 5:00",
+    "standby_learning": "známo po první noci",
+    "standby_higher": "Vyšší od {d}: {a} místo {b}.",
+    "standby_steady": "Stabilní během těchto nocí.",
+    "to_check": "Ke kontrole: {v}.",
+    "nights": "Pohotovost za 30 nocí",
+    "spent": "utraceno",
+    "month_spend": "Výdaje tento měsíc",
+    "sub_included": "včetně paušálu",
+    "sub_unknown": "bez paušálu",
+    "budget_line": "rozpočet {v}",
+    "left_per_day": "Zbývá na den",
+    "to_stay": "abyste zůstali na {v}",
+    "offpeak_month": "Nízký tarif tento měsíc",
+    "no_budget": "rozpočet není nastaven",
+    "no_tariff": "Cena není známa: zadejte smlouvu nebo pevnou cenu v YAML, abyste viděli náklady a rozpočet.",
+    "where_goes": "Kam jdou peníze",
+    "where_save": "Kde ušetřit",
+    "forecast_month": "{m}: předpověď",
+    "meter": {
+      "electricity": "Elektřina",
+      "water": "Voda",
+      "gas": "Plyn"
+    },
+    "apparent": "Zdánlivý výkon",
+    "period": "Tarifní pásmo",
+    "until": "do {v}",
+    "month_cost": "Náklady tento měsíc",
+    "last_14": "posledních 14 dní"
+  }
 }

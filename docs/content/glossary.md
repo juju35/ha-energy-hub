@@ -16,8 +16,10 @@ subtitle: The words of the panel, in plain language
 | **Cell drift** | A battery cell whose voltage moves away from the others. Left alone, it can reduce the usable capacity. |
 | **Clipping** | When the panels could give more than the inverter accepts: the production stays flat at the inverter maximum and the surplus is lost. *E.g. panels able to give 4.5 kW behind a 4.2 kW inverter: at noon, 0.3 kW is lost.* |
 | **Cycle** | One full charge and discharge of a battery, or the same energy spread over several partial ones. |
+| **EcoWatt** | The signal of RTE, the French grid operator: *normal*, *tense* or *power cuts*, hour by hour. |
 | **Export limit** | A cap on what you can sell to the grid, set by your contract or connection. Production held back by it counts as *limitation*. |
 | **Feed-in** | Energy sent (sold) to the grid. |
+| **Index** | The figure on a meter: everything it has counted since it was installed. |
 | **Inverter maximum** | The highest AC power your inverter can deliver, on its datasheet. |
 | **kWh** | Energy: what you consume or produce over time. *E.g. a 2 kW oven running for half an hour uses 1 kWh.* |
 | **kW** | Power: what you consume or produce at a given moment. *E.g. the oven draws 2 kW while it heats.* |
@@ -33,8 +35,10 @@ subtitle: The words of the panel, in plain language
 | **Shading** | A shadow (chimney, tree, neighbour) on part of your panels, often at the same hours every day. |
 | **Soiling** | Dirt, dust or pollen on the panels, slowly lowering the production until rain or a cleaning. |
 | **Specific yield** | kWh produced per kWp installed: a way to compare days or installations of different sizes. *E.g. 12 kWh produced by 3 kWp: 4 kWh/kWp.* |
+| **Standby** | What the home draws when everyone sleeps: boxes, chargers, fridges. *E.g. 100 W all year round is 876 kWh.* |
 | **State of charge** | How full a battery is, in %. |
 | **State of health** | The capacity a battery has left compared with when it was new, in %. *E.g. a 10 kWh battery that now holds 9 kWh: 90 %.* |
 | **String** | Panels wired one after the other into an inverter input. |
 | **Tempo** | An EDF offer where each day is blue, white or red, with prices that depend on the colour. |
 | **Tilt** | The angle of your panels from horizontal, in degrees (0 = flat). |
+| **VA, kVA** | Apparent power, what a Linky measures and what your subscription limits. Close to the watts of the appliances, a little above. |

@@ -40,7 +40,11 @@
           "irradiance": "Інсоляція",
           "tariff_price": "Ціна енергії",
           "export_price": "Ціна продажу",
-          "tariff_color": "Колір тарифу"
+          "tariff_color": "Колір тарифу",
+          "tariff_color_next": "Колір наступного дня",
+          "ecowatt": "EcoWatt, по одному на день",
+          "water_meter": "Лічильник води",
+          "gas_meter": "Лічильник газу"
         }
       },
       "installation": {

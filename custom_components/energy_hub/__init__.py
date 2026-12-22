@@ -33,6 +33,7 @@ from .const import (
     FRONTEND_URL,
     PANEL_FILENAME,
     PANEL_ICON,
+    PANEL_ICON_HOME,
     PANEL_TITLE,
     PANEL_URL_PATH,
     PHONE_HEADERS,
@@ -93,6 +94,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) ->
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     await _async_update_panel(hass, entry)
+    entry.async_on_unload(coordinator.async_add_listener(partial(_async_update_icon, hass, entry)))
     coordinator.async_start_rebuild()
     return True
 
@@ -123,6 +125,10 @@ def _loaded_entries(hass: HomeAssistant) -> list[EnergyHubConfigEntry]:
     return [e for e in hass.config_entries.async_entries(DOMAIN) if e.state is ConfigEntryState.LOADED]
 
 
+def _panel_icon(entry: EnergyHubConfigEntry) -> str:
+    return PANEL_ICON_HOME if entry.runtime_data.home_view else PANEL_ICON
+
+
 async def _async_update_panel(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> None:
     """Show the sidebar panel unless the option turns it off."""
     wanted = entry.runtime_data.cfg.show_panel
@@ -134,13 +140,25 @@ async def _async_update_panel(hass: HomeAssistant, entry: EnergyHubConfigEntry) 
             frontend_url_path=PANEL_URL_PATH,
             webcomponent_name="energy-hub-panel",
             sidebar_title=PANEL_TITLE,
-            sidebar_icon=PANEL_ICON,
+            sidebar_icon=_panel_icon(entry),
             module_url=url,
             require_admin=False,
             config={"version": VERSION},
         )
     elif not wanted and registered:
         frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    elif registered:
+        _async_update_icon(hass, entry)
+
+
+@callback
+def _async_update_icon(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> None:
+    """Follow the view (solar panels found later, ``view`` changed): the icon alone, the panel stays registered."""
+    icon = _panel_icon(entry)
+    panel = hass.data.get(frontend.DATA_PANELS, {}).get(PANEL_URL_PATH)
+    if panel is not None and panel.sidebar_icon != icon:
+        panel.sidebar_icon = icon
+        hass.bus.async_fire(frontend.EVENT_PANELS_UPDATED)
 
 
 @callback
@@ -378,6 +396,8 @@ def settings_payload(
             for b in inst.batteries
         ],
         "tariff": {"import": cfg.import_price, "export": cfg.export_price, "currency": cfg.currency},
+        "view": cfg.view,
+        "budget": cfg.budget,
         "installation": {
             "cost": cfg.cost,
             "subsidy": cfg.subsidy,
@@ -399,6 +419,10 @@ def settings_yaml(cfg, inst) -> str:
         lines.append(f"  inverter_max_kw: {cfg.inverter_max_kw:g}")
     if cfg.export_limit_kw:
         lines.append(f"  export_limit_kw: {cfg.export_limit_kw:g}")
+    if cfg.view != "auto":
+        lines.append(f"  view: {cfg.view}")
+    if cfg.budget:
+        lines.append(f"  budget: {cfg.budget:g}")
     roles = {k: role_entities(inst, k) for k in inst.roles if not k.startswith("forecast") and k != "weather"}
     if roles:
         lines.append("  entities:")
@@ -480,6 +504,8 @@ def settings_yaml(cfg, inst) -> str:
         lines.append(f"    kva: {kva}")
     if cfg.offpeak:
         lines.append(f'    offpeak: "{cfg.offpeak}"')
+    for kind, price in {**inst.meter_prices, **cfg.meter_prices}.items():
+        lines.append(f"    {kind}: {price:g}")
     if inst.roles.get("weather"):
         lines.append(f"  weather: {inst.roles['weather']}")
     if cfg.cost or cfg.systems:

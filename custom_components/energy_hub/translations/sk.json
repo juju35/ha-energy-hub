@@ -40,7 +40,11 @@
           "irradiance": "Ožiarenie",
           "tariff_price": "Cena energie",
           "export_price": "Predajná cena",
-          "tariff_color": "Farba tarify"
+          "tariff_color": "Farba tarify",
+          "tariff_color_next": "Farba nasledujúceho dňa",
+          "ecowatt": "EcoWatt, jeden na deň",
+          "water_meter": "Vodomer",
+          "gas_meter": "Plynomer"
         }
       },
       "installation": {

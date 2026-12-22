@@ -14,8 +14,6 @@ export const EH_REST = 'var(--secondary-text-color)';
 // theme; and a status text in that colour, mixed with the text colour so it keeps its contrast on both.
 export const ehInk = (c) => `color-mix(in srgb, ${c} 75%, var(--primary-text-color))`;
 export const ehTint = (c) => `background:color-mix(in srgb, ${c} 18%, transparent);color:${c}`;
-// Over the header's illustration: the tint laid on the card colour, so the badge stays opaque on the sky.
-export const ehSolid = (c) => `background:color-mix(in srgb, ${c} 24%, var(--card-background-color, #fff))`;
 export const ehPill = (c) => `background:color-mix(in srgb, ${c} 16%, transparent);color:${ehInk(c)}`;
 // Large consumers: a colour and an icon per kind; a second consumer of the same kind takes the next shade.
 export const EH_CONSUMER_STYLE = {

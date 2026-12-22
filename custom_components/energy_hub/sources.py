@@ -239,6 +239,11 @@ class Installation:
     tariff: dict[str, Any] = field(default_factory=dict)
     # Every solar source's energy in the Energy dashboard (two systems: two meters), for the recorder rebuild (#71).
     solar_energy: list[str] = field(default_factory=list)
+    # Price of a unit of the water and gas meters, when the Energy dashboard gives a fixed one.
+    meter_prices: dict[str, float] = field(default_factory=dict)
+    # Strings or panels were found (even left out since: never produced yet), or the home produced these last days: a
+    # detection that misses the solar source for a while does not turn a solar home into one without panels.
+    produces: bool = False
 
     def entity_ids(self) -> set[str]:
         ids = set(self.roles.values())
@@ -405,6 +410,12 @@ def _device_of(ent_reg: er.EntityRegistry, entity_id: str | None) -> str | None:
     return entry.device_id if entry else None
 
 
+def _is_sensor(statistic_id: str | None) -> bool:
+    """Whether a statistic of the Energy dashboard is an entity's: an integration may import statistics without one
+    (``supplier:meter``), which has no state to read."""
+    return bool(statistic_id) and statistic_id.startswith("sensor.")
+
+
 def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: HomeAssistant) -> None:
     """Roles from the Energy dashboard's preferences: the user already said which entity is what there."""
     if not prefs:
@@ -419,16 +430,39 @@ def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: H
             if source.get("stat_rate"):
                 inst.roles.setdefault("pv_power", source["stat_rate"])
         elif kind == "grid":
+            # One tariff per flow (Home Assistant before the grid became a single source), or the source itself.
             if flows := source.get("flow_from"):
                 inst.roles.setdefault("grid_import_energy", flows[0]["stat_energy_from"])
+            elif _is_sensor(source.get("stat_energy_from")):
+                inst.roles.setdefault("grid_import_energy", source["stat_energy_from"])
             if flows := source.get("flow_to"):
                 inst.roles.setdefault("grid_export_energy", flows[0]["stat_energy_to"])
-            for power in source.get("power") or []:
+            elif _is_sensor(source.get("stat_energy_to")):
+                inst.roles.setdefault("grid_export_energy", source["stat_energy_to"])
+            for power in source.get("power") or [source]:
                 if power.get("stat_rate"):
                     inst.roles.setdefault("grid_power", power["stat_rate"])
                     inst.signs.setdefault("grid_power", "import_positive")
         elif kind == "battery":
             _battery_from_prefs(source, inst, ent_reg)
+        elif kind in ("water", "gas") and _is_sensor(source.get("stat_energy_from")):
+            inst.roles.setdefault(f"{kind}_meter", source["stat_energy_from"])
+            price = source.get("number_energy_price")
+            if isinstance(price, int | float):
+                inst.meter_prices.setdefault(kind, float(price))
+
+
+def has_solar(cfg: HubConfig, inst: Installation) -> bool:
+    """Whether the home has solar panels: a production entity, a string or a panel found, or planes declared."""
+    return bool(
+        inst.roles.get("pv_power")
+        or inst.roles.get("pv_energy")
+        or inst.solar_energy
+        or inst.strings
+        or inst.units
+        or cfg.planes
+        or (inst.produces and cfg.view != "home")
+    )
 
 
 def _battery_from_prefs(source: dict[str, Any], inst: Installation, ent_reg: er.EntityRegistry) -> None:
@@ -725,6 +759,32 @@ def _weather(hass: HomeAssistant, cfg: HubConfig, inst: Installation, entries: l
         )
 
 
+ECOWATT_DAY = re.compile(r"_(?:day_|j)(\d)$")
+
+
+def _ecowatt(inst: Installation, entries: list[er.RegistryEntry]) -> None:
+    """The EcoWatt entities, whichever integration made them: the day sensors in the order of the days, and the
+    calendar of the tense hours. The coordinator reads the levels (``ecowatt.py``)."""
+    if "ecowatt" in inst.roles:
+        return
+    kept = [
+        e
+        for e in entries
+        if (e.platform == "rte_ecowatt" and e.domain in ("sensor", "calendar"))
+        or (e.domain == "sensor" and "ecowatt" in e.entity_id and ECOWATT_DAY.search(e.entity_id))
+    ]
+    if not kept:
+        return
+    kept.sort(key=lambda e: (e.domain != "sensor", _natural(e.entity_id)))
+    ids = [e.entity_id for e in kept]
+    inst.roles["ecowatt"] = ids[0]
+    if ids[1:]:
+        inst.alternatives["ecowatt"] = ids[1:]
+    platform = kept[0].platform
+    name = {"rte_ecowatt": "My EcoWatt by RTE", "mqtt": "MyElectricalData"}.get(platform, "EcoWatt")
+    inst.sources.append(SourceInfo("ecowatt", name, platform, "beta", "", "tariff", {"ecowatt": "provided"}, ids))
+
+
 def _natural(text: str) -> list[Any]:
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", text)]
 
@@ -791,6 +851,7 @@ def discover(
     _fronius_power(inst, by_platform.get("fronius", []))
     _weather(hass, cfg, inst, entries)
     _tariff(inst)
+    _ecowatt(inst, entries)
     # A charge input already counted by an inverter's battery: listed as excluded for the Settings tab.
     for entry in entries:
         if entry.platform == "zendure_ha" and entry.entity_id.endswith("ac_input") and inst.roles.get("pv_power"):

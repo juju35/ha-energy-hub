@@ -40,7 +40,11 @@
           "irradiance": "Apspīdējums",
           "tariff_price": "Enerģijas cena",
           "export_price": "Pārdošanas cena",
-          "tariff_color": "Tarifa krāsa"
+          "tariff_color": "Tarifa krāsa",
+          "tariff_color_next": "Nākamās dienas krāsa",
+          "ecowatt": "EcoWatt, viens dienā",
+          "water_meter": "Ūdens skaitītājs",
+          "gas_meter": "Gāzes skaitītājs"
         }
       },
       "installation": {

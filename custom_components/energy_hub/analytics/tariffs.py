@@ -191,6 +191,32 @@ class Offer:
     offpeak: tuple[tuple[int, int], ...] = DEFAULT_OFFPEAK
     custom: bool = False
 
+    @property
+    def colored(self) -> bool:
+        """Whether the price depends on a day kind announced the day before (Tempo, Zen Flex)."""
+        return self.kind in DAY_KINDS
+
+    @property
+    def has_offpeak(self) -> bool:
+        return self.kind != "base"
+
+    def color_day(self, day: date, minute: int) -> date:
+        """The day whose colour prices that half hour. The Tempo day runs from 6:00 to 6:00: the night belongs to the
+        previous day's colour."""
+        return day - timedelta(days=1) if self.kind == "tempo" and minute < 6 * 60 else day
+
+    def is_offpeak(self, day: date, minute: int) -> bool | None:
+        """Whether that half hour is off-peak (the week-end price counts as such); None: a single price."""
+        if self.kind == "base":
+            return None
+        if self.kind == "tempo":
+            return in_ranges(minute, TEMPO_OFFPEAK)
+        if self.kind == "flex":
+            return not in_ranges(minute, FLEX_PEAK)
+        if self.kind in ("weekend", "weekend_hphc") and is_weekend(day):
+            return True
+        return self.kind in ("hphc", "weekend_hphc") and in_ranges(minute, self.offpeak)
+
     def slot_price(self, day: date, minute: int, colors: dict[str, str] | None = None) -> float:
         """Price of the half hour starting ``minute`` after midnight on ``day`` (expected price if the colour of a
         Tempo / Flex day is unknown)."""
@@ -207,13 +233,8 @@ class Offer:
                 return p["weekend"]
             return p["hc"] if in_ranges(minute, self.offpeak) else p["hp"]
         colors = colors or {}
-        if kind == "tempo":
-            # The Tempo day runs from 6:00 to 6:00: the night belongs to the previous day's colour.
-            color_day = day - timedelta(days=1) if minute < 6 * 60 else day
-            period = "hc" if in_ranges(minute, TEMPO_OFFPEAK) else "hp"
-        else:
-            color_day = day
-            period = "hp" if in_ranges(minute, FLEX_PEAK) else "hc"
+        color_day = self.color_day(day, minute)
+        period = "hc" if self.is_offpeak(day, minute) else "hp"
         known = normalize_color(colors.get(color_day.isoformat()))
         # A colour of the other scheme (a Tempo colour for a Zen Flex day) says nothing: the season's mix then.
         mix = {known: 1.0} if known in DAY_KINDS[kind] else expected_mix(color_day, kind)

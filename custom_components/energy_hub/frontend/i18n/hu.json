@@ -6,7 +6,10 @@
     "batteries": "Akkumulátorok",
     "losses": "Veszteségek",
     "finances": "Pénzügyek",
-    "settings": "Beállítások"
+    "settings": "Beállítások",
+    "consumption": "Fogyasztás",
+    "budget": "Költségkeret",
+    "meters": "Mérőórák"
   },
   "demo": "Demó",
   "phone_header": "Fejléc telefonon",
@@ -346,7 +349,8 @@
     "tempo": "tarifaszín",
     "tariff": "tarifa",
     "irradiance": "besugárzás",
-    "clouds": "felhőzet"
+    "clouds": "felhőzet",
+    "ecowatt": "hálózati feszültség"
   },
   "role": {
     "pv_power": "Napelem teljesítmény",
@@ -361,7 +365,11 @@
     "weather": "Időjárás",
     "tariff_price": "kWh ár",
     "export_price": "Eladási ár",
-    "tariff_color": "Napszín"
+    "tariff_color": "Napszín",
+    "tariff_color_next": "Másnapi szín",
+    "ecowatt": "EcoWatt, naponta egy",
+    "water_meter": "Vízóra",
+    "gas_meter": "Gázóra"
   },
   "alert_kind": {
     "clipping": "Levágás",
@@ -464,5 +472,121 @@
   "no_units": "Még nincs megadva semmi: adjon hozzá alább egy sort, majd mentse.",
   "string_lagging": "{n} nap lemaradás",
   "uh": "értékek {u}-ban kifejezve",
-  "uh_color": "a nap színének neve (tempo: kék, fehér, piros)"
+  "uh_color": "a nap színének neve (tempo: kék, fehér, piros)",
+  "hv": {
+    "save": {
+      "offer": [
+        "{name}",
+        "a saját leolvasásai alapján"
+      ],
+      "standby": [
+        "10 W-tal kevesebb készenlét",
+        "éjjel-nappal"
+      ],
+      "standby_rise": [
+        "Csökkentse a készenlétet",
+        "a(z) {d} előtti szintre"
+      ],
+      "shift": [
+        "Tegye völgyidőre",
+        "napi 1 kWh esetén"
+      ]
+    },
+    "day": {
+      "blue": "Tempo kék",
+      "white": "Tempo fehér",
+      "red": "Tempo piros",
+      "eco": "Öko nap",
+      "sobriety": "Takarékos nap"
+    },
+    "peak": "Csúcsidő",
+    "peak_short": "Csúcs",
+    "offpeak": "Völgyidőszak",
+    "offpeak_short": "Völgy",
+    "peak_in": "csúcs {v} múlva",
+    "offpeak_in": "völgy {v} múlva",
+    "colour": {
+      "blue": "Kék",
+      "white": "Fehér",
+      "red": "Piros",
+      "eco": "Öko",
+      "sobriety": "Takarékos"
+    },
+    "tense_until": "Túlterhelt hálózat {v}-ig",
+    "tense_short": "Túlterhelt",
+    "cost_today": "ma {v}",
+    "month_forecast": "e hónapra várható: {v}",
+    "standby_sub": "készenlét {v}",
+    "price_until": "{p}/kWh {v}-ig",
+    "self_consumed": "{v} saját fogyasztás",
+    "home_load": "Otthon {v}",
+    "autonomy": "Autonómia {v}",
+    "of_kva": "a szerződött {v} kVA-ból",
+    "per_hour": "{v}/h",
+    "standby": "Készenlét",
+    "rest": "A ház többi része",
+    "unmeasured": "Nem mért",
+    "with_offpeak": "{a}, ebből {b} völgyidőben",
+    "average": "átlagosan {v}",
+    "average_30": "30 napos átlag",
+    "a_day": "naponta",
+    "a_month": "havonta",
+    "month_end": "Várható a hónap végén",
+    "month_learning": "{n} nap leolvasás szükséges",
+    "over_budget": "{v} a keret felett",
+    "under_budget": "{v} a keret alatt",
+    "spent_so_far": "eddig {v} elköltve",
+    "per_month": "kb. {v} havonta",
+    "of_a_day": "egy nap {v}-a",
+    "tempo_tomorrow": "Tempo holnap",
+    "tomorrow": "Holnap",
+    "at_peak": "{v} csúcsidőben",
+    "not_announced": "még nincs bejelentve",
+    "advice_wait": "Mosógép, mosogatógép: várjon {t}-ig. A kWh ára {a} helyett {b} lesz.",
+    "advice_tense": "A hálózat {a} és {b} között túlterhelt: halassza el, ami várhat.",
+    "advice_red": "Holnap piros nap, {p} kWh-nként csúcsidőben: a nagy gépeket előtte használja.",
+    "day_title": "A nap",
+    "used_offpeak": "Völgyidőben használt",
+    "used_peak": "Csúcsidőben használt",
+    "yesterday": "tegnap",
+    "yesterday_dotted": "Pontozott: tegnap ugyanekkor",
+    "ecowatt": {
+      "normal": "normál",
+      "tense": "túlterhelt",
+      "cuts": "kikapcsolások"
+    },
+    "draws": "Mi fogyaszt áramot",
+    "max_power": "Mai legnagyobb teljesítmény",
+    "hourly": "Óráról órára",
+    "hourly_hint": "7 nap, sötétebb = több kWh",
+    "standby_hint": "{v}, a legkisebb teljesítmény 1:00 és 5:00 között",
+    "standby_learning": "az első éjszaka után ismert",
+    "standby_higher": "Magasabb {d} óta: {a} a korábbi {b} helyett.",
+    "standby_steady": "Stabil ezeken az éjszakákon.",
+    "to_check": "Ellenőrizendő: {v}.",
+    "nights": "Készenlét 30 éjszakán át",
+    "spent": "elköltve",
+    "month_spend": "Havi kiadás",
+    "sub_included": "alapdíjjal együtt",
+    "sub_unknown": "alapdíj nélkül",
+    "budget_line": "keret {v}",
+    "left_per_day": "Naponta marad",
+    "to_stay": "hogy {v} maradjon",
+    "offpeak_month": "Völgyidő e hónapban",
+    "no_budget": "nincs keret megadva",
+    "no_tariff": "Nincs ismert ár: adja meg a szerződését vagy egy fix árat YAML-ben a költségekhez és a kerethez.",
+    "where_goes": "Mire megy el a pénz",
+    "where_save": "Hol spórolhat",
+    "forecast_month": "{m}: előrejelzés",
+    "meter": {
+      "electricity": "Villany",
+      "water": "Víz",
+      "gas": "Gáz"
+    },
+    "apparent": "Látszólagos teljesítmény",
+    "period": "Tarifaidőszak",
+    "until": "{v}-ig",
+    "month_cost": "Havi költség",
+    "last_14": "utolsó 14 nap"
+  }
 }

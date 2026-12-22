@@ -40,7 +40,11 @@
           "irradiance": "Irradiance",
           "tariff_price": "Energy price",
           "export_price": "Export price",
-          "tariff_color": "Tariff colour"
+          "tariff_color": "Tariff colour",
+          "tariff_color_next": "Next day’s tariff colour",
+          "ecowatt": "EcoWatt, one entity per day (today first)",
+          "water_meter": "Water meter",
+          "gas_meter": "Gas meter"
         }
       },
       "installation": {

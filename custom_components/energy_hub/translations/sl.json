@@ -40,7 +40,11 @@
           "irradiance": "Obsevanje",
           "tariff_price": "Cena energije",
           "export_price": "Prodajna cena",
-          "tariff_color": "Barva tarife"
+          "tariff_color": "Barva tarife",
+          "tariff_color_next": "Barva naslednjega dne",
+          "ecowatt": "EcoWatt, eden na dan",
+          "water_meter": "Vodomer",
+          "gas_meter": "Plinomer"
         }
       },
       "installation": {

@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
 
 from custom_components.energy_hub.config import DECLARED_UNIT_SCHEMA, parse
 from custom_components.energy_hub.const import (
@@ -19,6 +19,8 @@ from custom_components.energy_hub.const import (
     CONF_PLANES,
     CONF_STRINGS,
     DOMAIN,
+    PANEL_ICON,
+    PANEL_ICON_HOME,
     PANEL_URL_PATH,
 )
 from custom_components.energy_hub.coordinator import EnergyHubCoordinator
@@ -280,6 +282,20 @@ async def test_options_hide_the_panel(hass: HomeAssistant) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert PANEL_URL_PATH not in hass.data[frontend.DATA_PANELS]
+
+
+async def test_sidebar_icon_follows_the_view(hass: HomeAssistant) -> None:
+    entry = await _setup_demo(hass)
+    panel = hass.data[frontend.DATA_PANELS][PANEL_URL_PATH]
+    assert panel.sidebar_icon == PANEL_ICON
+    updates = async_capture_events(hass, frontend.EVENT_PANELS_UPDATED)
+    for view, icon, count in (("home", PANEL_ICON_HOME, 1), ("home", PANEL_ICON_HOME, 1), ("auto", PANEL_ICON, 2)):
+        entry.runtime_data.cfg.view = view
+        entry.runtime_data.async_update_listeners()
+        await hass.async_block_till_done()
+        # The same panel, not a new one; told to the browsers only when it changes
+        assert hass.data[frontend.DATA_PANELS][PANEL_URL_PATH] is panel
+        assert (panel.sidebar_icon, len(updates)) == (icon, count)
 
 
 async def test_diagnostics_and_unload(hass: HomeAssistant) -> None:

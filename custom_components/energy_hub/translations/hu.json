@@ -40,7 +40,11 @@
           "irradiance": "Beszugárzás",
           "tariff_price": "Energiaár",
           "export_price": "Eladási ár",
-          "tariff_color": "Tarifa színe"
+          "tariff_color": "Tarifa színe",
+          "tariff_color_next": "Másnapi szín",
+          "ecowatt": "EcoWatt, naponta egy",
+          "water_meter": "Vízóra",
+          "gas_meter": "Gázóra"
         }
       },
       "installation": {

@@ -1,8 +1,10 @@
 // ── energy-hub-panel ─────────────────────────────────────────────────────────
-import { EH_ICONS, EH_TABS, ENERGY_HUB_PANEL_VERSION, ehCopyText } from "./core.js";
+import { EH_ICONS, ENERGY_HUB_PANEL_VERSION, ehCopyText } from "./core.js";
 import { EH_I18N, EH_LANGS } from "./strings.js";
-import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehSolid, ehTicks, ehTint } from "./colours-helpers.js";
+import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehTicks, ehTint } from "./colours-helpers.js";
 import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
+import { ehHeader, ehTabs } from "./header.js";
+import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHomeOverview } from "./home-view.js";
 import { EH_CSS } from "./styles.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
 
@@ -192,6 +194,15 @@ export class EnergyHubPanel extends HTMLElement {
     return v == null ? '–' : `${this._num(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)} kW`;
   }
 
+  // A small power in W, a larger one in kW.
+  _kw2(v) {
+    return v != null && Math.abs(v) < 1 ? this._w(v * 1000) : this._kw(v);
+  }
+
+  _w(v) {
+    return v == null ? '–' : `${this._num(v, 0)} W`;
+  }
+
   _kwh(v) {
     return v == null ? '–' : `${this._num(v, v < 10 ? 1 : 0)} kWh`;
   }
@@ -236,109 +247,8 @@ export class EnergyHubPanel extends HTMLElement {
     this.shadowRoot.querySelector('.scroll')?.scrollTo({ top: 0 });
   }
 
-  // ---------- status
-  _status() {
-    const d = this._data;
-    const night = !d.live.pv_kw || d.live.pv_kw < 0.02;
-    const alerts = d.alerts.filter((a) => a.severity === 'error').length;
-    const fleet = d.batteries.fleet;
-    if (alerts) return { kind: 'alert', short: `! ${d.alerts.length}`, pill: this._t('alert_pill', { n: d.alerts.length }), c: EH_RED, ic: EH_RED };
-    if (night && fleet?.soc != null) return { kind: 'night', short: this._pct(fleet.soc / 100), pill: this._t('battery_pill', { v: this._pct(fleet.soc / 100) }), c: EH_TEAL, ic: EH_TEAL };
-    if (night) return { kind: 'night', short: '☾', pill: this._t('night'), c: EH_REST, ic: EH_REST };
-    return { kind: 'day', short: this._kw(d.live.pv_kw), pill: this._t('producing', { v: this._kw(d.live.pv_kw) }), c: EH_OK, ic: EH_AMBER };
-  }
-
-  // ---------- banner
-  _scene(st) {
-    const d = this._data;
-    const night = this._dark;
-    const { sky, ground, cloudy } = this._sky();
-    const now = new Date(d.generated);
-    const minutes = now.getHours() * 60 + now.getMinutes();
-    const frac = Math.min(Math.max((minutes - 360) / (22 * 60 - 360), 0), 1);
-    const sx = 330 + frac * 350;
-    const sy = 92 - Math.sin(frac * Math.PI) * 74;
-    const fleet = d.batteries.fleet;
-    const soc = fleet?.soc ?? 0;
-    const pv = d.live.pv_kw || 0;
-    const grid = d.live.grid_kw || 0;
-    const batt = d.live.battery_kw || 0;
-    const pylon = night ? '#6E7896' : '#8D8A80';
-    const dots = (path, color, n, dur, r) => {
-      let o = '';
-      for (let i = 0; i < n; i++) o += `<circle r="${r}" fill="${color}"><animateMotion dur="${dur}s" begin="-${((i * dur) / n).toFixed(2)}s" repeatCount="indefinite" path="${path}"/></circle>`;
-      return o;
-    };
-    let o = `<svg class="scene" viewBox="0 0 680 90" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><rect width="680" height="90" fill="${sky}"/>`;
-    if (night) {
-      for (let i = 0; i < 20; i++) o += `<circle cx="${360 + ((i * 97) % 310)}" cy="${6 + ((i * 53) % 40)}" r="${i % 3 ? 0.8 : 1.2}" fill="#F1EFE8" opacity=".7"><animate attributeName="opacity" values=".2;.9;.2" dur="${2 + (i % 3)}s" repeatCount="indefinite"/></circle>`;
-      o += `<circle cx="585" cy="22" r="10" fill="#F1EFE8"/><circle cx="590" cy="19" r="9" fill="${sky}"/>`;
-    } else {
-      o += `<path d="M330 92 Q505 -40 680 92" fill="none" stroke="#E2C489" stroke-dasharray="2 4"/>`;
-      if (pv > 0.02) o += `<g transform="translate(${sx.toFixed(0)} ${sy.toFixed(0)})"><circle r="22" fill="#F5B84A" fill-opacity=".18"/><circle r="11" fill="#F5B84A"/><g transform="translate(0 0) scale(1.1)"><path d="M0 -12v-4M0 12v4M-12 0h-4M12 0h4M-8.5 -8.5l-2.8 -2.8M8.5 -8.5l2.8 -2.8M-8.5 8.5l-2.8 2.8M8.5 8.5l2.8 2.8" fill="none" stroke="#ffb512" stroke-width="2.2" stroke-linecap="round"/><path d="M-7 -3Q-5 -8 1 -8" fill="none" stroke="#fff5bf" stroke-linecap="round" stroke-width="1.5"/></g></g>`;
-      if (cloudy) for (let c = 0; c < 3; c++) o += `<g fill="#fff" fill-opacity=".92"><animateTransform attributeName="transform" type="translate" values="0 0;14 0;0 0" dur="${9 + c * 3}s" repeatCount="indefinite"/><ellipse cx="${430 + c * 70}" cy="${20 + (c % 2) * 10}" rx="26" ry="8"/><ellipse cx="${442 + c * 70}" cy="${14 + (c % 2) * 10}" rx="15" ry="9"/></g>`;
-    }
-    o += `<path d="M300 84 C380 66 430 70 470 76 C520 62 600 66 680 74 L680 84 Z" fill="${night ? '#26324F' : cloudy ? '#D3D9D2' : '#EDD9AE'}"/>`;
-    o += `<polygon points="456,52 516,26 576,52" fill="${night ? '#5A3328' : '#B4553A'}"/><polygon points="474,46 510,30 528,38 492,54" fill="${night ? '#1B2A45' : '#2F4A70'}"/>`;
-    o += `<g stroke="${night ? '#33456A' : '#FBEFD6'}" stroke-width="1.1"><line x1="486" y1="40" x2="504" y2="48"/><line x1="498" y1="35" x2="516" y2="43"/><line x1="483" y1="50" x2="519" y2="34"/></g>`;
-    if (pv > 0.3 && !night) o += `<clipPath id="ehcp"><polygon points="474,46 510,30 528,38 492,54"/></clipPath><g clip-path="url(#ehcp)"><rect x="440" y="20" width="8" height="50" fill="#fff" fill-opacity=".55" transform="rotate(25 480 40)"><animate attributeName="x" values="440;560" dur="3.2s" repeatCount="indefinite"/></rect></g>`;
-    if (st.kind === 'alert') o += `<circle cx="530" cy="30" r="7" fill="${EH_RED}"/><text x="530" y="33.5" text-anchor="middle" font-size="10" font-weight="500" fill="#fff">!</text>`;
-    const win = night ? '#F5C451' : '#F7D98F';
-    o += `<rect x="464" y="52" width="104" height="32" fill="${night ? '#3A4560' : '#EFE5CF'}"/><rect x="506" y="62" width="16" height="22" fill="${night ? '#2A3350' : '#A88F64'}"/><rect x="476" y="60" width="18" height="12" rx="1" fill="${win}"/><rect x="536" y="60" width="18" height="12" rx="1" fill="${win}"/>`;
-    o += '<path d="M464 53h104M506 62h16" stroke="#36251c" opacity=".28" stroke-width="2"/><path d="M510 66h8v5h-8Z" fill="#e1eef6" opacity=".8"/><circle cx="519" cy="75" r="1.2" fill="#ffd675"/>';
-    if (fleet) {
-      const bh = Math.round((16 * soc) / 100);
-      o += `<rect x="575" y="58" width="16" height="24" rx="3" fill="#5F5E5A"/><rect x="579" y="${80 - bh}" width="8" height="${bh}" rx="1" fill="${EH_TEAL}"/><rect x="580" y="55" width="6" height="3" rx="1" fill="#5F5E5A"/>`;
-      if (Math.abs(batt) > 0.05) o += `<rect x="579" y="61" width="8" height="2" rx="1" fill="${EH_TEAL}"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></rect>`;
-    }
-    o += `<g stroke="${pylon}" stroke-width="1.5" fill="none" stroke-linejoin="round"><path d="M632 84 L642 34 L652 84 M633 83L649 68 638 52M651 83L635 68 646 52"/><line x1="635" y1="68" x2="649" y2="68"/><line x1="638" y1="52" x2="646" y2="52"/><line x1="628" y1="40" x2="656" y2="40"/></g>`;
-    const wire = 'M568 64 Q600 46 628 40';
-    o += `<path d="${wire}" fill="none" stroke="${pylon}" stroke-width=".9"/>`;
-    if (grid < -0.05) o += dots(wire, EH_BLUE, 3, 1.8, 2.2);
-    if (grid > 0.05) o += dots('M628 40 Q600 46 568 64', '#888780', 3, 2, 2.2);
-    if (pv > 0.05 && batt > 0.05) o += dots('M520 46 L583 58', '#EF9F27', 2, 1.4, 1.8);
-    if (batt < -0.05) o += dots('M583 70 L568 70', '#5DCAA5', 2, 1.2, 1.8);
-    o += `<rect x="0" y="84" width="680" height="6" fill="${ground}"/></svg>`;
-    return o;
-  }
-
-  _sky() {
-    const L = this._data.live;
-    if (this._dark) return { sky: '#1C2740', ground: '#2E3A55', cloudy: false };
-    const cloudy = L.expected_kw != null && L.pv_kw != null && L.expected_kw > 0.3 && L.pv_kw / L.expected_kw < 0.5;
-    return cloudy ? { sky: '#E8ECEF', ground: '#B8B6A8', cloudy } : { sky: '#FBEFD6', ground: '#C9B28A', cloudy };
-  }
-
   _header() {
-    const d = this._data;
-    const st = this._status();
-    const fleet = d.batteries.fleet;
-    const night = !d.live.pv_kw || d.live.pv_kw < 0.02;
-    const sub = night
-      ? this._t('subline_night', { load: this._kw(d.live.load_kw), aut: d.batteries.autonomy_h != null ? `${this._num(d.batteries.autonomy_h, 0)} h` : '–' })
-      : this._t('subline_day', { sc: this._pct(d.today.self_consumption), soc: fleet?.soc != null ? this._pct(fleet.soc / 100) : '–' });
-    const textColor = this._dark ? '#F1EFE8' : '#412402';
-    const subColor = this._dark ? '#B4B2A9' : '#854F0B';
-    const tabs = EH_TABS.map(([key, icon]) => {
-      const dot = key === 'losses' && d.alerts.length && this._tab !== 'losses' ? '<span class="dot"></span>' : '';
-      return `<button class="tabpill ${this._tab === key ? 'on' : ''}" data-tab="${key}" title="${ehEsc(this._t(`tabs.${key}`))}" aria-label="${ehEsc(this._t(`tabs.${key}`))}">${ehIcon(icon, 20)}${dot}</button>`;
-    }).join('');
-    return `
-      <header class="banner ${this._collapsed ? 'collapsed' : ''}" style="--txt:${textColor};--sub:${subColor};--sky:${this._sky().sky};--ground:${this._sky().ground};--btn:${this._dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.6)'}">
-        ${this._scene(st)}
-        <div class="bar">
-          <button class="round menu" data-action="menu" aria-label="Menu">${ehIcon('menu', 20)}</button>
-          <div class="badge" style="${ehSolid(st.ic)};color:${st.ic}">${ehIcon('solar-power-variant', 22)}</div>
-          <div class="titles">
-            <div class="title"><span class="tname">${ehEsc(this._t('title'))}</span><span class="pill" style="${ehSolid(st.c)};color:${ehInk(st.c)}"><span class="long">${ehEsc(st.pill)}</span><span class="short">${ehEsc(st.short)}</span></span>${d.demo ? `<span class="pill demo">${ehEsc(this._t('demo'))}</span>` : ''}</div>
-            <div class="sub">${ehEsc(sub)} · ${ehEsc(this._t('kwp', { v: this._num(d.kwp, 1) }))}</div>
-          </div>
-          <div class="tabpills">${tabs}</div>
-          <button class="round bell" data-tab="losses" aria-label="${ehEsc(this._t('alerts_label'))}">${ehIcon('bell-outline', 18)}${d.alerts.length ? `<span class="count">${d.alerts.length}</span>` : ''}</button>
-          <button class="round refresh" data-action="refresh" aria-label="Refresh">${ehIcon('refresh', 18)}</button>
-        </div>
-      </header>
-      <nav class="tabs">${EH_TABS.map(([key]) => `<button class="tab ${this._tab === key ? 'on' : ''}" data-tab="${key}">${ehEsc(this._t(`tabs.${key}`))}${key === 'losses' && d.alerts.length ? '<span class="dot inline"></span>' : ''}</button>`).join('')}</nav>`;
+    return ehHeader(this);
   }
 
   // ---------- shared bits
@@ -385,7 +295,7 @@ export class EnergyHubPanel extends HTMLElement {
       const color = a.severity === 'error' ? EH_RED : a.severity === 'info' ? EH_BLUE : EH_AMBER;
       const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline' }[a.kind];
       const fill = (s) => Object.entries(p).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), s);
-      return `<button class="alert" data-tab="losses"><div class="pa" style="${ehTint(color)}">${ehIcon(icon, 18)}</div><div class="tt"><div class="a1">${ehEsc(fill(tpl[0]))}</div><div class="a2" style="color:${ehInk(color)}">${ehEsc(fill(tpl[1]))}</div></div>${ehIcon('chevron-right', 18)}</button>`;
+      return `<button class="alert" ${this._data.home ? 'data-tab="settings" data-alerts' : 'data-tab="losses"'}><div class="pa" style="${ehTint(color)}">${ehIcon(icon, 18)}</div><div class="tt"><div class="a1">${ehEsc(fill(tpl[0]))}</div><div class="a2" style="color:${ehInk(color)}">${ehEsc(fill(tpl[1]))}</div></div>${ehIcon('chevron-right', 18)}</button>`;
     });
     return `<div class="grid-auto">${tiles.join('')}</div>`;
   }
@@ -1368,7 +1278,9 @@ export class EnergyHubPanel extends HTMLElement {
   _unitHint(role) {
     const r = String(role);
     if (r.includes('.')) return r.endsWith('.soc') ? this._t('uh', { u: '%' }) : this._t('uh', { u: 'W' });
-    if (r === 'tariff_color') return this._t('uh_color');
+    if (r.startsWith('tariff_color')) return this._t('uh_color');
+    if (r === 'ecowatt') return '';
+    if (r === 'water_meter' || r === 'gas_meter') return this._t('uh', { u: 'm³' });
     if (r === 'weather') return '';
     if (r === 'irradiance') return this._t('uh', { u: 'W/m²' });
     if (r.includes('energy')) return this._t('uh', { u: 'kWh' });
@@ -1545,11 +1457,18 @@ export class EnergyHubPanel extends HTMLElement {
       ['planes', !d.kwp_estimated, d.kwp_estimated ? this._t('kwp_estimated') : this._t('kwp', { v: this._num(d.kwp, 1) }), { sub: 'sources' }],
       ['tariff', !!d.finances.net_cost, d.finances.net_cost ? this._eur(d.finances.net_cost, 0) : this._t('no_cost'), { yaml: 'energy_hub:\n  tariff:\n    import: 0.2016\n    export: 0.04\n  installation:\n    cost: 9000\n    subsidy: 0\n    commissioned: 2024-01-01\n' }],
     ];
+    if (d.home) {
+      // Without solar panels: the meter, the contract, and the batteries when there are some.
+      const known = d.home.tariff.known;
+      const contract = ['contract', known, d.home.offer?.name || this._t(known ? 'import_price' : 'no_contract'), { yaml: 'energy_hub:\n  tariff:\n    contract: hphc\n    kva: 6\n    offpeak: "22:00-06:00"\n' }];
+      checks.splice(0, checks.length, ...checks.filter(([key, ok]) => key === 'grid' || (key === 'battery' && ok)), contract);
+    }
     const okCount = checks.filter((c) => c[1]).length;
     const action = (a) => (a?.sub ? `<button class="copy ghost" data-sub="${a.sub}">${ehIcon('chevron-right', 14)} ${ehEsc(this._t('open'))}</button>` : a?.yaml ? this._snip(a.yaml) : a?.link ? `<a class="copy" href="${a.link}" target="_top">${ehIcon('chevron-right', 14)} ${ehEsc(this._t('open'))}</a>` : '');
     let o = `<div class="ringrow"><div class="tile col"><svg width="90" height="90" viewBox="0 0 90 90" role="img" aria-label="${okCount}/${checks.length}"><circle cx="45" cy="45" r="36" fill="none" stroke="var(--divider-color)" stroke-width="8"/><circle cx="45" cy="45" r="36" fill="none" stroke="#639922" stroke-width="8" stroke-linecap="round" transform="rotate(-90 45 45)" stroke-dasharray="${((226 * okCount) / checks.length).toFixed(0)} 227"/><text x="45" y="50" text-anchor="middle" class="svgth">${okCount}/${checks.length}</text></svg><div class="t1">${ehEsc(this._t('health_title'))}</div></div><section class="box">`;
-    o += checks.map(([key, ok, detail, act]) => `<div class="check"><span class="pa sm" style="${ehTint(ok ? EH_OK : EH_AMBER)}">${ehIcon(ok ? 'check' : 'alert-outline', 14)}</span><div class="tt"><div class="a1">${ehEsc(this._t(`checks.${key}`))}</div><div class="t3">${ehEsc(detail || this._t('check_missing'))}</div></div>${ok ? '' : action(act)}</div>`).join('');
+    o += checks.map(([key, ok, detail, act]) => `<div class="check"><span class="pa sm" style="${ehTint(ok ? EH_OK : EH_AMBER)}">${ehIcon(ok ? 'check' : 'alert-outline', 14)}</span><div class="tt"><div class="a1">${ehEsc(this._t(key === 'contract' ? key : `checks.${key}`))}</div><div class="t3">${ehEsc(detail || this._t('check_missing'))}</div></div>${ok ? '' : action(act)}</div>`).join('');
     o += '</section></div>';
+    if (d.home) return o;
     o += this._box(this._t('schematic'), this._t('schematic_hint'), `${this._schematic()}${this._nodeDetail()}`);
     const cap = (kind) => (Array.isArray(s[kind]) ? s[kind] : []).reduce((a, u) => a + (Number(u.kwp) || 0), 0);
     const unitRow = (kind, label) => {
@@ -1682,7 +1601,9 @@ export class EnergyHubPanel extends HTMLElement {
       const crow = (c) => `<tr><td><span style="color:${c.color}">●</span> ${ehEsc(c.name)}</td><td>${c.import_price != null ? `${this._eur(c.import_price, 4)} /kWh` : ehEsc(this._t('contract_price'))}</td><td>${ehEsc(this._t(c.separate_meter ? 'own_meter' : 'main_meter'))}</td></tr>`;
       o += this._box(this._t('consumers_box'), '', `<table class="roles">${cons.map(crow).join('')}</table>${this._snip(`energy_hub:\n  consumers:\n    ${cons[0].key}:\n      import_price: ${cons[0].import_price ?? 0.24}\n      separate_meter: ${cons[0].separate_meter ? 'true' : 'false'}\n`)}`);
     }
-    o += this._box(this._t('installation_box'), '', `<table class="roles">${row(this._t('cost'), inst.cost != null ? this._eur(inst.cost, 0) : '–')}${row(this._t('subsidy'), inst.subsidy != null ? this._eur(inst.subsidy, 0) : '–')}${row(this._t('net_cost_label'), F.net_cost != null ? this._eur(F.net_cost, 0) : '–')}${row(this._t('commissioned'), inst.commissioned ? new Date(`${inst.commissioned}T12:00`).toLocaleDateString(this._locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '–')}${row(this._t('inverter_replacement'), `${this._eur(F.inverter_replacement_cost, 0)} · ${this._t('after_years', { v: this._num(F.inverter_lifetime_years, 0) })}`)}</table>${this._snip(`energy_hub:\n  installation:\n    cost: ${inst.cost ?? 9000}\n    subsidy: ${inst.subsidy ?? 0}\n    commissioned: ${inst.commissioned ?? '2024-01-01'}\n`)}`);
+    if (d.home) {
+      o += this._box(this._t('tabs.budget'), '', `<table class="roles">${row(this._t('hv.a_month'), s.budget ? this._eur(s.budget, 0) : ehEsc(this._t('hv.no_budget')))}</table>${this._snip(`energy_hub:\n  budget: ${s.budget || 120}\n`)}`);
+    } else o += this._box(this._t('installation_box'), '', `<table class="roles">${row(this._t('cost'), inst.cost != null ? this._eur(inst.cost, 0) : '–')}${row(this._t('subsidy'), inst.subsidy != null ? this._eur(inst.subsidy, 0) : '–')}${row(this._t('net_cost_label'), F.net_cost != null ? this._eur(F.net_cost, 0) : '–')}${row(this._t('commissioned'), inst.commissioned ? new Date(`${inst.commissioned}T12:00`).toLocaleDateString(this._locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '–')}${row(this._t('inverter_replacement'), `${this._eur(F.inverter_replacement_cost, 0)} · ${this._t('after_years', { v: this._num(F.inverter_lifetime_years, 0) })}`)}</table>${this._snip(`energy_hub:\n  installation:\n    cost: ${inst.cost ?? 9000}\n    subsidy: ${inst.subsidy ?? 0}\n    commissioned: ${inst.commissioned ?? '2024-01-01'}\n`)}`);
     o += this._historyBox(row);
     return `${o}<div class="hint">${ehEsc(this._t('yaml_wins'))}</div>`;
   }
@@ -1744,8 +1665,14 @@ export class EnergyHubPanel extends HTMLElement {
     if (this._error) body = `<div class="empty">${ehEsc(this._t('not_loaded'))}<br><small>${ehEsc(this._error)}</small></div>`;
     else if (!this._data) body = `<div class="empty">${ehEsc(this._t('loading'))}</div>`;
     else {
-      const content = { overview: this._overview, production: this._production, batteries: this._batteries, losses: this._losses, finances: this._finances, settings: this._settingsTab }[this._tab] || this._overview;
-      body = `${this._header()}<main>${content.call(this)}</main>`;
+      // A tab of the other view (an old link, a home whose panels were just found) shows the Overview.
+      if (!ehTabs(this._data).some(([k]) => k === this._tab)) this._tab = 'overview';
+      this._snips = [];
+      const content = this._data.home
+        ? { overview: ehHomeOverview, consumption: ehHomeConsumption, budget: ehHomeBudget, meters: ehHomeMeters }[this._tab]
+        : { overview: this._overview, production: this._production, losses: this._losses, finances: this._finances }[this._tab];
+      const shared = { batteries: this._batteries, settings: this._settingsTab }[this._tab];
+      body = `${this._header()}<main class="${this._data.home ? 'home' : ''}">${(shared || content).call(this, this)}</main>`;
     }
     const scroll = this.shadowRoot.querySelector('.scroll');
     const top = scroll?.scrollTop || 0;
@@ -1767,7 +1694,13 @@ export class EnergyHubPanel extends HTMLElement {
 
   _bind() {
     const root = this.shadowRoot;
-    for (const el of root.querySelectorAll('[data-tab]')) el.addEventListener('click', () => this._setTab(el.dataset.tab));
+    for (const el of root.querySelectorAll('[data-tab]')) {
+      el.addEventListener('click', () => {
+        // The bell and the alerts of a home without solar open the alerts of the settings.
+        if ('alerts' in el.dataset) this._sub = 'alerts';
+        this._setTab(el.dataset.tab);
+      });
+    }
     for (const el of root.querySelectorAll('[data-phone]')) {
       el.addEventListener('click', async () => {
         const res = await this._hass.callWS({ type: 'energy_hub/set_phone_header', phone_header: el.dataset.phone });
