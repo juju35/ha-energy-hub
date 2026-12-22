@@ -289,12 +289,13 @@ def test_offers_by_power_and_overrides():
             "base": {"prices": {"base": 0.18}},
             "mine": {"kind": "hphc", "subscription": 150, "prices": {"hp": 0.2, "hc": 0.1}},
             "odd": {"kind": "nope"},
+            "short": {"kind": "hphc", "prices": {"hp": 0.2}},
         },
     )
     by_key = {o.key: o for o in mine}
     assert by_key["base"].prices["base"] == 0.18 and by_key["base"].custom
     assert by_key["mine"].subscription == 150 and by_key["mine"].custom
-    assert "odd" not in by_key
+    assert "odd" not in by_key and "short" not in by_key
 
 
 def test_compare_ranks_offers_and_scales_to_a_year():

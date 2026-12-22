@@ -133,6 +133,8 @@ COLOR_NAMES = {
 }
 
 
+# The prices an offer of each kind needs.
+PRICE_KEYS = {spec["kind"]: tuple(next(iter(spec["prices"].values()))) for spec in OFFERS.values()}
 DAY_KINDS = {"tempo": ("blue", "white", "red"), "flex": ("eco", "sobriety"), "ejp": ("normal", "ejp")}
 
 
@@ -283,6 +285,13 @@ class Offer:
         return sum(share * p.get(f"{c}_{period}", 0.0) for c, share in mix.items())
 
 
+def missing_prices(key: str, offer: dict[str, Any]) -> list[str]:
+    """The prices a custom offer of the YAML lacks (one of EDF's offers keeps the embedded ones)."""
+    if key in OFFERS:
+        return []
+    return [p for p in PRICE_KEYS.get(offer.get("kind") or "", ()) if p not in (offer.get("prices") or {})]
+
+
 def _by_kva(table: dict[int, Any], kva: int) -> Any:
     keys = sorted(k for k in table if k <= kva)
     return table[keys[-1]] if keys else None
@@ -295,8 +304,8 @@ def offers(
     contract: str | None = None,
 ) -> list[Offer]:
     """Every offer available at ``kva`` (an offer starting above it is left out), with the user's overrides: a key
-    of ``OFFERS`` gets its subscription / prices replaced, any other key is a custom offer of one of the kinds. An offer
-    no longer sold is listed for the home whose ``contract`` it is only."""
+    of ``OFFERS`` gets its subscription / prices replaced, any other key is a custom offer of one of the kinds, left
+    out when a price is missing. An offer no longer sold is listed for the home whose ``contract`` it is only."""
     overrides = overrides or {}
     out = []
     for key, spec in OFFERS.items():
@@ -320,7 +329,7 @@ def offers(
             )
         )
     for key, o in overrides.items():
-        if key in OFFERS or o.get("kind") not in {s["kind"] for s in OFFERS.values()}:
+        if key in OFFERS or o.get("kind") not in PRICE_KEYS or missing_prices(key, o):
             continue
         out.append(
             Offer(

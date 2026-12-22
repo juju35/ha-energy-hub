@@ -308,6 +308,18 @@ energy_hub:
   notify: notify.mobile_app_phone # default: Notify Hub when installed
 ```
 
+Prices an added offer needs, by `kind` (an offer that lacks one is left out, with a warning in the log):
+
+| `kind` | `prices` |
+|---|---|
+| `base` | `base` |
+| `hphc` | `hp`, `hc` |
+| `tempo` | `blue_hc`, `blue_hp`, `white_hc`, `white_hp`, `red_hc`, `red_hp` |
+| `ejp` | `normal`, `peak` |
+| `weekend` | `week`, `weekend` |
+| `weekend_hphc` | `hp`, `hc`, `weekend` |
+| `flex` | `eco_hp`, `eco_hc`, `sobriety_hp`, `sobriety_hc` |
+
 </details>
 
 Good to know:

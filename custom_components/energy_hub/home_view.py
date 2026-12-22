@@ -55,6 +55,10 @@ SCARCE_DAY = {"tempo": "red", "ejp": "ejp"}
 def _colors(history: History, reading: Reading | None, now: datetime) -> dict[str, str]:
     """The kind of each day (Tempo colour, EJP or Zen Flex day) recorded, with today's and tomorrow's when announced."""
     colors = {k: d["color"] for k, d in history.days.items() if d.get("color")}
+    # Announced the day before, for the hours before today's own entity is read.
+    announced = (history.days.get((now.date() - timedelta(days=1)).isoformat()) or {}).get("color_next")
+    if announced and announced[0] == now.date().isoformat():
+        colors.setdefault(*announced)
     if reading and reading.day_color:
         colors[now.date().isoformat()] = reading.day_color
     if reading and reading.next_color:
@@ -509,8 +513,13 @@ def build(
     yesterday = history.days.get((today - timedelta(days=1)).isoformat())
     month = _month(history, cfg, offer, known, now)
     month_days = [history.days[k] for k in ordered if k.startswith(key[:7])]
-    month_off = [_cached_off_kwh(history, k, offer, today) for k in ordered if k.startswith(key[:7])]
-    month_slots = sum(sum(d.get("imp48") or ()) for d in month_days)
+    # The days whose off-peak part is known only: an EJP day or not, when not recorded, counts on neither side.
+    month_off = [
+        (off, sum(history.days[k].get("imp48") or ()))
+        for k in ordered
+        if k.startswith(key[:7]) and (off := _cached_off_kwh(history, k, offer, today)) is not None
+    ]
+    month_slots = sum(kwh for _, kwh in month_off)
     kw = reading.grid_kw if reading and reading.grid_kw is not None else reading.load_kw if reading else None
     spend = _ranking(month_days, inst, cfg, known, standby_kw)
     if month and month["subscription"]:
@@ -539,11 +548,7 @@ def build(
             "peak_at": rec.get("grid_peak_at"),
         },
         "avg_day_kwh": _r(recent_kwh / len(recent), 1) if recent else None,
-        "month_off_share": (
-            _r(sum(v or 0.0 for v in month_off) / month_slots, 3)
-            if offer and offer.has_offpeak and month_slots > 0.01
-            else None
-        ),
+        "month_off_share": (_r(sum(off for off, _ in month_off) / month_slots, 3) if month_slots > 0.01 else None),
         "month": month,
         "periods": _periods(history, cfg, offer, known, today),
         "heat": [

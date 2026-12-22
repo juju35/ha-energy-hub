@@ -402,6 +402,8 @@ class History:
                 record["unavailable"] += reading.expected_kw * h
         if reading.day_color:
             record["color"] = reading.day_color
+        if reading.next_color:
+            record["color_next"] = list(reading.next_color)
         if reading.grid_kw is not None and reading.grid_kw > record.get("grid_peak", 0.0):
             record["grid_peak"] = reading.grid_kw
             record["grid_peak_at"] = local.isoformat()

@@ -182,6 +182,36 @@ def test_ejp_day():
     assert home["offer"]["kind"] == "ejp" and home["kva"] == 12
 
 
+def test_ejp_month_share_leaves_unknown_days_out():
+    history = History()
+    _run(history, NOW - timedelta(days=5), NOW - timedelta(days=2), lambda _t: 1.0, import_price=0.1789)
+    home = _ejp_home(history, import_price=0.1789, day_color="normal")
+    assert home["month_off_share"] == 1.0
+
+
+def test_day_kind_announced_the_day_before_holds_after_midnight():
+    history = History()
+    eve = NOW.replace(hour=20)
+    _run(history, eve, eve + timedelta(hours=3), lambda _t: 1.0, day_color="normal", next_color=("2026-12-18", "ejp"))
+    night = datetime(2026, 12, 18, 0, 30, tzinfo=TZ)
+    last = _run(history, night, night, lambda _t: 1.0)
+    cfg = parse({"tariff": {"contract": "ejp", "kva": 12}})
+    tariff = build_snapshot(history, _home(), cfg, last, night)["home"]["tariff"]
+    assert (tariff["off"], tariff["color"]) == (True, "normal")
+    assert [(b["start"], b["off"]) for b in tariff["bands"]] == [(0, True), (60, True), (420, False)]
+
+
+def test_tariff_warnings(caplog):
+    parse({"tariff": {"contract": "ejp", "kva": 6}})
+    assert "no ejp price at 6 kVA" in caplog.text
+    caplog.clear()
+    parse({"tariff": {"offers": {"mine": {"kind": "ejp", "prices": {"normal": 0.17}}, "base": {"prices": {}}}}})
+    assert "offer mine left out of the comparison, prices missing: peak" in caplog.text
+    caplog.clear()
+    parse({"tariff": {"contract": "ejp", "offers": {"mine": {"kind": "ejp", "prices": {"normal": 0.1, "peak": 0.4}}}}})
+    assert not caplog.text
+
+
 def test_ejp_tomorrow_is_advised_and_an_unknown_day_claims_nothing():
     home = _ejp_home(History(), import_price=0.1789, day_color="normal", next_color=("2026-12-18", "ejp"))
     assert home["tariff"]["off"] is True and home["advice"]["kind"] == "ejp" and home["advice"]["price"] == 0.4324

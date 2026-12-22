@@ -60,6 +60,7 @@ energy_hub:
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
@@ -68,7 +69,8 @@ import voluptuous as vol
 from homeassistant.helpers import config_validation as cv
 
 from .analytics.clearsky import Plane
-from .analytics.tariffs import CONTRACTS
+from .analytics.tariffs import CONTRACTS, missing_prices
+from .analytics.tariffs import offers as tariff_offers
 from .const import (
     CONF_AZIMUTH,
     CONF_BATTERIES,
@@ -117,6 +119,7 @@ ROLES = (
 ANNOUNCED_ROLES = ("tariff_color_next", "ecowatt")
 # Shown by the view without solar only.
 HOME_ROLES = ("water_meter", "gas_meter")
+_LOGGER = logging.getLogger(__name__)
 KINDS = ("base", "hphc", "tempo", "ejp", "weekend", "weekend_hphc", "flex")
 OFFPEAK_RE = r"^\s*\d{1,2}:\d{2}-\d{1,2}:\d{2}(\s*,\s*\d{1,2}:\d{2}-\d{1,2}:\d{2})*\s*$"
 
@@ -468,6 +471,20 @@ def net_cost(cfg: HubConfig) -> float | None:
     return sum(parts) if parts else None
 
 
+def _check_tariff(tariff: dict[str, Any]) -> None:
+    """Say in the log what the tariff block asks for and will not get."""
+    contract, kva = tariff.get("contract"), tariff.get("kva")
+    if contract and kva and contract not in {o.key for o in tariff_offers(kva, contract=contract)}:
+        _LOGGER.warning(
+            "Energy Hub: no %s price at %s kVA, the flat price (tariff: import:) is used instead", contract, kva
+        )
+    for key, offer in (tariff.get("offers") or {}).items():
+        if missing := missing_prices(key, offer):
+            _LOGGER.warning(
+                "Energy Hub: offer %s left out of the comparison, prices missing: %s", key, ", ".join(missing)
+            )
+
+
 def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> HubConfig:
     """HubConfig from the YAML block (validated here) and the entry's options.
 
@@ -479,6 +496,7 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
     data = YAML_SCHEMA(dict(raw or {}))
     tariff = data[CONF_TARIFF] or YAML_SCHEMA({})[CONF_TARIFF]
     price_set = "import" in tariff
+    _check_tariff(tariff)
     tariff = {"import": 0.2016, "export": 0.04, "currency": "EUR", **tariff}
     inst = {
         "subsidy": 0.0,

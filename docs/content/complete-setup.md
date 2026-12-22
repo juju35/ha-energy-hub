@@ -147,7 +147,7 @@ energy_hub:
 With another supplier, give a flat price instead: `tariff: import: 0.21`. The costs then use that price, without off-peak hours nor subscription.
 
 - **Tempo**: install [RTE Tempo](https://github.com/hekmon/rtetempo) or [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) for the colour of today and tomorrow.
-- **EJP**: write `contract: ejp` and your `kva:` (9 or more). No integration is detected for the EJP days: give the entities that tell whether today and tomorrow are EJP days, as shown below.
+- **EJP**: write `contract: ejp` and your `kva:` (9, 12, 15, 18 or 36; with another one, the flat price is used). No integration is detected for the EJP days: give the entities that tell whether today and tomorrow are EJP days, as shown below.
 - **EcoWatt**: [My EcoWatt by RTE](https://github.com/kamaradclimber/rte-ecowatt), [EcoWatt](https://github.com/adetante/ha-ecowatt) and MyElectricalData are detected. Another source: `entities: ecowatt:`, one entity per day, today first.
 - **Water and gas**: add the meters to the Energy dashboard, or choose them in **Settings → Sources → Entities** (Water meter, Gas meter). Their price comes from the dashboard's fixed price, or from `tariff: water:` and `tariff: gas:`, per unit of the meter.
 - **What uses electricity**: add your measured appliances to the Energy dashboard as **individual devices**. The more are measured, the smaller the *Rest of the home*.
