@@ -146,6 +146,8 @@ def energy_kwh(state: State | None) -> float | None:
 
 
 class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    # The options in use: a change to them reloads the entry
+    applied_options: dict[str, Any] | None = None
     config_entry: EnergyHubConfigEntry
 
     def __init__(self, hass: HomeAssistant, entry: EnergyHubConfigEntry, cfg: HubConfig) -> None:

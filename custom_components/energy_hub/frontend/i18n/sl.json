@@ -9,6 +9,9 @@
     "settings": "Nastavitve"
   },
   "demo": "Demo",
+  "phone_header": "Glava na telefonu",
+  "phone_normal": "Običajna",
+  "phone_tall": "Visoka",
   "loading": "Nalaganje Energy Hub…",
   "not_loaded": "Energy Hub ni naložen.",
   "producing": "Proizvaja {v}",

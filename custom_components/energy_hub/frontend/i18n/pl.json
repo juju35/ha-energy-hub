@@ -9,6 +9,9 @@
     "settings": "Ustawienia"
   },
   "demo": "Demo",
+  "phone_header": "Nagłówek na telefonie",
+  "phone_normal": "Normalny",
+  "phone_tall": "Wysoki",
   "loading": "Ładowanie Energy Hub…",
   "not_loaded": "Energy Hub nie jest załadowany.",
   "producing": "Produkcja {v}",

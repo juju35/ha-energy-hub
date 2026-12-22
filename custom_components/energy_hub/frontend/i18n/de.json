@@ -9,6 +9,9 @@
     "settings": "Einstellungen"
   },
   "demo": "Demo",
+  "phone_header": "Kopfzeile auf dem Smartphone",
+  "phone_normal": "Normal",
+  "phone_tall": "Hoch",
   "loading": "Energy Hub wird geladen…",
   "not_loaded": "Energy Hub ist nicht geladen.",
   "producing": "Erzeugt {v}",

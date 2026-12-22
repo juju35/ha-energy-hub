@@ -9,6 +9,9 @@
     "settings": "Nastavenia"
   },
   "demo": "Demo",
+  "phone_header": "Hlavička v telefóne",
+  "phone_normal": "Normálna",
+  "phone_tall": "Vysoká",
   "loading": "Načítava sa Energy Hub…",
   "not_loaded": "Energy Hub nie je načítaný.",
   "producing": "Vyrába {v}",

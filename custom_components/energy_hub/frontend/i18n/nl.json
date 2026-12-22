@@ -9,6 +9,9 @@
     "settings": "Instellingen"
   },
   "demo": "Demo",
+  "phone_header": "Koptekst op telefoons",
+  "phone_normal": "Normaal",
+  "phone_tall": "Hoog",
   "loading": "Energy Hub laden…",
   "not_loaded": "Energy Hub is niet geladen.",
   "producing": "Produceert {v}",

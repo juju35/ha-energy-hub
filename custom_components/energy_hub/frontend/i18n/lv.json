@@ -9,6 +9,9 @@
     "settings": "Iestatījumi"
   },
   "demo": "Demo",
+  "phone_header": "Galvene tālrunī",
+  "phone_normal": "Parasta",
+  "phone_tall": "Augsta",
   "loading": "Ielādē Energy Hub…",
   "not_loaded": "Energy Hub nav ielādēts.",
   "producing": "Ražo {v}",

@@ -9,6 +9,9 @@
     "settings": "Beállítások"
   },
   "demo": "Demó",
+  "phone_header": "Fejléc telefonon",
+  "phone_normal": "Normál",
+  "phone_tall": "Magas",
   "loading": "Energy Hub betöltése…",
   "not_loaded": "Az Energy Hub nincs betöltve.",
   "producing": "Termel {v}",

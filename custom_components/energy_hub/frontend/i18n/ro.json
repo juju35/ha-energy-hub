@@ -9,6 +9,9 @@
     "settings": "Setări"
   },
   "demo": "Demo",
+  "phone_header": "Antet pe telefon",
+  "phone_normal": "Normal",
+  "phone_tall": "Înalt",
   "loading": "Se încarcă Energy Hub…",
   "not_loaded": "Energy Hub nu este încărcat.",
   "producing": "Produce {v}",

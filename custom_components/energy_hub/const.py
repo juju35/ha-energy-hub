@@ -5,11 +5,14 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "energy_hub"
-VERSION: Final = "1.21.0"
+VERSION: Final = "1.22.0"
 
 # Options of the entry (set in the UI or in YAML; YAML wins).
 CONF_DEMO: Final = "demo"
 CONF_SHOW_PANEL: Final = "show_panel"
+# The panel's header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
+CONF_PHONE_HEADER: Final = "phone_header"
+PHONE_HEADERS: Final = ("normal", "tall")
 
 # YAML keys
 CONF_PLANES: Final = "planes"

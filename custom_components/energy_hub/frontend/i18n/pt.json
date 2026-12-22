@@ -9,6 +9,9 @@
     "settings": "Definições"
   },
   "demo": "Demo",
+  "phone_header": "Cabeçalho no telemóvel",
+  "phone_normal": "Normal",
+  "phone_tall": "Alto",
   "loading": "A carregar o Energy Hub…",
   "not_loaded": "O Energy Hub não está carregado.",
   "producing": "A produzir {v}",

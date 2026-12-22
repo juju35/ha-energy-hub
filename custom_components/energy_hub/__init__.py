@@ -25,6 +25,7 @@ from .const import (
     CONF_ENTITIES,
     CONF_IGNORE,
     CONF_PANELS,
+    CONF_PHONE_HEADER,
     CONF_PLANES,
     CONF_SHOW_PANEL,
     CONF_STRINGS,
@@ -34,6 +35,7 @@ from .const import (
     PANEL_ICON,
     PANEL_TITLE,
     PANEL_URL_PATH,
+    PHONE_HEADERS,
     VERSION,
 )
 from .coordinator import EnergyHubConfigEntry, EnergyHubCoordinator
@@ -58,6 +60,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_settings)
     websocket_api.async_register_command(hass, ws_set_entities)
+    websocket_api.async_register_command(hass, ws_set_phone_header)
     websocket_api.async_register_command(hass, ws_set_installation)
     websocket_api.async_register_command(hass, ws_rebuild_history)
     if DOMAIN in config:
@@ -85,6 +88,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) ->
     coordinator = EnergyHubCoordinator(hass, entry, cfg)
     await coordinator.async_setup()
     await coordinator.async_config_entry_first_refresh()
+    coordinator.applied_options = _applied(entry)
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
@@ -104,7 +108,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -
     return unloaded
 
 
+def _applied(entry: EnergyHubConfigEntry) -> dict[str, Any]:
+    """The options the integration runs on: all of them but the panel's look."""
+    return {k: v for k, v in entry.options.items() if k != CONF_PHONE_HEADER}
+
+
 async def _async_reload(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> None:
+    if entry.runtime_data.applied_options == _applied(entry):
+        return
     await hass.config_entries.async_reload(entry.entry_id)
 
 
@@ -183,14 +194,33 @@ def ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         return
     connection.send_result(
         msg["id"],
-        settings_payload(
-            coordinator.cfg,
-            coordinator.installation,
-            yaml_configured=DATA_YAML in hass.data,
-            show_panel=coordinator.config_entry.options.get(CONF_SHOW_PANEL, True),
-            notify=coordinator.notify_target,
-        ),
+        {
+            **settings_payload(
+                coordinator.cfg,
+                coordinator.installation,
+                yaml_configured=DATA_YAML in hass.data,
+                show_panel=coordinator.config_entry.options.get(CONF_SHOW_PANEL, True),
+                notify=coordinator.notify_target,
+            ),
+            CONF_PHONE_HEADER: coordinator.config_entry.options.get(CONF_PHONE_HEADER, "normal"),
+        },
     )
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): "energy_hub/set_phone_header", vol.Required(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS)}
+)
+@callback
+def ws_set_phone_header(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Save the panel's header on phones; the integration keeps running."""
+    entries = _loaded_entries(hass)
+    if not entries:
+        connection.send_error(msg["id"], "not_loaded", "Energy Hub is not loaded")
+        return
+    choice = {CONF_PHONE_HEADER: msg[CONF_PHONE_HEADER]}
+    hass.config_entries.async_update_entry(entries[0], options={**entries[0].options, **choice})
+    connection.send_result(msg["id"], choice)
 
 
 @websocket_api.require_admin

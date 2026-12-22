@@ -9,6 +9,9 @@
     "settings": "Inställningar"
   },
   "demo": "Demo",
+  "phone_header": "Sidhuvud på telefon",
+  "phone_normal": "Normal",
+  "phone_tall": "Hög",
   "loading": "Läser in Energy Hub…",
   "not_loaded": "Energy Hub är inte inläst.",
   "producing": "Producerar {v}",
