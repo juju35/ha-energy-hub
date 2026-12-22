@@ -12,7 +12,8 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import HomeAssistant, State, callback
+from homeassistant.core import CoreState, HomeAssistant, State, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.translation import async_get_translations
@@ -172,6 +173,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._notified: dict[str, str] = {}
         # Last change of energy per consumer known by its energy only: {key: (changed at, kWh, kW, interval s)}.
         self._energy_seen: dict[str, tuple[float, float, float | None, float | None]] = {}
+        # Since when each entity in use has had no usable value: {entity_id: timestamp}.
+        self._down_since: dict[str, float] = {}
         self.reading: Reading | None = None
         self._rebuild_lock = asyncio.Lock()
         # Set at unload: a rebuild finishing afterwards must not save over the reloaded entry's history.
@@ -348,6 +351,18 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         configuration.yaml, so saving the form never copies them into the options (where they would win)."""
         return dict(self.config_entry.options.get(CONF_ENTITIES) or {})
 
+    def _retired_devices(self) -> set[str]:
+        """The entities of the Energy dashboard's individual devices that were disabled or deleted (an air conditioner
+        put away for the winter): the device stays listed there, but nothing is expected from it."""
+        registry = er.async_get(self.hass)
+
+        def retired(entity_id: str) -> bool:
+            entry = registry.async_get(entity_id)
+            return self.hass.states.get(entity_id) is None and (entry is None or entry.disabled)
+
+        devices = [c for c in self.installation.consumers if c.platform == "energy"]
+        return {e for c in devices for e in (c.power, c.energy) if e and retired(e)}
+
     # ---- reading the states
     def _read(self, now) -> tuple[Reading, dict[str, float]]:
         inst = self.installation
@@ -356,7 +371,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         stale: list[str] = []
         # Not watched: what is unknown between two announcements, and the meters a solar home does not show.
         unwatched = (*ANNOUNCED_ROLES, *(() if self.home_view else HOME_ROLES))
-        ignored = {e for role in unwatched for e in role_entities(inst, role)}
+        ignored = {e for role in unwatched for e in role_entities(inst, role)} | self._retired_devices()
         for entity_id in inst.entity_ids():
             state = get(entity_id)
             if entity_id in ignored:
@@ -367,6 +382,10 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 continue
             age = now - state.last_reported if hasattr(state, "last_reported") else now - state.last_updated
             ages[entity_id] = round(age.total_seconds())
+
+        t = now.timestamp()
+        self._down_since = {e: self._down_since.get(e, t) for e in stale}
+        down = sorted(e for e, since in self._down_since.items() if t - since >= STALE_SECONDS)
 
         def role_kw(role: str) -> float | None:
             """The first entity of the role that answers: that is the alternative-source fallback."""
@@ -488,7 +507,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 strings=strings,
                 batteries=batteries,
                 consumers=consumers,
-                stale=sorted(stale),
+                # While Home Assistant starts, the integrations are still loading: not a gap in the data.
+                stale=sorted(stale) if self.hass.state is CoreState.running else [],
+                down=down,
                 offline=offline,
                 priced=priced,
                 next_color=self._next_color(now),

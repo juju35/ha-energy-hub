@@ -432,6 +432,7 @@ class DemoPlant:
             load_kw=round(load + ev, 3),
             grid_kw=None if meter_out else round(load + batt - pv, 3),
             stale=[METER] if meter_out else [],
+            down=[METER] if meter_out else [],
             expected_kw=round(cs * min(weather(local.date()) + 0.04, 1.0), 3),
             clearsky_kw=round(cs, 3),
             units={k: round(v, 4) for k, v in panels.items()},

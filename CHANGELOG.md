@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.23.1 - 2026-12-22
+
+### Fixes
+- Raise no "Source not updating" alert for an individual device of the Energy dashboard that is disabled in Home Assistant or deleted from it.
+- Wait 10 minutes without a value before that alert: a restart of Home Assistant no longer raises it, nor leaves gaps in the data quality.
+- Name the missing entities in Settings → Alerts, and list only the rules that apply: none about panels without solar, none about batteries without a battery.
+
 ## 1.23.0 - 2026-12-22
 
 ### Features

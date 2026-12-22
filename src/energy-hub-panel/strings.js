@@ -354,7 +354,7 @@ export const EH_I18N = {
       soiling: 'more than 3 % lost to soiling',
       cell_drift: 'cell spread reaching 50 mV within 14 days',
       battery_exchange: 'more than 0.1 kW sent from one battery into another',
-      stale: 'an entity in use unavailable',
+      stale: 'an entity in use unavailable for 10 minutes',
     },
     hv: {
       peak: 'Peak hours',

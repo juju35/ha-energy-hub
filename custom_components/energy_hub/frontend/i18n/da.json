@@ -387,7 +387,7 @@
     "soiling": "mere end 3 % tabt til snavs",
     "cell_drift": "cellespredning når 50 mV inden for 14 dage",
     "battery_exchange": "mere end 0,1 kW sendt fra et batteri til et andet",
-    "stale": "en brugt enhed er utilgængelig"
+    "stale": "en brugt enhed er utilgængelig i 10 minutter"
   },
   "beta": "beta",
   "comparator": "Sammenligning af tilbud",

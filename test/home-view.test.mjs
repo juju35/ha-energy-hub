@@ -163,3 +163,19 @@ test('a battery whose level is unknown shows a dash, not 0 %', () => {
   assert.match(html, /<div class="t2">–<\/div>/);
   assert.doesNotMatch(html, /<div class="t2">0\s?%<\/div>/);
 });
+
+test('the alert rules listed are those that apply, with the missing entities named', () => {
+  const rules = (which, change) => {
+    const p = panel(which, change);
+    p._sub = 'alerts';
+    return render(p, 'settings');
+  };
+  const home = rules('home', (d) => {
+    d.alerts = [{ kind: 'stale', severity: 'warning', entities: ['sensor.meter'] }];
+  });
+  const K = E.EH_I18N.en.alert_kind;
+  for (const k of ['clipping', 'string_lagging', 'shading', 'soiling', 'cell_drift', 'battery_exchange']) assert.ok(!home.includes(K[k]), k);
+  assert.ok(home.includes(K.stale) && home.includes('<code>sensor.meter</code>'));
+  const solar = rules('solar');
+  for (const k of Object.keys(K)) assert.ok(solar.includes(K[k]), k);
+});

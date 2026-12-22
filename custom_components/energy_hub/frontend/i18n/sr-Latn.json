@@ -387,7 +387,7 @@
     "soiling": "više od 3 % izgubljeno zbog prljavštine",
     "cell_drift": "rasipanje ćelija dostiže 50 mV u roku od 14 dana",
     "battery_exchange": "više od 0,1 kW šalje se iz jedne baterije u drugu",
-    "stale": "korišćeni entitet nedostupan"
+    "stale": "korišćeni entitet nedostupan 10 minuta"
   },
   "beta": "beta",
   "comparator": "Poređenje ponuda",

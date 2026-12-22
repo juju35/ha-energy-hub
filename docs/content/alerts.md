@@ -20,9 +20,9 @@ Energy Hub watches your installation and raises an alert when:
 | **Soiling** | more than 3 % of the production lost to dirt: a cleaning may pay | After a dry spring with pollen, the production slowly drifts down |
 | **Cell drift** | a battery cell will reach a 50 mV spread within 14 days | One cell of the garage battery lags behind the others |
 | **Battery to battery** | more than 0.1 kW sent from one battery into another | Two batteries of different brands charging each other at night |
-| **Source not updating** | an entity in use is unavailable | The inverter's Wi-Fi dropped: its sensors are unavailable |
+| **Source not updating** | an entity in use has been unavailable for 10 minutes | The inverter's Wi-Fi dropped: its sensors are unavailable |
 
-Alerts show in the **Overview** tab and as a number on the **Energy** entry of the sidebar (red when one is an error). The rules are listed in **Settings → Alerts**.
+Alerts show in the **Overview** tab and as a number on the **Energy** entry of the sidebar (red when one is an error). The rules are listed in **Settings → Alerts**, with the missing entities named under **Source not updating**. Only the rules that apply to your home show: none about panels without solar, none about batteries without a battery.
 
 ![Settings, Alerts sub-tab](shot:settings-alerts|760)
 

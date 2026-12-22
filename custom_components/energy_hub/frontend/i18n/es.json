@@ -387,7 +387,7 @@
     "soiling": "más del 3 % perdido por suciedad",
     "cell_drift": "dispersión de celdas que alcanza 50 mV en 14 días",
     "battery_exchange": "más de 0,1 kW enviados de una batería a otra",
-    "stale": "una entidad usada no disponible"
+    "stale": "una entidad usada no disponible durante 10 minutos"
   },
   "beta": "beta",
   "comparator": "Comparador de ofertas",

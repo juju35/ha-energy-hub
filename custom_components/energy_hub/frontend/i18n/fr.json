@@ -387,7 +387,7 @@
     "soiling": "plus de 3 % perdus à l'encrassement",
     "cell_drift": "écart des cellules atteignant 50 mV d'ici 14 jours",
     "battery_exchange": "plus de 0,1 kW envoyés d'une batterie dans une autre",
-    "stale": "une entité utilisée indisponible"
+    "stale": "une entité utilisée indisponible depuis 10 minutes"
   },
   "beta": "bêta",
   "comparator": "Comparateur d'offres",

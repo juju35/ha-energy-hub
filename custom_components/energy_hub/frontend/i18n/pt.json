@@ -387,7 +387,7 @@
     "soiling": "mais de 3 % perdidos por sujidade",
     "cell_drift": "dispersão das células a atingir 50 mV em 14 dias",
     "battery_exchange": "mais de 0,1 kW enviados de uma bateria para outra",
-    "stale": "uma entidade usada indisponível"
+    "stale": "uma entidade usada indisponível há 10 minutos"
   },
   "beta": "beta",
   "comparator": "Comparador de ofertas",

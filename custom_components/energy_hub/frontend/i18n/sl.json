@@ -387,7 +387,7 @@
     "soiling": "več kot 3 % izgubljeno zaradi umazanije",
     "cell_drift": "razpršenost celic doseže 50 mV v 14 dneh",
     "battery_exchange": "več kot 0,1 kW poslano iz ene baterije v drugo",
-    "stale": "uporabljena entiteta ni na voljo"
+    "stale": "uporabljena entiteta ni na voljo 10 minut"
   },
   "beta": "beta",
   "comparator": "Primerjava ponudb",

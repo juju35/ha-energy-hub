@@ -387,7 +387,7 @@
     "soiling": "mer än 3 % förlorat till smuts",
     "cell_drift": "cellspridningen når 50 mV inom 14 dagar",
     "battery_exchange": "mer än 0,1 kW skickat från ett batteri till ett annat",
-    "stale": "en använd entitet otillgänglig"
+    "stale": "en använd entitet otillgänglig i 10 minuter"
   },
   "beta": "beta",
   "comparator": "Jämförelse av erbjudanden",
