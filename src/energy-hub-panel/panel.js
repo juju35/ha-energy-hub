@@ -274,7 +274,7 @@ export class EnergyHubPanel extends HTMLElement {
       o += `<circle cx="585" cy="22" r="10" fill="#F1EFE8"/><circle cx="590" cy="19" r="9" fill="${sky}"/>`;
     } else {
       o += `<path d="M330 92 Q505 -40 680 92" fill="none" stroke="#E2C489" stroke-dasharray="2 4"/>`;
-      if (pv > 0.02) o += `<g transform="translate(${sx.toFixed(0)} ${sy.toFixed(0)})"><circle r="22" fill="#F5B84A" fill-opacity=".18"/><circle r="11" fill="#F5B84A"/></g>`;
+      if (pv > 0.02) o += `<g transform="translate(${sx.toFixed(0)} ${sy.toFixed(0)})"><circle r="22" fill="#F5B84A" fill-opacity=".18"/><circle r="11" fill="#F5B84A"/><g transform="translate(0 0) scale(1.1)"><path d="M0 -12v-4M0 12v4M-12 0h-4M12 0h4M-8.5 -8.5l-2.8 -2.8M8.5 -8.5l2.8 -2.8M-8.5 8.5l-2.8 2.8M8.5 8.5l2.8 2.8" fill="none" stroke="#ffb512" stroke-width="2.2" stroke-linecap="round"/><path d="M-7 -3Q-5 -8 1 -8" fill="none" stroke="#fff5bf" stroke-linecap="round" stroke-width="1.5"/></g></g>`;
       if (cloudy) for (let c = 0; c < 3; c++) o += `<g fill="#fff" fill-opacity=".92"><animateTransform attributeName="transform" type="translate" values="0 0;14 0;0 0" dur="${9 + c * 3}s" repeatCount="indefinite"/><ellipse cx="${430 + c * 70}" cy="${20 + (c % 2) * 10}" rx="26" ry="8"/><ellipse cx="${442 + c * 70}" cy="${14 + (c % 2) * 10}" rx="15" ry="9"/></g>`;
     }
     o += `<path d="M300 84 C380 66 430 70 470 76 C520 62 600 66 680 74 L680 84 Z" fill="${night ? '#26324F' : cloudy ? '#D3D9D2' : '#EDD9AE'}"/>`;
@@ -284,12 +284,13 @@ export class EnergyHubPanel extends HTMLElement {
     if (st.kind === 'alert') o += `<circle cx="530" cy="30" r="7" fill="${EH_RED}"/><text x="530" y="33.5" text-anchor="middle" font-size="10" font-weight="500" fill="#fff">!</text>`;
     const win = night ? '#F5C451' : '#F7D98F';
     o += `<rect x="464" y="52" width="104" height="32" fill="${night ? '#3A4560' : '#EFE5CF'}"/><rect x="506" y="62" width="16" height="22" fill="${night ? '#2A3350' : '#A88F64'}"/><rect x="476" y="60" width="18" height="12" rx="1" fill="${win}"/><rect x="536" y="60" width="18" height="12" rx="1" fill="${win}"/>`;
+    o += '<path d="M464 53h104M506 62h16" stroke="#36251c" opacity=".28" stroke-width="2"/><path d="M510 66h8v5h-8Z" fill="#e1eef6" opacity=".8"/><circle cx="519" cy="75" r="1.2" fill="#ffd675"/>';
     if (fleet) {
       const bh = Math.round((16 * soc) / 100);
       o += `<rect x="575" y="58" width="16" height="24" rx="3" fill="#5F5E5A"/><rect x="579" y="${80 - bh}" width="8" height="${bh}" rx="1" fill="${EH_TEAL}"/><rect x="580" y="55" width="6" height="3" rx="1" fill="#5F5E5A"/>`;
       if (Math.abs(batt) > 0.05) o += `<rect x="579" y="61" width="8" height="2" rx="1" fill="${EH_TEAL}"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></rect>`;
     }
-    o += `<g stroke="${pylon}" stroke-width="1.5" fill="none" stroke-linejoin="round"><path d="M632 84 L642 34 L652 84"/><line x1="635" y1="68" x2="649" y2="68"/><line x1="638" y1="52" x2="646" y2="52"/><line x1="628" y1="40" x2="656" y2="40"/></g>`;
+    o += `<g stroke="${pylon}" stroke-width="1.5" fill="none" stroke-linejoin="round"><path d="M632 84 L642 34 L652 84 M633 83L649 68 638 52M651 83L635 68 646 52"/><line x1="635" y1="68" x2="649" y2="68"/><line x1="638" y1="52" x2="646" y2="52"/><line x1="628" y1="40" x2="656" y2="40"/></g>`;
     const wire = 'M568 64 Q600 46 628 40';
     o += `<path d="${wire}" fill="none" stroke="${pylon}" stroke-width=".9"/>`;
     if (grid < -0.05) o += dots(wire, EH_BLUE, 3, 1.8, 2.2);

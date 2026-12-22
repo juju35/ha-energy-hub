@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.21.0 - 2026-12-22
+
+### Features
+- Add detail to the solar and grid scene in the illustrated header.
+
 ## 1.20.1 - 2026-12-18
 
 ### Fixes
