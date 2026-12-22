@@ -40,7 +40,11 @@
           "irradiance": "Indstråling",
           "tariff_price": "Energipris",
           "export_price": "Salgspris",
-          "tariff_color": "Tariffarve"
+          "tariff_color": "Tariffarve",
+          "tariff_color_next": "Næste dags farve",
+          "ecowatt": "EcoWatt, én pr. dag",
+          "water_meter": "Vandmåler",
+          "gas_meter": "Gasmåler"
         }
       },
       "installation": {

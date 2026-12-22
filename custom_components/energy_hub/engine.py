@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 from statistics import median
 from typing import Any
 
-from . import views
+from . import home_view, views
 from .analytics.battery import (
     BatteryState,
     autonomy_hours,
@@ -513,8 +513,12 @@ def build_snapshot(
         cell_alerts=[{k: v for k, v in a.items() if k != "severity"} for a in cell_alerts],
     )
 
+    comparator = views.cached_comparator(history, cfg, inst, today)
+    home = home_view.is_home_view(cfg, inst)
     return {
         "demo": demo,
+        # The view of the panel: None with solar panels, else what a home without them shows (home_view.py).
+        "home": (home_view.build(history, inst, cfg, reading, now, comparator, ages or {}) if home else None),
         "generated": now.isoformat(),
         "kwp": kwp,
         "kwp_estimated": kwp_estimated,
@@ -651,7 +655,7 @@ def build_snapshot(
             "export_price": (
                 _r(reading.export_price, 4) if reading and reading.export_price is not None else cfg.export_price
             ),
-            "comparator": views.cached_comparator(history, cfg, inst, today),
+            "comparator": comparator,
             "inverter_replacement_cost": cfg.inverter_replacement_cost,
             "inverter_lifetime_years": cfg.inverter_lifetime_years,
         },
@@ -675,7 +679,7 @@ def build_snapshot(
         },
         "ages": ages or {},
         "quality": views.quality(history.buckets + buckets[-1:], inst, now),
-        "suggestions": views.suggestions(inst, kwp_estimated, items, history.buckets),
+        "suggestions": views.suggestions(inst, kwp_estimated, items, history.buckets, solar=not home),
         "layout": {
             "strings": [s.name for s in inst.strings],
             "units": len(inst.units),

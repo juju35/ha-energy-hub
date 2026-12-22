@@ -40,7 +40,11 @@
           "irradiance": "Iradiere",
           "tariff_price": "Prețul energiei",
           "export_price": "Preț de vânzare",
-          "tariff_color": "Culoarea tarifului"
+          "tariff_color": "Culoarea tarifului",
+          "tariff_color_next": "Culoarea zilei următoare",
+          "ecowatt": "EcoWatt, unul pe zi",
+          "water_meter": "Contor de apă",
+          "gas_meter": "Contor de gaz"
         }
       },
       "installation": {

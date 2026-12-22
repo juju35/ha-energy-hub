@@ -5,5 +5,6 @@ url: https://github.com/AuroreVgn/edf-zen-flex
 # Today's day kind: "eco" or "sobriete".
 roles:
   tariff_color: ['edf_zen_flex_aujourdhui$']
+  tariff_color_next: ['edf_zen_flex_demain$']
 capabilities:
   tariff: provided

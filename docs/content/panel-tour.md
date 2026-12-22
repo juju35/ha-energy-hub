@@ -6,11 +6,11 @@ subtitle: What each tab tells you, and what to look at first
 ---
 
 > [!SUMMARY]
-> Open **Overview** every day: what's happening now and today's results. The other tabs answer one question each — *are my panels working well?* (Production), *how are my batteries?* (Batteries), *what did I lose?* (Losses), *what does it save me?* (Finances).
+> Open **Overview** every day: what's happening now and today's results. The other tabs answer one question each — *are my panels working well?* (Production), *how are my batteries?* (Batteries), *what did I lose?* (Losses), *what does it save me?* (Finances). No solar panels? Go to [Without solar panels](#without-solar-panels).
 
 ## The banner
 
-The illustrated banner at the top follows the sun, your battery level and the alerts. Its chips sum up the moment: what you produce, the battery charge and the number of alerts. During the day, the line under the title gives the self-consumption; at night, the home's power and the battery autonomy. When you scroll, the banner folds into a compact bar with the tabs as round icons.
+The illustrated banner at the top follows the moment: the sun on its arc, grey clouds when the sky is overcast, your battery and its level, the dots on the wire towards the grid when you sell or towards the home when you buy, a red mark on the roof for an alert. It also follows the tab: a solar field for Production, as many batteries as you have, each at its level, for Batteries, the shaded or dirty panel for Losses when that was detected, a piggy bank for Finances. The chip beside the title sums up the moment: what you produce, the battery charge at night, or the number of alerts; the bell carries their count. During the day, the line under the title gives the self-consumption; at night, the home's power and the battery autonomy. When you scroll, the banner folds into a compact bar with the tabs as round icons.
 
 ## Overview
 
@@ -87,6 +87,56 @@ Where the production you didn't get went.
 
 > [!NOTE]
 > The Finances tab needs your [installation cost](complete-setup.md#4-your-installation-cost) and [tariff](complete-setup.md#3-your-tariff).
+
+## Without solar panels
+
+When no solar source is found, the panel keeps **Settings** and replaces the solar tabs with **Overview**, **Consumption**, **Budget** and **Meters**. In the banner, the light of the meter follows the tariff: green off-peak, amber in peak hours, red on a Tempo red day; the pylon glows when EcoWatt says the grid is tense.
+
+### Overview, without solar
+
+![Overview without solar panels](shot:home-overview|760)
+
+- **Energy flow**: from the grid to the home, then to what draws the most right now. The grid gives the price of the kWh and when it changes; the home, the kWh of the day and what this moment costs per hour.
+- **Today**: the cost of the day and its share used off-peak. **Expected at month end**: the forecast, compared with your budget. **Standby**: what the home draws when it sleeps. **Tempo tomorrow**: the colour, as soon as it is announced (around 11:00).
+- **Advice**: shown only when there is something to gain, such as waiting for the off-peak hours or avoiding the hours when the grid is tense.
+- **The day**: each hour's consumption, under the tariff periods and EcoWatt. The dotted bars show yesterday for the hours to come. **7 d**, **30 d** and **12 mo** show the days or months instead.
+- **What uses electricity**: each measured appliance, the standby no appliance explains, and the rest.
+
+![Overview without solar panels on a phone](shot:home-overview-mobile|320)
+
+> [!EXAMPLE]
+> It is 14:00 on a Tempo white day. The advice says: *wait until 22:00, the kWh goes from €0.1921 to €0.1536*. A dishwasher cycle of 1 kWh costs 4 cents less tonight.
+
+### Consumption
+
+![Consumption tab](shot:home-consumption|760)
+
+- **Hour by hour**: the last 7 days, darker when you use more. A dark column at the same hour every day is a habit, or a timer.
+- **Standby**: the lowest power between 1:00 and 5:00, and what each measured appliance drew at that moment.
+- **Standby over 30 nights**: when it goes up and stays up for three nights, the box says since when, and which appliance to check if one explains it.
+
+> [!EXAMPLE]
+> The standby went from 95 W to 117 W on 9 December. The box points at the TV and its set-top box: it no longer goes to sleep. Those 22 W cost about 3 € a month.
+
+### Budget
+
+![Budget tab](shot:home-budget|760)
+
+- **The month**: spent so far (subscription included when your contract is known), the forecast and your budget (the mark on the gauge), and what is left per day to stay within it.
+- **Where the money goes**: the subscription, each measured appliance, the standby and the rest.
+- **Where to save**: only what your readings can prove: the standby, moving 1 kWh a day to off-peak hours, a cheaper offer.
+- **12 months** and the **Offer comparator**, the same as in Finances.
+
+Without a known price, this tab gives the YAML to add.
+
+### Meters
+
+![Meters tab](shot:home-meters|760)
+
+The power drawn now against your subscription, the day's highest power, the tariff period and the contract; then each meter with its index, the day, the month, its cost and the last 14 days. Water and gas show only when their meters were found.
+
+> [!NOTE]
+> The use of water and gas is counted from the day their meters are read. Press **Rebuild from the recorder** in **Settings → Tariffs → History** to add the days before.
 
 ## Settings
 

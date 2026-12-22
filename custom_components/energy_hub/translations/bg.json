@@ -40,7 +40,11 @@
           "irradiance": "Слънчева радиация",
           "tariff_price": "Цена на енергията",
           "export_price": "Цена на продажба",
-          "tariff_color": "Цвят на тарифата"
+          "tariff_color": "Цвят на тарифата",
+          "tariff_color_next": "Цвят на следващия ден",
+          "ecowatt": "EcoWatt, по един на ден",
+          "water_meter": "Водомер",
+          "gas_meter": "Газомер"
         }
       },
       "installation": {

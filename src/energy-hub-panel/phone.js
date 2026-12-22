@@ -37,11 +37,10 @@ export const ENERGY_HUB_PHONE_CSS = `
 .banner{height:calc(90px + var(--ph-t,0px))}
 .banner .bar{margin-top:var(--ph-t,0px);padding-inline:calc(14px + var(--ph-l,0px)) calc(14px + var(--ph-r,0px))}
 .banner.collapsed{height:calc(52px + var(--ph-t,0px))}
-.banner .scene{top:auto;height:90px;right:var(--ph-r,0px);left:auto}
 .tabs{padding-inline:0;border-inline:0 solid transparent;border-left-width:calc(16px + var(--ph-l,0px));border-right-width:calc(16px + var(--ph-r,0px))}
 main{padding-inline:calc(16px + var(--ph-l,0px)) calc(16px + var(--ph-r,0px))}
 :host([ph-tall]) .banner:not(.collapsed){height:calc(118px + var(--ph-t,0px))}
-:host([ph-tall]) .banner:not(.collapsed) .bar{height:66px}
-:host([ph-tall]) .banner:not(.collapsed) .titles{background:none}
-:host([ph-tall]) .banner .scene{height:64px;width:484px}
+:host([ph-tall]) .banner:not(.collapsed) .bar{height:46px}
+:host([ph-tall]) .banner:not(.collapsed) .fade{display:none}
+:host([ph-tall]) .banner .scene{height:74px;width:641px;right:-34.5px}
 `;

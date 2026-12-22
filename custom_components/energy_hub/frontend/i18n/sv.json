@@ -6,7 +6,10 @@
     "batteries": "Batterier",
     "losses": "Förluster",
     "finances": "Ekonomi",
-    "settings": "Inställningar"
+    "settings": "Inställningar",
+    "consumption": "Förbrukning",
+    "budget": "Budget",
+    "meters": "Mätare"
   },
   "demo": "Demo",
   "phone_header": "Sidhuvud på telefon",
@@ -346,7 +349,8 @@
     "tempo": "tariffärg",
     "tariff": "tariff",
     "irradiance": "instrålning",
-    "clouds": "molnighet"
+    "clouds": "molnighet",
+    "ecowatt": "belastning på elnätet"
   },
   "role": {
     "pv_power": "Soleffekt",
@@ -361,7 +365,11 @@
     "weather": "Väder",
     "tariff_price": "kWh-pris",
     "export_price": "Försäljningspris",
-    "tariff_color": "Dagens färg"
+    "tariff_color": "Dagens färg",
+    "tariff_color_next": "Nästa dags färg",
+    "ecowatt": "EcoWatt, en per dag",
+    "water_meter": "Vattenmätare",
+    "gas_meter": "Gasmätare"
   },
   "alert_kind": {
     "clipping": "Klippning",
@@ -464,5 +472,121 @@
   "no_units": "Inget angivet ännu: lägg till en rad nedan och spara.",
   "string_lagging": "{n} d efter de andra",
   "uh": "värden uttryckta i {u}",
-  "uh_color": "namnet på dagens färg (tempo: blå, vit, röd)"
+  "uh_color": "namnet på dagens färg (tempo: blå, vit, röd)",
+  "hv": {
+    "save": {
+      "offer": [
+        "{name}",
+        "jämfört med dina egna avläsningar"
+      ],
+      "standby": [
+        "10 W mindre standby",
+        "dag och natt"
+      ],
+      "standby_rise": [
+        "Sänk standby igen",
+        "till nivån före {d}"
+      ],
+      "shift": [
+        "Flytta till lågtid",
+        "för 1 kWh om dagen"
+      ]
+    },
+    "day": {
+      "blue": "Tempo blå",
+      "white": "Tempo vit",
+      "red": "Tempo röd",
+      "eco": "Ekodag",
+      "sobriety": "Spardag"
+    },
+    "peak": "Högtid",
+    "peak_short": "Högtid",
+    "offpeak": "Lågtid",
+    "offpeak_short": "Lågtid",
+    "peak_in": "högtid om {v}",
+    "offpeak_in": "lågtid om {v}",
+    "colour": {
+      "blue": "Blå",
+      "white": "Vit",
+      "red": "Röd",
+      "eco": "Eko",
+      "sobriety": "Spar"
+    },
+    "tense_until": "Ansträngt elnät till {v}",
+    "tense_short": "Ansträngt",
+    "cost_today": "{v} i dag",
+    "month_forecast": "{v} väntas denna månad",
+    "standby_sub": "standby {v}",
+    "price_until": "{p}/kWh till {v}",
+    "self_consumed": "{v} egenförbrukat",
+    "home_load": "Hem {v}",
+    "autonomy": "Autonomi {v}",
+    "of_kva": "av {v} kVA i avtalet",
+    "per_hour": "{v}/h",
+    "standby": "Standby",
+    "rest": "Resten av hemmet",
+    "unmeasured": "Ej uppmätt",
+    "with_offpeak": "{a}, varav {b} på lågtid",
+    "average": "{v} i genomsnitt",
+    "average_30": "Snitt över 30 dagar",
+    "a_day": "per dag",
+    "a_month": "per månad",
+    "month_end": "Väntat vid månadsslut",
+    "month_learning": "kräver {n} dagars avläsningar",
+    "over_budget": "{v} över budget",
+    "under_budget": "{v} under budget",
+    "spent_so_far": "{v} spenderat hittills",
+    "per_month": "ungefär {v} i månaden",
+    "of_a_day": "{v} av ett dygn",
+    "tempo_tomorrow": "Tempo i morgon",
+    "tomorrow": "I morgon",
+    "at_peak": "{v} på högtid",
+    "not_announced": "ännu inte meddelat",
+    "advice_wait": "Tvättmaskin, diskmaskin: vänta till {t}. En kWh går från {a} till {b}.",
+    "advice_tense": "Elnätet är ansträngt från {a} till {b}: skjut upp det som kan vänta.",
+    "advice_red": "I morgon är en röd dag, {p} per kWh på högtid: kör de stora apparaterna före.",
+    "day_title": "Dagen",
+    "used_offpeak": "Förbrukat på lågtid",
+    "used_peak": "Förbrukat på högtid",
+    "yesterday": "i går",
+    "yesterday_dotted": "Streckat: i går samma tid",
+    "ecowatt": {
+      "normal": "normalt",
+      "tense": "ansträngt",
+      "cuts": "avbrott"
+    },
+    "draws": "Vad som drar ström",
+    "max_power": "Högsta effekt i dag",
+    "hourly": "Timme för timme",
+    "hourly_hint": "7 dagar, mörkare = fler kWh",
+    "standby_hint": "{v}, lägsta effekt mellan 1:00 och 5:00",
+    "standby_learning": "känt efter första natten",
+    "standby_higher": "Högre sedan {d}: {a} i stället för {b}.",
+    "standby_steady": "Stabil dessa nätter.",
+    "to_check": "Kontrollera: {v}.",
+    "nights": "Standby över 30 nätter",
+    "spent": "spenderat",
+    "month_spend": "Kostnad denna månad",
+    "sub_included": "abonnemang inräknat",
+    "sub_unknown": "abonnemang ej inräknat",
+    "budget_line": "budget {v}",
+    "left_per_day": "Kvar per dag",
+    "to_stay": "för att stanna på {v}",
+    "offpeak_month": "Lågtid denna månad",
+    "no_budget": "ingen budget angiven",
+    "no_tariff": "Inget pris känt: ange ditt avtal eller ett fast pris i YAML för att se kostnader och budget.",
+    "where_goes": "Vart pengarna går",
+    "where_save": "Var du kan spara",
+    "forecast_month": "{m}: prognos",
+    "meter": {
+      "electricity": "El",
+      "water": "Vatten",
+      "gas": "Gas"
+    },
+    "apparent": "Skenbar effekt",
+    "period": "Tariffperiod",
+    "until": "till {v}",
+    "month_cost": "Kostnad denna månad",
+    "last_14": "senaste 14 dagarna"
+  }
 }

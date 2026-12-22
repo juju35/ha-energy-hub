@@ -40,7 +40,11 @@
           "irradiance": "Ozáření",
           "tariff_price": "Cena energie",
           "export_price": "Prodejní cena",
-          "tariff_color": "Barva tarifu"
+          "tariff_color": "Barva tarifu",
+          "tariff_color_next": "Barva následujícího dne",
+          "ecowatt": "EcoWatt, jeden na den",
+          "water_meter": "Vodoměr",
+          "gas_meter": "Plynoměr"
         }
       },
       "installation": {

@@ -40,7 +40,11 @@
           "irradiance": "Ηλιακή ακτινοβολία",
           "tariff_price": "Τιμή ενέργειας",
           "export_price": "Τιμή πώλησης",
-          "tariff_color": "Χρώμα τιμολογίου"
+          "tariff_color": "Χρώμα τιμολογίου",
+          "tariff_color_next": "Χρώμα επόμενης ημέρας",
+          "ecowatt": "EcoWatt, ένα ανά ημέρα",
+          "water_meter": "Μετρητής νερού",
+          "gas_meter": "Μετρητής αερίου"
         }
       },
       "installation": {

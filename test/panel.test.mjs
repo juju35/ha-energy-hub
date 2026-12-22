@@ -445,7 +445,7 @@ test('every entity input of the settings says its unit', () => {
   const inputs = html.match(/<input[^>]*data-erole=/g) || [];
   const hints = html.match(/<i class="uhint">/g) || [];
   assert.ok(inputs.length > 8, `the demo form has ${inputs.length} entity inputs`);
-  assert.ok(hints.length >= inputs.length - 1, `${hints.length} hints for ${inputs.length} inputs (the weather entity has no unit)`);
+  assert.ok(hints.length >= inputs.length - 2, `${hints.length} hints for ${inputs.length} inputs (the weather and EcoWatt entities have no unit)`);
   const fr = panel('fr');
   assert.equal(fr._unitHint('grid_power'), 'valeurs exprimées en W');
 });

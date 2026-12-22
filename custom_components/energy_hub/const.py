@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "energy_hub"
-VERSION: Final = "1.22.0"
+VERSION: Final = "1.23.0"
 
 # Options of the entry (set in the UI or in YAML; YAML wins).
 CONF_DEMO: Final = "demo"
@@ -30,6 +30,10 @@ CONF_INSTALLATION: Final = "installation"
 CONF_NOTIFY: Final = "notify"
 CONF_FORECAST: Final = "forecast"
 CONF_WEATHER: Final = "weather"
+CONF_BUDGET: Final = "budget"
+# The view of the panel: "auto" (without solar when none is found), "solar" or "home"
+CONF_VIEW: Final = "view"
+VIEWS: Final = ("auto", "solar", "home")
 CONF_PANELS: Final = "panels"
 CONF_STRINGS: Final = "strings"
 CONF_COUNT_IN_TOTAL: Final = "count_in_total"
@@ -54,6 +58,7 @@ PANEL_FILENAME: Final = "energy-hub-panel.js"
 BADGE_FILENAME: Final = "energy-hub-badge.js"
 PANEL_URL_PATH: Final = "energy-hub"
 PANEL_ICON: Final = "mdi:solar-power-variant"
+PANEL_ICON_HOME: Final = "mdi:home-lightning-bolt-outline"
 PANEL_TITLE: Final = "Energy"
 
 EVENT_ALERT: Final = f"{DOMAIN}_alert"

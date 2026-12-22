@@ -6,5 +6,6 @@ url: https://github.com/delphiki/hass-tarif-edf
 roles:
   tariff_price: ['^tarif_actuel_(?:base|hphc|tempo)_\d+kva_ttc$']
   tariff_color: ['^tarif_tempo_couleur$']
+  tariff_color_next: ['^tarif_tempo_couleur_demain$']
 capabilities:
   tariff: provided

@@ -6,7 +6,10 @@
     "batteries": "Baterie",
     "losses": "Straty",
     "finances": "Finanse",
-    "settings": "Ustawienia"
+    "settings": "Ustawienia",
+    "consumption": "Zużycie",
+    "budget": "Budżet",
+    "meters": "Liczniki"
   },
   "demo": "Demo",
   "phone_header": "Nagłówek na telefonie",
@@ -346,7 +349,8 @@
     "tempo": "kolor taryfy",
     "tariff": "taryfa",
     "irradiance": "napromieniowanie",
-    "clouds": "zachmurzenie"
+    "clouds": "zachmurzenie",
+    "ecowatt": "obciążenie sieci"
   },
   "role": {
     "pv_power": "Moc PV",
@@ -361,7 +365,11 @@
     "weather": "Pogoda",
     "tariff_price": "Cena kWh",
     "export_price": "Cena sprzedaży",
-    "tariff_color": "Kolor dnia"
+    "tariff_color": "Kolor dnia",
+    "tariff_color_next": "Kolor następnego dnia",
+    "ecowatt": "EcoWatt, jeden na dzień",
+    "water_meter": "Licznik wody",
+    "gas_meter": "Licznik gazu"
   },
   "alert_kind": {
     "clipping": "Obcinanie",
@@ -464,5 +472,121 @@
   "no_units": "Nic jeszcze nie zadeklarowano: dodaj wiersz poniżej i zapisz.",
   "string_lagging": "{n} d za pozostałymi",
   "uh": "wartości wyrażone w {u}",
-  "uh_color": "nazwa koloru dnia (tempo: niebieski, biały, czerwony)"
+  "uh_color": "nazwa koloru dnia (tempo: niebieski, biały, czerwony)",
+  "hv": {
+    "save": {
+      "offer": [
+        "{name}",
+        "porównano na Twoich odczytach"
+      ],
+      "standby": [
+        "10 W czuwania mniej",
+        "dzień i noc"
+      ],
+      "standby_rise": [
+        "Obniż czuwanie",
+        "do poziomu sprzed {d}"
+      ],
+      "shift": [
+        "Przenieś poza szczyt",
+        "za 1 kWh dziennie"
+      ]
+    },
+    "day": {
+      "blue": "Tempo niebieski",
+      "white": "Tempo biały",
+      "red": "Tempo czerwony",
+      "eco": "Dzień eko",
+      "sobriety": "Dzień oszczędności"
+    },
+    "peak": "Godziny szczytu",
+    "peak_short": "Szczyt",
+    "offpeak": "Godziny pozaszczytowe",
+    "offpeak_short": "Poza szczytem",
+    "peak_in": "szczyt za {v}",
+    "offpeak_in": "poza szczytem za {v}",
+    "colour": {
+      "blue": "Niebieski",
+      "white": "Biały",
+      "red": "Czerwony",
+      "eco": "Eko",
+      "sobriety": "Oszczędność"
+    },
+    "tense_until": "Sieć obciążona do {v}",
+    "tense_short": "Obciążona",
+    "cost_today": "{v} dzisiaj",
+    "month_forecast": "{v} przewidywane w tym miesiącu",
+    "standby_sub": "czuwanie {v}",
+    "price_until": "{p}/kWh do {v}",
+    "self_consumed": "{v} autokonsumpcji",
+    "home_load": "Dom {v}",
+    "autonomy": "Autonomia {v}",
+    "of_kva": "z {v} kVA umownych",
+    "per_hour": "{v}/h",
+    "standby": "Czuwanie",
+    "rest": "Reszta domu",
+    "unmeasured": "Niezmierzone",
+    "with_offpeak": "{a}, w tym {b} poza szczytem",
+    "average": "średnio {v}",
+    "average_30": "Średnia z 30 dni",
+    "a_day": "dziennie",
+    "a_month": "miesięcznie",
+    "month_end": "Prognoza na koniec miesiąca",
+    "month_learning": "potrzeba {n} dni odczytów",
+    "over_budget": "{v} ponad budżet",
+    "under_budget": "{v} poniżej budżetu",
+    "spent_so_far": "{v} wydane dotąd",
+    "per_month": "około {v} miesięcznie",
+    "of_a_day": "{v} doby",
+    "tempo_tomorrow": "Tempo jutro",
+    "tomorrow": "Jutro",
+    "at_peak": "{v} w godzinach szczytu",
+    "not_announced": "jeszcze nieogłoszony",
+    "advice_wait": "Pralka, zmywarka: poczekaj do {t}. Cena kWh spada z {a} do {b}.",
+    "advice_tense": "Sieć jest obciążona od {a} do {b}: odłóż to, co może poczekać.",
+    "advice_red": "Jutro jest dzień czerwony, {p} za kWh w szczycie: uruchom duże urządzenia wcześniej.",
+    "day_title": "Dzień",
+    "used_offpeak": "Zużyte poza szczytem",
+    "used_peak": "Zużyte w szczycie",
+    "yesterday": "wczoraj",
+    "yesterday_dotted": "Kropki: wczoraj o tych samych godzinach",
+    "ecowatt": {
+      "normal": "normalnie",
+      "tense": "obciążona",
+      "cuts": "wyłączenia"
+    },
+    "draws": "Co zużywa prąd",
+    "max_power": "Najwyższa moc dzisiaj",
+    "hourly": "Godzina po godzinie",
+    "hourly_hint": "7 dni, ciemniej = więcej kWh",
+    "standby_hint": "{v}, najniższa moc między 1:00 a 5:00",
+    "standby_learning": "znane po pierwszej nocy",
+    "standby_higher": "Wyższe od {d}: {a} zamiast {b}.",
+    "standby_steady": "Stabilne w tych nocach.",
+    "to_check": "Do sprawdzenia: {v}.",
+    "nights": "Czuwanie przez 30 nocy",
+    "spent": "wydane",
+    "month_spend": "Wydatki w tym miesiącu",
+    "sub_included": "z abonamentem",
+    "sub_unknown": "bez abonamentu",
+    "budget_line": "budżet {v}",
+    "left_per_day": "Zostaje na dzień",
+    "to_stay": "aby zmieścić się w {v}",
+    "offpeak_month": "Poza szczytem w tym miesiącu",
+    "no_budget": "nie ustawiono budżetu",
+    "no_tariff": "Brak ceny: podaj w YAML umowę lub stałą cenę, aby zobaczyć koszty i budżet.",
+    "where_goes": "Na co idą pieniądze",
+    "where_save": "Gdzie oszczędzić",
+    "forecast_month": "{m}: prognoza",
+    "meter": {
+      "electricity": "Prąd",
+      "water": "Woda",
+      "gas": "Gaz"
+    },
+    "apparent": "Moc pozorna",
+    "period": "Strefa taryfowa",
+    "until": "do {v}",
+    "month_cost": "Koszt w tym miesiącu",
+    "last_14": "ostatnie 14 dni"
+  }
 }

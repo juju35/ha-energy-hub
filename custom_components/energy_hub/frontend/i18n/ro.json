@@ -6,7 +6,10 @@
     "batteries": "Baterii",
     "losses": "Pierderi",
     "finances": "Finanțe",
-    "settings": "Setări"
+    "settings": "Setări",
+    "consumption": "Consum",
+    "budget": "Buget",
+    "meters": "Contoare"
   },
   "demo": "Demo",
   "phone_header": "Antet pe telefon",
@@ -346,7 +349,8 @@
     "tempo": "culoarea tarifului",
     "tariff": "tarif",
     "irradiance": "iradianță",
-    "clouds": "nebulozitate"
+    "clouds": "nebulozitate",
+    "ecowatt": "tensiunea rețelei"
   },
   "role": {
     "pv_power": "Putere solară",
@@ -361,7 +365,11 @@
     "weather": "Meteo",
     "tariff_price": "Preț kWh",
     "export_price": "Preț de vânzare",
-    "tariff_color": "Culoarea zilei"
+    "tariff_color": "Culoarea zilei",
+    "tariff_color_next": "Culoarea zilei următoare",
+    "ecowatt": "EcoWatt, unul pe zi",
+    "water_meter": "Contor de apă",
+    "gas_meter": "Contor de gaz"
   },
   "alert_kind": {
     "clipping": "Limitare",
@@ -464,5 +472,121 @@
   "no_units": "Nimic declarat încă: adăugați un rând mai jos, apoi salvați.",
   "string_lagging": "{n} z în urmă",
   "uh": "valori exprimate în {u}",
-  "uh_color": "numele culorii zilei (tempo: albastru, alb, roșu)"
+  "uh_color": "numele culorii zilei (tempo: albastru, alb, roșu)",
+  "hv": {
+    "save": {
+      "offer": [
+        "{name}",
+        "comparat pe citirile dvs."
+      ],
+      "standby": [
+        "10 W mai puțin în standby",
+        "zi și noapte"
+      ],
+      "standby_rise": [
+        "Reduceți standby-ul",
+        "la nivelul de dinainte de {d}"
+      ],
+      "shift": [
+        "Mutați în afara vârfului",
+        "pentru 1 kWh pe zi"
+      ]
+    },
+    "day": {
+      "blue": "Tempo albastru",
+      "white": "Tempo alb",
+      "red": "Tempo roșu",
+      "eco": "Zi eco",
+      "sobriety": "Zi de sobrietate"
+    },
+    "peak": "Ore de vârf",
+    "peak_short": "Vârf",
+    "offpeak": "Ore în afara vârfului",
+    "offpeak_short": "În afara vârfului",
+    "peak_in": "vârf în {v}",
+    "offpeak_in": "în afara vârfului în {v}",
+    "colour": {
+      "blue": "Albastru",
+      "white": "Alb",
+      "red": "Roșu",
+      "eco": "Eco",
+      "sobriety": "Sobrietate"
+    },
+    "tense_until": "Rețea tensionată până la {v}",
+    "tense_short": "Tensionată",
+    "cost_today": "{v} astăzi",
+    "month_forecast": "{v} estimați luna aceasta",
+    "standby_sub": "standby {v}",
+    "price_until": "{p}/kWh până la {v}",
+    "self_consumed": "{v} autoconsumat",
+    "home_load": "Casă {v}",
+    "autonomy": "Autonomie {v}",
+    "of_kva": "din {v} kVA contractați",
+    "per_hour": "{v}/h",
+    "standby": "Standby",
+    "rest": "Restul casei",
+    "unmeasured": "Nemăsurat",
+    "with_offpeak": "{a}, din care {b} în afara vârfului",
+    "average": "{v} în medie",
+    "average_30": "Media pe 30 de zile",
+    "a_day": "pe zi",
+    "a_month": "pe lună",
+    "month_end": "Estimat la sfârșitul lunii",
+    "month_learning": "necesită {n} zile de citiri",
+    "over_budget": "{v} peste buget",
+    "under_budget": "{v} sub buget",
+    "spent_so_far": "{v} cheltuiți până acum",
+    "per_month": "aproximativ {v} pe lună",
+    "of_a_day": "{v} dintr-o zi",
+    "tempo_tomorrow": "Tempo mâine",
+    "tomorrow": "Mâine",
+    "at_peak": "{v} la ore de vârf",
+    "not_announced": "încă neanunțat",
+    "advice_wait": "Mașină de spălat rufe sau vase: așteptați ora {t}. kWh trece de la {a} la {b}.",
+    "advice_tense": "Rețeaua este tensionată între {a} și {b}: amânați ce poate aștepta.",
+    "advice_red": "Mâine este zi roșie, {p} pe kWh la ore de vârf: porniți înainte aparatele mari.",
+    "day_title": "Ziua",
+    "used_offpeak": "Consumat în afara vârfului",
+    "used_peak": "Consumat la vârf",
+    "yesterday": "ieri",
+    "yesterday_dotted": "Punctat: ieri la aceleași ore",
+    "ecowatt": {
+      "normal": "normal",
+      "tense": "tensionată",
+      "cuts": "întreruperi"
+    },
+    "draws": "Ce consumă electricitate",
+    "max_power": "Puterea maximă de azi",
+    "hourly": "Oră cu oră",
+    "hourly_hint": "7 zile, mai închis = mai mulți kWh",
+    "standby_hint": "{v}, cea mai mică putere între 1:00 și 5:00",
+    "standby_learning": "cunoscut după prima noapte",
+    "standby_higher": "Mai mare din {d}: {a} în loc de {b}.",
+    "standby_steady": "Stabil în aceste nopți.",
+    "to_check": "De verificat: {v}.",
+    "nights": "Standby pe 30 de nopți",
+    "spent": "cheltuiți",
+    "month_spend": "Cheltuieli luna aceasta",
+    "sub_included": "abonament inclus",
+    "sub_unknown": "abonament necontorizat",
+    "budget_line": "buget {v}",
+    "left_per_day": "Rămâne pe zi",
+    "to_stay": "pentru a rămâne la {v}",
+    "offpeak_month": "În afara vârfului luna aceasta",
+    "no_budget": "niciun buget setat",
+    "no_tariff": "Niciun preț cunoscut: indicați contractul sau un preț fix în YAML pentru a vedea costurile și bugetul.",
+    "where_goes": "Unde se duc banii",
+    "where_save": "Unde se poate economisi",
+    "forecast_month": "{m}: prognoză",
+    "meter": {
+      "electricity": "Electricitate",
+      "water": "Apă",
+      "gas": "Gaz"
+    },
+    "apparent": "Putere aparentă",
+    "period": "Perioadă tarifară",
+    "until": "până la {v}",
+    "month_cost": "Costul lunii",
+    "last_14": "ultimele 14 zile"
+  }
 }

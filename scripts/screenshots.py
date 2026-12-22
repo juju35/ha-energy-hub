@@ -1,7 +1,8 @@
 """Render the panel with the demo snapshot and save one screenshot per tab, light and dark (for the README).
 
-The snapshot is test/fixtures/demo.json: what the integration's demo plant gives at a fixed time (a summer afternoon
-with clipping, a lagging string and recurring shading). The panel is loaded in headless Chromium with a mock `hass`
+The snapshots are test/fixtures/demo.json, what the integration's demo plant gives at a fixed time (a summer afternoon
+with clipping, a lagging string and recurring shading), and test/fixtures/demo-home.json, the demo home without solar
+panels (a winter afternoon). The panel is loaded in headless Chromium with a mock `hass`
 that answers the websocket commands with it. Only Playwright and Pillow are needed.
 
     python scripts/screenshots.py [--chrome /usr/bin/google-chrome] [--out screenshots] [--lang en]
@@ -25,11 +26,19 @@ sys.path.insert(0, str(ROOT))
 
 PANEL = ROOT / "custom_components/energy_hub/frontend/energy-hub-panel.js"
 FIXTURE = ROOT / "test/fixtures/demo.json"
+HOME_FIXTURE = ROOT / "test/fixtures/demo-home.json"
+HOME_SHOTS = (
+    ("overview", "home-overview"),
+    ("consumption", "home-consumption"),
+    ("budget", "home-budget"),
+    ("meters", "home-meters"),
+)
 TABS = ("overview", "production", "batteries", "losses", "finances", "settings")
 WIDTH = 1100
 # A phone in portrait: the Overview's flow turns vertical and its chart narrower at 600 px and below.
 MOBILE_WIDTH = 390
 NOW = datetime(2026, 7, 17, 15, 2, tzinfo=timezone(timedelta(hours=2)))
+HOME_NOW = datetime(2026, 12, 17, 14, 5, tzinfo=timezone(timedelta(hours=1)))
 LAT, LON = 48.11, -1.68
 
 DEMO_YAML = {
@@ -39,6 +48,8 @@ DEMO_YAML = {
     "export_limit_kw": 4.5,
     "installation": {"cost": 9800, "subsidy": 1140, "commissioned": "2023-04-12"},
 }
+
+HOME_YAML = {"demo": True, "view": "home", "budget": 210, "tariff": {"kva": 9, "water": 4.2, "gas": 1.13}}
 
 PAGE = """<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;height:100%%;font-family:Roboto,Arial,sans-serif}
@@ -79,9 +90,25 @@ def snapshot() -> tuple[dict, dict]:
     return snap, settings_payload(cfg, inst, yaml_configured=True, show_panel=True)
 
 
-def fixture_text() -> str:
-    """The fixture file's content for the current demo plant."""
-    snap, settings = snapshot()
+def home_snapshot() -> tuple[dict, dict]:
+    """The same for the demo home without solar panels."""
+    from custom_components.energy_hub import demo, settings_payload
+    from custom_components.energy_hub.config import parse
+    from custom_components.energy_hub.engine import build_snapshot
+    from custom_components.energy_hub.history import History
+
+    history = History()
+    reading = demo.backfill_home(history, HOME_NOW).step(HOME_NOW, 30)
+    cfg = parse(HOME_YAML)
+    inst = demo.home_installation()
+    snap = build_snapshot(history, inst, cfg, reading, HOME_NOW, demo=True)
+    snap = json.loads(json.dumps(snap, default=str))
+    return snap, settings_payload(cfg, inst, yaml_configured=True, show_panel=True)
+
+
+def fixture_text(source=snapshot) -> str:
+    """The fixture file's content for the current demo plant (or home)."""
+    snap, settings = source()
     return json.dumps({"snapshot": snap, "settings": settings}, separators=(",", ":"), sort_keys=True) + "\n"
 
 
@@ -112,6 +139,36 @@ def _serve(html: str):
     return handler
 
 
+def _home(browser, panel: str, out: Path, lang: str) -> None:
+    """The tabs of the demo home without solar panels, and its Overview on a phone."""
+    data = json.loads(HOME_FIXTURE.read_text(encoding="utf-8"))
+    page = browser.new_page(viewport={"width": WIDTH, "height": 900}, device_scale_factor=2, timezone_id="Europe/Paris")
+    page.clock.set_fixed_time(HOME_NOW)
+    page.on("pageerror", lambda err: print("page error:", err, file=sys.stderr))
+    for theme in ("light", "dark"):
+        shots = [(tab, WIDTH, name) for tab, name in HOME_SHOTS] + [("overview", MOBILE_WIDTH, "home-overview-mobile")]
+        for tab, width, name in shots:
+            html = PAGE % {
+                "theme": theme,
+                "dark": "true" if theme == "dark" else "false",
+                "lang": lang,
+                "snap": json.dumps(data["snapshot"]),
+                "settings": json.dumps(data["settings"]),
+                "panel": panel,
+            }
+            page.set_viewport_size({"width": width, "height": 900})
+            page.route("http://panel.test/**", _serve(html))
+            page.goto(f"http://panel.test/?tab={tab}")
+            page.unroute("http://panel.test/**")
+            page.wait_for_timeout(400)
+            height = page.evaluate(
+                "() => document.querySelector('energy-hub-panel').shadowRoot.querySelector('.scroll').scrollHeight"
+            )
+            page.set_viewport_size({"width": width, "height": min(max(height, 400), 3200)})
+            page.wait_for_timeout(150)
+            _save(page, out / f"{theme}-{name}.png")
+
+
 def main() -> None:
     """Write screenshots/<lang>-<theme>-<tab>.png."""
     parser = argparse.ArgumentParser()
@@ -122,6 +179,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.refresh_fixture:
         FIXTURE.write_text(fixture_text(), encoding="utf-8")
+        HOME_FIXTURE.write_text(fixture_text(home_snapshot), encoding="utf-8")
         return
     from playwright.sync_api import sync_playwright
 
@@ -222,6 +280,7 @@ def main() -> None:
                     page.wait_for_timeout(300)
                     _save(page, out / f"{theme}-phone-tall.png")
                     page.set_viewport_size({"width": WIDTH, "height": 900})
+        _home(browser, panel, out, args.lang)
         browser.close()
 
 

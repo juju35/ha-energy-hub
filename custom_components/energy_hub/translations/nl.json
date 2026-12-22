@@ -40,7 +40,11 @@
           "irradiance": "Zoninstraling",
           "tariff_price": "Energieprijs",
           "export_price": "Verkoopprijs",
-          "tariff_color": "Tariefkleur"
+          "tariff_color": "Tariefkleur",
+          "tariff_color_next": "Kleur van de volgende dag",
+          "ecowatt": "EcoWatt, één per dag",
+          "water_meter": "Watermeter",
+          "gas_meter": "Gasmeter"
         }
       },
       "installation": {

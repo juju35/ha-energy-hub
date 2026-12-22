@@ -13,19 +13,23 @@ from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from homeassistant.const import UnitOfEnergy, UnitOfPower
+from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfVolume
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .config import HubConfig
 from .const import DAYS_KEPT
-from .history import History, HourTotals, recorder_days
-from .sources import Installation, role_entities
+from .history import METERS, History, HourTotals, recorder_days
+from .sources import Installation, has_solar, role_entities
 from .views import contract_offer
 
 _LOGGER = logging.getLogger(__name__)
 
-UNITS = {"energy": UnitOfEnergy.KILO_WATT_HOUR, "power": UnitOfPower.KILO_WATT}
+UNITS = {
+    "energy": UnitOfEnergy.KILO_WATT_HOUR,
+    "power": UnitOfPower.KILO_WATT,
+    "volume": UnitOfVolume.CUBIC_METERS,
+}
 
 
 def rebuild_start(cfg: HubConfig, today: date) -> date:
@@ -68,6 +72,9 @@ def statistic_ids(inst: Installation) -> dict[str, list[str]]:
     for key, role in (("import_price", "tariff_price"), ("export_price", "export_price")):
         if found := role_entities(inst, role)[:1]:
             ids[key] = found
+    for kind in ("water", "gas"):
+        if found := role_entities(inst, METERS[kind])[:1]:
+            ids[f"meter:{kind}"] = found
     return ids
 
 
@@ -117,6 +124,12 @@ def hours_from_statistics(
             hour.grid_export = max(-mean, 0.0)
     for key, entity_ids in ids.items():
         side, _, name = key.partition(":")
+        if side == "meter":
+            # Water, gas: the statistics are already in the meter's own unit (m³, or kWh for some gas meters).
+            for hour, row in rows(entity_ids):
+                if row.get("change") is not None:
+                    hour.meters[name] = row["change"]
+            continue
         if side not in ("in", "out"):
             continue
         for hour, row in rows(entity_ids):
@@ -148,8 +161,10 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
     today = now.date()
     first = rebuild_start(cfg, today)
     ids = statistic_ids(inst)
-    if not any(k in ids for k in ("pv", "pv_power")):
-        _LOGGER.info("Energy Hub: no solar entity to rebuild the history from the recorder")
+    solar = has_solar(cfg, inst)
+    # In a home with solar panels the past needs their production; without, what the meter counted is enough.
+    if not any(k in ids for k in (("pv", "pv_power") if solar else ("import", "grid_power"))):
+        _LOGGER.info("Energy Hub: no %s entity to rebuild the history from the recorder", "solar" if solar else "grid")
         return 0
     written = 0
     if first < today:
@@ -172,7 +187,9 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
             ids, stats, grid_export_positive=inst.signs.get("grid_power") == "export_positive", price_at=price_at
         )
         grid_expected = any(k in ids for k in ("import", "export", "grid_power"))
-        records = recorder_days(hours, dt_util.get_default_time_zone(), grid_expected=grid_expected)
+        records = recorder_days(
+            hours, dt_util.get_default_time_zone(), grid_expected=grid_expected, solar_expected=solar
+        )
         written = history.merge_recorder_days(records, today.isoformat())
         _LOGGER.info("Energy Hub: %s past days rebuilt from the recorder's statistics (since %s)", written, first)
     history.rebuilt = {"at": now.isoformat(), "start": first.isoformat(), "days": written}

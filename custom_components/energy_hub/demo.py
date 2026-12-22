@@ -472,3 +472,139 @@ def backfill(history: History, now: datetime, lat: float, lon: float, days: int 
     # The old days were integrated at 15 minutes: keep only the recent days' buckets.
     history.buckets = [b for b in history.buckets if b["t"] >= recent.timestamp()]
     return plant
+
+
+# ---- a home without solar panels (``demo: true`` with ``view: home``)
+HOME_KVA = 9
+HOME_BUDGET = 210.0
+HOME_METER_PRICES = {"water": 4.2, "gas": 1.13}
+# (key, name, kind, W while the home sleeps)
+HOME_CONSUMERS = (
+    ("heat_pump", "Heat pump", "heat_pump", 0),
+    ("water_heater", "Water heater", "water_heater", 0),
+    ("cooking", "Cooking", "other", 0),
+    ("fridge", "Fridge and freezer", "other", 16),
+    ("tv", "TV and set-top box", "other", 9),
+    ("internet", "Internet box", "other", 24),
+    ("office", "Office", "other", 19),
+)
+# The TV's set-top box stopped sleeping at night on that day of the month before now (the standby goes up).
+TV_AWAKE_DAYS = 8
+TV_AWAKE_W = 31
+HOME_REST_W = 28
+
+
+def home_installation() -> Installation:
+    """The demo home without solar as the Settings tab lists it: a Linky, Tempo, EcoWatt, water and gas meters."""
+    inst = Installation()
+    inst.roles = {
+        "grid_power": METER,
+        "grid_import_energy": "sensor.demo_zlinky_summation_delivered",
+        "tariff_color": "sensor.demo_rte_tempo_couleur_actuelle",
+        "tariff_color_next": "sensor.demo_rte_tempo_prochaine_couleur",
+        "ecowatt": "sensor.demo_ecowatt_day_0",
+        "water_meter": "sensor.demo_water_meter",
+        "gas_meter": "sensor.demo_gas_meter",
+    }
+    inst.tariff = {"contract": "tempo", "kva": HOME_KVA}
+    inst.consumers = [
+        ConsumerSource(key, name, "energy", power=f"sensor.demo_{key}_power", kind=kind)
+        for key, name, kind, _w in HOME_CONSUMERS
+    ]
+
+    def source(key: str, name: str, role: str, capability: str, entity: str) -> SourceInfo:
+        return SourceInfo(key, name, key, "beta", "", role, {capability: "provided"}, [entity])
+
+    inst.sources = [
+        source("zha_zlinky", "ZLinky (ZHA)", "meter", "tempo", METER),
+        source("rtetempo", "RTE Tempo", "tariff", "tariff", inst.roles["tariff_color"]),
+        source("ecowatt", "EcoWatt", "tariff", "ecowatt", inst.roles["ecowatt"]),
+    ]
+    return inst
+
+
+def _peak(h: float, at: float, width: float) -> float:
+    return math.exp(-(((h - at) / width) ** 2))
+
+
+class DemoHome:
+    """The simulated home without solar, a function of the time but for its water and gas indexes."""
+
+    def __init__(self, now: datetime) -> None:
+        self.awake = (now - timedelta(days=TV_AWAKE_DAYS)).date()
+        self.water = 880.0
+        self.gas = 12210.0
+
+    def powers(self, local: datetime) -> dict[str, float]:
+        """Each measured consumer, in kW."""
+        day = local.date()
+        h = local.hour + local.minute / 60
+        mild = _rng(day, 11).uniform(0.75, 1.2)
+        cold = max(0.0, math.cos(2 * math.pi * (day.timetuple().tm_yday - 15) / 365) - 0.1) / 0.9
+        out = {key: w / 1000 for key, _n, _k, w in HOME_CONSUMERS}
+        # Heating in cycles of 40 minutes, longer mornings and evenings.
+        share = 0.62 if 6 <= h < 9 or 17 <= h < 22 else 0.3
+        if (local.hour * 60 + local.minute) % 40 < 40 * share * min(1.0, cold + 0.25) and cold > 0:
+            out["heat_pump"] = 1.15 * cold * mild
+        if 0.5 <= h < 2.25:
+            out["water_heater"] = 2.2 * _rng(day, 12).uniform(0.9, 1.1)
+        out["cooking"] = 1.4 * _peak(h, 12.4, 0.3) + 1.7 * _peak(h, 19.3, 0.4) if h > 6 else 0.0
+        out["fridge"] += 0.075 if local.minute % 30 < 12 else 0.0
+        tv = TV_AWAKE_W if day >= self.awake else 9
+        out["tv"] = tv / 1000 + (0.12 if 18.5 <= h < 23 else 0.0)
+        out["office"] += 0.11 if 9 <= h < 17.5 and day.weekday() < 5 else 0.0
+        return out
+
+    def step(self, local: datetime, seconds: float) -> Reading:
+        day = local.date()
+        h = local.hour + local.minute / 60
+        powers = self.powers(local)
+        rest = HOME_REST_W / 1000
+        if h >= 6:
+            rest += 0.09 + 0.55 * _peak(h, 7.5, 0.5) + 0.3 * _peak(h, 13.2, 0.7) + 0.45 * _peak(h, 20.3, 1.1)
+        load = sum(powers.values()) + rest + 0.002 * math.sin(local.minute / 4 + day.toordinal())
+        hours = seconds / 3600
+        use = _peak(h, 7.3, 0.8) + 0.4 * _peak(h, 12.5, 0.8) + _peak(h, 19.6, 1.3)
+        self.water += 0.055 * use * hours * _rng(day, 13).uniform(0.7, 1.5)
+        self.gas += 0.36 * use * hours * _rng(day, 14).uniform(0.8, 1.3)
+        colors = {day.isoformat(): tempo_color(day)}
+        tomorrow = day + timedelta(days=1)
+        tense = tempo_color(day) in ("white", "red")
+        levels = [2 if tense and 18 <= hour < 20 else 1 for hour in range(24)]
+        return Reading(
+            t=local.timestamp(),
+            load_kw=round(load, 4),
+            grid_kw=round(load, 4),
+            consumers={key: ConsumerReading(round(kw, 4)) for key, kw in powers.items()},
+            import_price=tempo_price(local),
+            day_color=colors[day.isoformat()] if local.hour >= 6 else None,
+            next_color=(tomorrow.isoformat(), tempo_color(tomorrow)) if local.hour >= 11 else None,
+            ecowatt={
+                day.isoformat(): {"level": max(levels), "hours": levels},
+                **{(day + timedelta(days=n)).isoformat(): {"level": 1, "hours": [1] * 24} for n in (1, 2, 3)},
+            },
+            meters={
+                "electricity": (round(self._index(local), 1), "kWh"),
+                "water": (round(self.water, 3), "m³"),
+                "gas": (round(self.gas, 2), "m³"),
+            },
+            grid_unit="VA",
+        )
+
+    @staticmethod
+    def _index(local: datetime) -> float:
+        """The Linky's index: a home at 15 kWh a day since it was installed."""
+        return 39000 + (local.timestamp() - datetime(2024, 9, 1, tzinfo=local.tzinfo).timestamp()) / 86400 * 12
+
+
+def backfill_home(history: History, now: datetime, days: int = 420) -> DemoHome:
+    """Fill the history of the home without solar up to ``now``: 10-minute steps, 1 minute for the last two days."""
+    home = DemoHome(now)
+    t = (now - timedelta(days=days)).replace(hour=0, minute=0, second=0, microsecond=0)
+    recent = (now - timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0)
+    while t <= now:
+        step = timedelta(minutes=1) if t >= recent else timedelta(minutes=10)
+        history.add(home.step(t, step.total_seconds()), t)
+        t += step
+    history.buckets = [b for b in history.buckets if b["t"] >= recent.timestamp()]
+    return home

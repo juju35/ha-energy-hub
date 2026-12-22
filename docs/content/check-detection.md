@@ -18,7 +18,7 @@ Open **Energy → Settings**. It has five sub-tabs: **Sources**, **Installation*
 
 ## Look at the configuration checks
 
-Go to **Settings → Installation**. The **Configuration** box lists six checks:
+Go to **Settings → Installation**. The **Configuration** box lists six checks (without solar panels, only the grid meter, the contract and the batteries if any):
 
 | Check | If it says *missing* |
 |---|---|

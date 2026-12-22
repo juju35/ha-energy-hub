@@ -6,7 +6,10 @@
     "batteries": "Batterijen",
     "losses": "Verliezen",
     "finances": "Financiën",
-    "settings": "Instellingen"
+    "settings": "Instellingen",
+    "consumption": "Verbruik",
+    "budget": "Budget",
+    "meters": "Meters"
   },
   "demo": "Demo",
   "phone_header": "Koptekst op telefoons",
@@ -346,7 +349,8 @@
     "tempo": "tariefkleur",
     "tariff": "tarief",
     "irradiance": "instraling",
-    "clouds": "bewolking"
+    "clouds": "bewolking",
+    "ecowatt": "netspanning"
   },
   "role": {
     "pv_power": "Zonnevermogen",
@@ -361,7 +365,11 @@
     "weather": "Weer",
     "tariff_price": "kWh-prijs",
     "export_price": "Verkoopprijs",
-    "tariff_color": "Dagkleur"
+    "tariff_color": "Dagkleur",
+    "tariff_color_next": "Kleur van de volgende dag",
+    "ecowatt": "EcoWatt, één per dag",
+    "water_meter": "Watermeter",
+    "gas_meter": "Gasmeter"
   },
   "alert_kind": {
     "clipping": "Clipping",
@@ -464,5 +472,121 @@
   "no_units": "Nog niets opgegeven: voeg hieronder een regel toe en sla op.",
   "string_lagging": "{n} d achter op de rest",
   "uh": "waarden uitgedrukt in {u}",
-  "uh_color": "naam van de dagkleur (tempo: blauw, wit, rood)"
+  "uh_color": "naam van de dagkleur (tempo: blauw, wit, rood)",
+  "hv": {
+    "save": {
+      "offer": [
+        "{name}",
+        "vergeleken op uw eigen metingen"
+      ],
+      "standby": [
+        "10 W minder sluipverbruik",
+        "dag en nacht"
+      ],
+      "standby_rise": [
+        "Sluipverbruik weer verlagen",
+        "naar het niveau van vóór {d}"
+      ],
+      "shift": [
+        "Verschuiven naar daluren",
+        "voor 1 kWh per dag"
+      ]
+    },
+    "day": {
+      "blue": "Tempo blauw",
+      "white": "Tempo wit",
+      "red": "Tempo rood",
+      "eco": "Eco-dag",
+      "sobriety": "Soberheidsdag"
+    },
+    "peak": "Piekuren",
+    "peak_short": "Piek",
+    "offpeak": "Daluren",
+    "offpeak_short": "Dal",
+    "peak_in": "piek over {v}",
+    "offpeak_in": "dal over {v}",
+    "colour": {
+      "blue": "Blauw",
+      "white": "Wit",
+      "red": "Rood",
+      "eco": "Eco",
+      "sobriety": "Soberheid"
+    },
+    "tense_until": "Net onder druk tot {v}",
+    "tense_short": "Onder druk",
+    "cost_today": "{v} vandaag",
+    "month_forecast": "{v} verwacht deze maand",
+    "standby_sub": "sluipverbruik {v}",
+    "price_until": "{p}/kWh tot {v}",
+    "self_consumed": "{v} zelf verbruikt",
+    "home_load": "Huis {v}",
+    "autonomy": "Autonomie {v}",
+    "of_kva": "van {v} kVA contract",
+    "per_hour": "{v}/h",
+    "standby": "Sluipverbruik",
+    "rest": "Rest van het huis",
+    "unmeasured": "Niet gemeten",
+    "with_offpeak": "{a}, waarvan {b} in daluren",
+    "average": "{v} gemiddeld",
+    "average_30": "Gemiddelde over 30 dagen",
+    "a_day": "per dag",
+    "a_month": "per maand",
+    "month_end": "Verwacht eind van de maand",
+    "month_learning": "heeft {n} dagen metingen nodig",
+    "over_budget": "{v} boven budget",
+    "under_budget": "{v} onder budget",
+    "spent_so_far": "{v} uitgegeven tot nu toe",
+    "per_month": "ongeveer {v} per maand",
+    "of_a_day": "{v} van een dag",
+    "tempo_tomorrow": "Tempo morgen",
+    "tomorrow": "Morgen",
+    "at_peak": "{v} in piekuren",
+    "not_announced": "nog niet bekendgemaakt",
+    "advice_wait": "Wasmachine, vaatwasser: wacht tot {t}. De kWh gaat van {a} naar {b}.",
+    "advice_tense": "Het net staat onder druk van {a} tot {b}: stel uit wat kan wachten.",
+    "advice_red": "Morgen is een rode dag, {p} per kWh in piekuren: gebruik de grote apparaten eerder.",
+    "day_title": "De dag",
+    "used_offpeak": "Verbruikt in daluren",
+    "used_peak": "Verbruikt in piekuren",
+    "yesterday": "gisteren",
+    "yesterday_dotted": "Gestippeld: gisteren op dezelfde uren",
+    "ecowatt": {
+      "normal": "normaal",
+      "tense": "onder druk",
+      "cuts": "afschakelingen"
+    },
+    "draws": "Wat stroom verbruikt",
+    "max_power": "Hoogste vermogen vandaag",
+    "hourly": "Uur voor uur",
+    "hourly_hint": "7 dagen, donkerder = meer kWh",
+    "standby_hint": "{v}, laagste vermogen tussen 1:00 en 5:00",
+    "standby_learning": "bekend na de eerste nacht",
+    "standby_higher": "Hoger sinds {d}: {a} in plaats van {b}.",
+    "standby_steady": "Stabiel in deze nachten.",
+    "to_check": "Te controleren: {v}.",
+    "nights": "Sluipverbruik over 30 nachten",
+    "spent": "uitgegeven",
+    "month_spend": "Uitgaven deze maand",
+    "sub_included": "vastrecht inbegrepen",
+    "sub_unknown": "vastrecht niet meegeteld",
+    "budget_line": "budget {v}",
+    "left_per_day": "Over per dag",
+    "to_stay": "om op {v} te blijven",
+    "offpeak_month": "Daluren deze maand",
+    "no_budget": "geen budget ingesteld",
+    "no_tariff": "Geen prijs bekend: geef uw contract of een vaste prijs op in YAML om de kosten en het budget te zien.",
+    "where_goes": "Waar het geld heen gaat",
+    "where_save": "Waar te besparen",
+    "forecast_month": "{m}: prognose",
+    "meter": {
+      "electricity": "Elektriciteit",
+      "water": "Water",
+      "gas": "Gas"
+    },
+    "apparent": "Schijnbaar vermogen",
+    "period": "Tariefperiode",
+    "until": "tot {v}",
+    "month_cost": "Kosten deze maand",
+    "last_14": "laatste 14 dagen"
+  }
 }

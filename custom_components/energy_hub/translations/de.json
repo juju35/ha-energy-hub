@@ -40,7 +40,11 @@
           "irradiance": "Einstrahlung",
           "tariff_price": "Energiepreis",
           "export_price": "Einspeisepreis",
-          "tariff_color": "Tariffarbe"
+          "tariff_color": "Tariffarbe",
+          "tariff_color_next": "Farbe des Folgetags",
+          "ecowatt": "EcoWatt, einer pro Tag",
+          "water_meter": "Wasserzähler",
+          "gas_meter": "Gaszähler"
         }
       },
       "installation": {

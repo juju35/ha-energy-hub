@@ -40,7 +40,11 @@
           "irradiance": "Nasłonecznienie",
           "tariff_price": "Cena energii",
           "export_price": "Cena sprzedaży",
-          "tariff_color": "Kolor taryfy"
+          "tariff_color": "Kolor taryfy",
+          "tariff_color_next": "Kolor następnego dnia",
+          "ecowatt": "EcoWatt, jeden na dzień",
+          "water_meter": "Licznik wody",
+          "gas_meter": "Licznik gazu"
         }
       },
       "installation": {

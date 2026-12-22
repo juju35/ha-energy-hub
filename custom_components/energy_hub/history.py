@@ -22,6 +22,10 @@ UNIT_BIN_DAYS_KEPT = 21
 IMPORT_SLOT_DAYS_KEPT = 400
 # Marks the daily records rebuilt from the recorder's statistics: totals only, replaced by a new rebuild (#71).
 RECORDER_SOURCE = "recorder"
+# The meters whose index is read, and their role.
+METERS = {"electricity": "grid_import_energy", "water": "water_meter", "gas": "gas_meter"}
+# Hours whose lowest power is the home's standby use.
+NIGHT_HOURS = range(1, 5)
 
 
 @dataclass(slots=True)
@@ -75,6 +79,16 @@ class Reading:
     day_color: str | None = None
     # What the expected production was taken from: measured, forecast, weather or clearsky.
     reference: str | None = None
+    # Whether ``import_price`` comes from a price entity.
+    priced: bool = False
+    # The next Tempo / Zen Flex day announced: (ISO date, kind).
+    next_color: tuple[str, str] | None = None
+    # EcoWatt per ISO date: the day's level (1 normal, 2 tense, 3 cuts) and, when known, its 24 hourly levels.
+    ecowatt: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # Index of each meter (METERS): (value, unit).
+    meters: dict[str, tuple[float, str]] = field(default_factory=dict)
+    # Unit of the grid's power: "VA" for an apparent power (Linky), else "W".
+    grid_unit: str = "W"
 
     @property
     def battery_kw(self) -> float:
@@ -122,10 +136,12 @@ class HourTotals:
     # Price of the kWh drawn and sold that hour; None: the flat price of the configuration (followed if it changes).
     import_price: float | None = None
     export_price: float | None = None
+    # Water and gas drawn that hour, in the unit of their meter.
+    meters: dict[str, float] = field(default_factory=dict)
 
 
 def recorder_days(
-    hours: dict[float, HourTotals], tz: tzinfo, *, grid_expected: bool = False
+    hours: dict[float, HourTotals], tz: tzinfo, *, grid_expected: bool = False, solar_expected: bool = True
 ) -> dict[str, dict[str, Any]]:
     """Daily records rebuilt from hourly totals keyed by their start (UTC timestamp), in the local days of ``tz`` (#71).
 
@@ -135,7 +151,8 @@ def recorder_days(
     (solar + import − export − battery charge + battery discharge) and, when a price is known for every hour, the
     bill and the savings at the price of each hour. No 5-minute detail: no clear sky, expected energy or peak, so
     the trend analyses (soiling, degradation, shading) leave these days out. Left out as well:
-    - days without any solar statistic (the panels did not exist yet, or nothing measured them);
+    - days without any solar statistic (the panels did not exist yet, or nothing measured them); in a home without
+      solar (``solar_expected`` false), days without any statistic of the draw instead;
     - with ``grid_expected`` (the installation has a grid meter), days where an hour produced without a statistic of
       the export: what was sold cannot be told from what was used, and counting it all as self-consumed would
       inflate the gains. Without a grid meter at all, nothing is exported, as for the live readings.
@@ -162,7 +179,9 @@ def recorder_days(
         charged = sum(max(v, 0.0) for v in h.batt_in.values())
         restored = sum(max(v, 0.0) for v in h.batt_out.values())
         load = max(pv + imp - exp - charged + restored, 0.0)
-        record["solar_hours"] += h.pv is not None
+        record["solar_hours"] += (h.pv if solar_expected else h.grid_import) is not None
+        for kind, used in h.meters.items():
+            record[kind] = round(record.get(kind, 0.0) + max(used, 0.0), 4)
         record["seconds"] += 3600
         record["pv"] += pv
         record["import"] += imp
@@ -214,6 +233,8 @@ class History:
     energy_left_kinds: dict[str, str] = field(default_factory=dict)
     # The last rebuild from the recorder's statistics: when, from which day it asked, how many days it wrote (#71).
     rebuilt: dict[str, Any] = field(default_factory=dict)
+    # Last index read of the water and gas meters: their use is the difference between two readings.
+    indexes: dict[str, float] = field(default_factory=dict)
     _open: dict[str, Any] | None = None
     _last: Reading | None = None
     # Results computed from the history and kept until it changes (not stored).
@@ -229,6 +250,7 @@ class History:
             "energy_left": self.energy_left,
             "energy_left_kinds": self.energy_left_kinds,
             "rebuilt": self.rebuilt,
+            "indexes": self.indexes,
         }
 
     @classmethod
@@ -243,6 +265,7 @@ class History:
             energy_left=data.get("energy_left", {}),
             energy_left_kinds=data.get("energy_left_kinds", {}),
             rebuilt=data.get("rebuilt", {}),
+            indexes=data.get("indexes", {}),
         )
 
     def merge_recorder_days(self, records: dict[str, dict[str, Any]], before: str) -> int:
@@ -256,7 +279,12 @@ class History:
         written = 0
         for key, record in records.items():
             current = days.get(key)
-            if key >= before or (current is not None and current.get("source") != RECORDER_SOURCE):
+            if key >= before:
+                continue
+            if current is not None and current.get("source") != RECORDER_SOURCE:
+                # Recorded here: kept, with the water and gas of the days before their meters were read.
+                if missing := {k: record[k] for k in ("water", "gas") if k in record and k not in current}:
+                    days[key] = {**current, **missing}
                 continue
             days[key] = record
             written += 1
@@ -372,6 +400,10 @@ class History:
                 record["unavailable"] += reading.expected_kw * h
         if reading.day_color:
             record["color"] = reading.day_color
+        if reading.grid_kw is not None and reading.grid_kw > record.get("grid_peak", 0.0):
+            record["grid_peak"] = reading.grid_kw
+            record["grid_peak_at"] = local.isoformat()
+        self._meters(record, reading)
         if reading.pv_kw is not None and reading.pv_kw > record["peak"]:
             record["peak"] = reading.pv_kw
             record["peak_at"] = local.isoformat()
@@ -386,7 +418,32 @@ class History:
                 record["cells_spread"][b.key] = max(record["cells_spread"].get(b.key, 0.0), spread)
                 # The last voltages of the day, for each cell's 30-day curve and drift.
                 record.setdefault("cells_v", {})[b.key] = [round(v, 4) for v in b.cells]
-        return self._bucket(reading)
+        closed = self._bucket(reading)
+        if closed:
+            self._night(record, self.buckets[-1], local)
+        return closed
+
+    def _meters(self, record: dict[str, Any], reading: Reading) -> None:
+        """The water and gas used since the last index; a lower index is a new meter (or a reset): nothing used."""
+        for kind, (value, _unit) in reading.meters.items():
+            if kind == "electricity":
+                continue
+            last = self.indexes.get(kind)
+            self.indexes[kind] = value
+            if last is not None and value >= last:
+                record[kind] = record.get(kind, 0.0) + value - last
+
+    @staticmethod
+    def _night(record: dict[str, Any], bucket: dict[str, Any], local: datetime) -> None:
+        """The night's lowest 5 minutes: the standby use, and what each consumer drew then."""
+        start = datetime.fromtimestamp(bucket["t"], local.tzinfo)
+        load = bucket.get("load")
+        if not load or start.hour not in NIGHT_HOURS or start.date() != local.date():
+            return
+        night = record.get("night")
+        if night is None or load < night["kw"]:
+            drawn = {k[2:]: v for k, v in bucket.items() if k.startswith("c:")}
+            record["night"] = {"kw": load, "c": drawn}
 
     @staticmethod
     def _consumers(

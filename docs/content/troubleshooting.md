@@ -47,6 +47,14 @@ It happens when the inverter total and each of its inputs are both read. Energy 
 3. An invalid block is reported in **Settings → System → Logs** (`Invalid config for 'energy_hub'`).
 4. What you saved **in the panel** (entities, roof planes, strings, panels) wins over YAML: empty it in the panel to let the YAML speak.
 
+## I have solar panels but see the view without solar
+
+No solar source was found. Choose your production sensor in **Settings → Sources → Entities** (Solar power), or add it to the Energy dashboard: the solar tabs come back within the hour, or at once after a restart. While waiting, `view: solar` in YAML forces them.
+
+## The costs are missing without solar panels
+
+No price is known: give your `contract:`, or a flat price with `import:`, under `tariff:`. See [Without solar panels](complete-setup.md#without-solar-panels).
+
 ## A value says "estimated"
 
 The integration does not give it (battery health, cycles, kWp…), so Energy Hub computes it. It becomes more precise with time. Give the real value in YAML if you know it (for example `capacity_kwh:` for a battery, `planes:` for the kWp).
@@ -59,6 +67,8 @@ The integration does not give it (battery health, cycles, kWp…), so Energy Hub
 | Gains and payback since `commissioned` | right away, when the recorder has the past statistics |
 | String or panel lagging | 3 days |
 | Recurring shading | 10 clear days |
+| Forecast of the month (without solar) | 3 days |
+| Standby use | the first night; since when it went up, 10 nights |
 | Offer comparator | 14 days of grid readings |
 | Soiling | 90 days |
 | Degradation | 2 years |

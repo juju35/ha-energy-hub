@@ -34,6 +34,15 @@ export function ehFlowLink(path, kw, color, reverse = false, track = '') {
   return `<path d="${path}" fill="none" stroke="var(--divider-color)" stroke-width="${w + 3}" stroke-linecap="round"${track}/>${dots}`;
 }
 
+// A link of a portrait drawing, stretched to the section's width (x only): each dot is an ellipse whose x radius
+// _fitPortrait() narrows by the same factor (`fit`), so it stays round at any width.
+export const ehStretchedLink = (path, kw, color, reverse, fit) =>
+  ehFlowLink(path, kw, color, reverse, ' vector-effect="non-scaling-stroke"').replace(/<circle r="([\d.]+)"([^>]*)>(.*?)<\/circle>/g, (_m, r, rest, motion) => `<ellipse class="fp-dot" data-r="${r}" rx="${(r * fit).toFixed(2)}" ry="${r}"${rest}>${motion}</ellipse>`);
+
+// A card of a portrait drawing `width` px wide, laid over its links.
+export const ehPortraitCard = (width, r, icon, color, name, value, extra) =>
+  `<div class="fp-card" style="left:${(r.x / width) * 100}%;top:${r.y}px;width:${(r.w / width) * 100}%;height:${r.h}px"><div class="fp-head"><span class="pa" style="background:color-mix(in srgb, ${color} 18%, transparent);color:${color}">${ehIcon(icon, 16)}</span><span class="fp-name" title="${ehEsc(name)}">${ehEsc(name)}</span></div><div class="fp-value">${ehEsc(value)}</div>${extra}</div>`;
+
 // The flow on a narrow screen (≤ 600 px, #81): solar above the home, battery and grid below it, then the large
 // consumers two per row. The SVG draws only the links, stretched to the width; the cards and the power badges are HTML
 // laid over it, so their text keeps its size whatever the width. Same links, colours and estimates as the wide drawing.
@@ -53,13 +62,9 @@ export function ehFlowPortrait(p, f) {
   const bottom = (r) => r.y + r.h;
   const height = cons.length ? consY + (cons.length > 2 ? nextRow : 0) + consSize.h + 4 : bottom(network) + 4;
   const pc = (n) => `${(n / width) * 100}%`;
-  // The drawing is stretched to the section's width (x only): each dot is an ellipse whose x radius _fitPortrait()
-  // narrows by the same factor, so it stays round at any width.
-  const link = (path, kw, color, reverse) =>
-    ehFlowLink(path, kw, color, reverse, ' vector-effect="non-scaling-stroke"').replace(/<circle r="([\d.]+)"([^>]*)>(.*?)<\/circle>/g, (m, r, rest, motion) => `<ellipse class="fp-dot" data-r="${r}" rx="${(r * fit).toFixed(2)}" ry="${r}"${rest}>${motion}</ellipse>`);
+  const link = (path, kw, color, reverse) => ehStretchedLink(path, kw, color, reverse, fit);
   const line = (content) => (content ? `<div class="fp-meta">${content}</div>` : '');
-  const card = (r, icon, color, name, value, extra) =>
-    `<div class="fp-card" style="left:${pc(r.x)};top:${r.y}px;width:${pc(r.w)};height:${r.h}px"><div class="fp-head"><span class="pa" style="background:color-mix(in srgb, ${color} 18%, transparent);color:${color}">${ehIcon(icon, 16)}</span><span class="fp-name" title="${ehEsc(name)}">${ehEsc(name)}</span></div><div class="fp-value">${ehEsc(value)}</div>${extra}</div>`;
+  const card = (...args) => ehPortraitCard(width, ...args);
   // A power badge on a link: the arrow, in the link's colour, points the way the power goes (down: away from the solar
   // or the home; up: towards the home).
   const badge = (x, y, kw, color, from, to) => {

@@ -1,41 +1,51 @@
 // ── Styles and registration ──────────────────────────────────────────────────
 import { energyHubPanelPhoneWatch } from "./phone.js";
 import { ENERGY_HUB_PANEL_VERSION } from "./core.js";
-import { EH_AMBER, EH_BLUE, EH_OK, EH_RED, EH_TEAL, EH_VIOLET, ehInk, ehPill, ehSolid } from "./colours-helpers.js";
+import { EH_AMBER, EH_BLUE, EH_OK, EH_RED, EH_TEAL, EH_VIOLET, ehPill } from "./colours-helpers.js";
 import { EnergyHubPanel } from "./panel.js";
 
 export const EH_CSS = `
 :host{display:block;height:100%;background:transparent;color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
 .scroll{height:100%;overflow-y:auto;overflow-x:hidden}
 .ic{flex-shrink:0;display:block}
-.banner{position:sticky;top:0;z-index:3;height:90px;overflow:hidden;transition:height .2s;background:var(--sky)}
-.banner::before{content:'';position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--ground)}
-.banner .scene{position:absolute;inset:0;width:100%;height:100%}
-.banner .bar{position:relative;display:flex;align-items:center;gap:12px;height:90px;padding:0 14px;transition:height .2s}
-.banner .badge{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.banner{position:sticky;top:0;z-index:3;height:90px;overflow:hidden;transition:height .2s;background:linear-gradient(var(--sky),var(--sky2));container-type:inline-size;--txt:#16263a;--sub:#435468;--face:#fff;--btn:rgba(255,255,255,.86);--ground:#7fae4a;--turf:#a5cf6c}
+.banner.dark{--txt:#f3f6fb;--sub:#c3cee0;--face:#1c2a4b;--btn:rgba(28,42,75,.82);--ground:#4b662c;--turf:#5f783f}
+.banner::before{content:'';position:absolute;left:0;right:0;bottom:0;height:7px;box-sizing:border-box;border-top:1px solid var(--turf);background:var(--ground)}
+.banner .scene{position:absolute;right:0;bottom:0;width:780px;height:90px;max-width:none}
+.banner .dim{filter:brightness(.58) saturate(.85)}
+.banner .dim .el{filter:brightness(1.35)}
+.banner .fade{display:none;position:absolute;left:0;top:0;bottom:7px;width:420px;background:linear-gradient(90deg,var(--sky) 82%,transparent)}
+.banner .bar{position:relative;display:flex;align-items:center;gap:12px;height:83px;padding:0 14px;transition:height .2s}
+.banner .badge{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--face);color:var(--state);box-shadow:0 1px 5px rgba(20,40,70,.18)}
 .banner .titles{min-width:0}
-.banner .title{font-size:18px;font-weight:500;color:var(--txt);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.banner .sub{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.banner .title{font-size:19px;font-weight:500;color:var(--txt);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.banner .sub{font-size:12px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{font-size:11px;font-weight:400;padding:2px 8px;border-radius:10px;white-space:nowrap}
-.pill.demo{${ehSolid(EH_VIOLET)};color:${ehInk(EH_VIOLET)}}
+.pill.state{display:inline-flex;align-items:center;gap:5px;font-weight:500;padding:3px 9px;border-radius:11px;background:var(--face);color:var(--state)}
+.pill.state::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.demo{padding:3px 9px;border-radius:11px;background:var(--face);color:#5147b0}
+.dark .pill.demo{color:#b9b3ff}
+/* A header too narrow for the text beside the scene: the sky fades over the scene's left part. */
+@container (min-width:601px) and (max-width:1040px){.fade{display:block!important}.collapsed .fade{display:none!important}}
 .pill.small{background:var(--secondary-background-color);color:var(--secondary-text-color);font-size:10px;padding:1px 6px}
 /* Round buttons laid on the illustrated header keep the frosted face of the ha-* panel headers (allowed exception). */
-.round{width:32px;height:32px;border-radius:50%;border:0;background:var(--btn);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-left:auto}
+.round{width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:1px solid color-mix(in srgb, var(--txt, #16263a) 12%, transparent);background:var(--btn);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-left:auto}
 .round.menu{display:none;margin-left:0}
 .narrow .round.menu{display:flex}
 .tabpills{display:none;gap:6px;margin-left:auto}
 /* Folded-bar tab pills: the reference of the ha-* panels (ha-ent-one fold-css, as in ha-system-hub). */
-.tabpill{all:unset;position:relative;flex:none;width:48px;height:40px;box-sizing:border-box;border-radius:999px;cursor:pointer;display:grid;place-items:center;color:var(--primary-text-color);border:1px solid var(--divider-color, rgba(0,0,0,.12))}
+.tabpill{all:unset;position:relative;flex:none;width:48px;height:36px;box-sizing:border-box;border-radius:999px;cursor:pointer;display:grid;place-items:center;color:var(--primary-text-color);border:1px solid var(--divider-color, rgba(0,0,0,.12))}
 .tabpill:hover{background:color-mix(in srgb, currentColor 6%, transparent)}
 .tabpill:focus-visible{outline:2px solid ${EH_AMBER};outline-offset:2px}
 .tabpill svg{width:20px;height:20px;flex:none}
 .tabpill.on{color:${EH_AMBER};border:1.5px solid ${EH_AMBER}}
 .dot{position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:4px;background:${EH_RED}}
 .dot.inline{position:static;display:inline-block;margin-left:4px;vertical-align:6px}
-.banner.collapsed{height:52px;box-shadow:0 1px 0 var(--divider-color)}
+.banner.collapsed{height:52px;background:var(--card-background-color);--txt:var(--primary-text-color);--btn:transparent}
 .banner.collapsed .scene{opacity:0}
-.banner.collapsed .bar{height:52px}
-.banner.collapsed .badge{width:32px;height:32px}
+.banner.collapsed .bar{height:49px}
+.banner.collapsed .badge{width:32px;height:32px;box-shadow:none;background:color-mix(in srgb, var(--state) 14%, var(--card-background-color))}
+.banner.collapsed .pill.state{background:color-mix(in srgb, var(--state) 12%, var(--card-background-color))}
 .banner.collapsed .sub{display:none}
 .banner.collapsed .title{font-size:14px}
 .banner.collapsed .tabpills{display:flex}
@@ -63,7 +73,7 @@ main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-dir
 .node.cnode .pa{width:28px;height:28px}
 .node.cnode .tt{min-width:0}
 .tday{font-size:11px;font-weight:400;color:var(--secondary-text-color);margin-left:6px;white-space:nowrap}
-.node.cnode .t1,.node.cnode .ckwh{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.cnode .t1,.home .node .t1,.node .ckwh{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pa{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .pa.sm{width:24px;height:24px}
 .tt{min-width:0;flex:1}
@@ -76,6 +86,34 @@ main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-dir
 .svgth{font-size:14px;font-weight:500;fill:var(--primary-text-color)}
 .svgt.dark,.svgth.dark{fill:#412402}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpis.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpis.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.advice{display:flex;gap:10px;align-items:center;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.4}
+.hbar{grid-template-columns:170px minmax(0,1fr) 150px;font-size:13px;margin:8px 0}
+.hbar .meter,.hbar .meter div{height:12px;border-radius:6px}
+.hbar b{font-weight:500}
+.hbar i{font-style:normal;color:var(--secondary-text-color);font-size:11px}
+.heat{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:3px;align-items:center;font-size:12px;color:var(--secondary-text-color)}
+.heat i{height:20px;border-radius:4px}
+.heat i.none{border:1px dashed var(--divider-color);box-sizing:border-box}
+.heat em{font-style:normal;font-size:10px;text-align:center}
+.nights{display:flex;align-items:flex-end;gap:3px;height:130px;margin:6px 0;border-bottom:1px solid var(--secondary-text-color)}
+.nights i{flex:1;min-width:0;border-radius:3px 3px 0 0}
+.nights.mdays{height:80px;margin-top:12px}
+.monthrow{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:12px}
+.monthrow .copy{margin-top:8px}
+.gauge{width:100%;max-width:320px;display:block;margin:0 auto 8px}
+.gauge .svgt{font-size:12px}
+.year{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;align-items:end;text-align:center;font-size:12px}
+.year div{display:flex;flex-direction:column;gap:4px}
+.year i{border-radius:5px 5px 0 0}
+.year em{font-style:normal;color:var(--secondary-text-color);font-size:11px}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.mname{display:flex;align-items:center;gap:6px}
+.index{margin:4px 0 12px;padding:12px;border-radius:10px;background:#263238;color:#fff;text-align:center;font-size:26px;font-weight:500;letter-spacing:3px;font-variant-numeric:tabular-nums}
+.index small{font-size:13px;letter-spacing:0;font-weight:400}
+.mvals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mvals b{font-size:15px;font-weight:500}
 .kpi{background:var(--secondary-background-color);border-radius:10px;padding:9px 11px}
 .k1{font-size:12px;color:var(--secondary-text-color)}
 .k2{font-size:19px;font-weight:500}
@@ -163,12 +201,12 @@ code,pre{font-family:var(--code-font-family,ui-monospace,monospace)}
 pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 12px;font-size:12px;overflow-x:auto;margin:6px 0 0}
 .copy{font:inherit;font-size:12px;color:var(--primary-text-color);border-radius:18px;padding:3px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
 .empty{padding:40px 16px;text-align:center;color:var(--secondary-text-color)}
-.pill .short{display:none}
+.pill .short,.sub .short{display:none}
 .banner.collapsed .pill .long{display:none}
 .banner.collapsed .pill .short{display:inline}
 .banner.collapsed .pill.demo{display:none}
 .bell{position:relative}
-.bell .count{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:8px;background:${EH_RED};color:#fff;font-size:10px;font-weight:500;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box}
+.bell .count{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:8px;color:#fff;font-size:10px;font-weight:500;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box}
 .round.bell{margin-left:auto}
 .round.refresh{margin-left:0}
 .banner.collapsed .round.bell{margin-left:0}
@@ -248,8 +286,9 @@ pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 
 .copy:not(:disabled):hover,.seg button:not(:disabled):hover{background:color-mix(in srgb, ${EH_AMBER} 8%, transparent);border-color:color-mix(in srgb, ${EH_AMBER} 40%, transparent)}
 .seg button.on,.copy.on{border-color:color-mix(in srgb, ${EH_AMBER} 60%, transparent);color:color-mix(in srgb, ${EH_AMBER} 40%, var(--primary-text-color, #212121))}
 .seg button.on svg,.copy.on svg{color:${EH_AMBER}}
-a.copy{text-decoration:none}@media (max-width:600px){.round.refresh{display:none}.refresh-inline{display:flex}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.battrow{grid-template-columns:minmax(0,1fr)}.qrow{grid-template-columns:minmax(0,1fr) 70px}.qrow .qbar{grid-column:1/-1;grid-row:2}.qrow.axis .qaxis{grid-column:1/-1}.cellrow{grid-template-columns:minmax(0,1fr)}
-.kpis,.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.ringrow{grid-template-columns:minmax(0,1fr)}.banner .title{font-size:15px}.banner.collapsed .tname{display:none}.banner:not(.collapsed) .titles{background:linear-gradient(90deg,var(--sky) 75%,transparent);padding-right:18px;position:relative;z-index:1}.barrow{grid-template-columns:80px minmax(0,1fr) 90px}}
+a.copy{text-decoration:none}
+@media (max-width:600px){.round.refresh{display:none}.refresh-inline{display:flex}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.battrow{grid-template-columns:minmax(0,1fr)}.qrow{grid-template-columns:minmax(0,1fr) 70px}.qrow .qbar{grid-column:1/-1;grid-row:2}.qrow.axis .qaxis{grid-column:1/-1}.cellrow{grid-template-columns:minmax(0,1fr)}
+.kpis,.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.ringrow{grid-template-columns:minmax(0,1fr)}.banner .title{font-size:17px}.banner .bar{gap:9px;padding:0 12px}.banner .badge{width:36px;height:36px}.banner .pill .long,.banner .sub .long,.banner.collapsed .tname{display:none}.banner .pill .short,.banner .sub .short{display:inline}.banner:not(.collapsed) .fade{display:block;width:262px}.banner .scene{width:624px;height:72px;right:-87.6px}.banner.collapsed .titles,.banner.collapsed .round.bell{display:none}.collapsed .tabpills{gap:4px}.collapsed .tabpill{width:40px}.meters,.monthrow{grid-template-columns:minmax(0,1fr)}.barrow.hbar{grid-template-columns:104px minmax(0,1fr) auto}.hbar i{display:none}.year{gap:4px}.year span{font-size:9px}.barrow{grid-template-columns:80px minmax(0,1fr) 90px}}
 `;
 
 energyHubPanelPhoneWatch(EnergyHubPanel, (panel) => panel._settings?.phone_header);

@@ -6,7 +6,10 @@
     "batteries": "Baterije",
     "losses": "Izgube",
     "finances": "Finance",
-    "settings": "Nastavitve"
+    "settings": "Nastavitve",
+    "consumption": "Poraba",
+    "budget": "Proračun",
+    "meters": "Števci"
   },
   "demo": "Demo",
   "phone_header": "Glava na telefonu",
@@ -346,7 +349,8 @@
     "tempo": "barva tarife",
     "tariff": "tarifa",
     "irradiance": "obsevanje",
-    "clouds": "oblačnost"
+    "clouds": "oblačnost",
+    "ecowatt": "obremenitev omrežja"
   },
   "role": {
     "pv_power": "Sončna moč",
@@ -361,7 +365,11 @@
     "weather": "Vreme",
     "tariff_price": "Cena kWh",
     "export_price": "Prodajna cena",
-    "tariff_color": "Barva dneva"
+    "tariff_color": "Barva dneva",
+    "tariff_color_next": "Barva naslednjega dne",
+    "ecowatt": "EcoWatt, eden na dan",
+    "water_meter": "Vodomer",
+    "gas_meter": "Plinomer"
   },
   "alert_kind": {
     "clipping": "Rezanje",
@@ -464,5 +472,121 @@
   "no_units": "Nič še ni navedeno: spodaj dodajte vrstico in shranite.",
   "string_lagging": "{n} d zaostanka",
   "uh": "vrednosti izražene v {u}",
-  "uh_color": "ime barve dneva (tempo: modra, bela, rdeča)"
+  "uh_color": "ime barve dneva (tempo: modra, bela, rdeča)",
+  "hv": {
+    "save": {
+      "offer": [
+        "{name}",
+        "primerjano na vaših odčitkih"
+      ],
+      "standby": [
+        "10 W manj pripravljenosti",
+        "podnevi in ponoči"
+      ],
+      "standby_rise": [
+        "Znižajte pripravljenost",
+        "na raven pred {d}"
+      ],
+      "shift": [
+        "Premaknite v nižjo tarifo",
+        "za 1 kWh na dan"
+      ]
+    },
+    "day": {
+      "blue": "Tempo modra",
+      "white": "Tempo bela",
+      "red": "Tempo rdeča",
+      "eco": "Eko dan",
+      "sobriety": "Dan varčevanja"
+    },
+    "peak": "Višja tarifa",
+    "peak_short": "Višja",
+    "offpeak": "Nižja tarifa",
+    "offpeak_short": "Nižja",
+    "peak_in": "višja čez {v}",
+    "offpeak_in": "nižja čez {v}",
+    "colour": {
+      "blue": "Modra",
+      "white": "Bela",
+      "red": "Rdeča",
+      "eco": "Eko",
+      "sobriety": "Varčnost"
+    },
+    "tense_until": "Omrežje obremenjeno do {v}",
+    "tense_short": "Obremenjeno",
+    "cost_today": "{v} danes",
+    "month_forecast": "{v} pričakovano ta mesec",
+    "standby_sub": "pripravljenost {v}",
+    "price_until": "{p}/kWh do {v}",
+    "self_consumed": "{v} lastne porabe",
+    "home_load": "Dom {v}",
+    "autonomy": "Avtonomija {v}",
+    "of_kva": "od {v} kVA po pogodbi",
+    "per_hour": "{v}/h",
+    "standby": "Pripravljenost",
+    "rest": "Preostali dom",
+    "unmeasured": "Ni izmerjeno",
+    "with_offpeak": "{a}, od tega {b} v nižji",
+    "average": "povprečno {v}",
+    "average_30": "30-dnevno povprečje",
+    "a_day": "na dan",
+    "a_month": "na mesec",
+    "month_end": "Pričakovano ob koncu meseca",
+    "month_learning": "potrebuje {n} dni odčitkov",
+    "over_budget": "{v} nad proračunom",
+    "under_budget": "{v} pod proračunom",
+    "spent_so_far": "{v} porabljeno doslej",
+    "per_month": "približno {v} na mesec",
+    "of_a_day": "{v} dneva",
+    "tempo_tomorrow": "Tempo jutri",
+    "tomorrow": "Jutri",
+    "at_peak": "{v} v višji tarifi",
+    "not_announced": "še ni objavljeno",
+    "advice_wait": "Pralni, pomivalni stroj: počakajte do {t}. Cena kWh pade s {a} na {b}.",
+    "advice_tense": "Omrežje je obremenjeno od {a} do {b}: preložite, kar lahko počaka.",
+    "advice_red": "Jutri je rdeč dan, {p} za kWh v višji tarifi: velike naprave zaženite prej.",
+    "day_title": "Dan",
+    "used_offpeak": "Porabljeno v nižji",
+    "used_peak": "Porabljeno v višji",
+    "yesterday": "včeraj",
+    "yesterday_dotted": "Pikčasto: včeraj ob istih urah",
+    "ecowatt": {
+      "normal": "normalno",
+      "tense": "obremenjeno",
+      "cuts": "izklopi"
+    },
+    "draws": "Kaj porablja elektriko",
+    "max_power": "Najvišja moč danes",
+    "hourly": "Uro za uro",
+    "hourly_hint": "7 dni, temneje = več kWh",
+    "standby_hint": "{v}, najnižja moč med 1:00 in 5:00",
+    "standby_learning": "znano po prvi noči",
+    "standby_higher": "Višja od {d}: {a} namesto {b}.",
+    "standby_steady": "Stabilna v teh nočeh.",
+    "to_check": "Za preverjanje: {v}.",
+    "nights": "Pripravljenost v 30 nočeh",
+    "spent": "porabljeno",
+    "month_spend": "Stroški ta mesec",
+    "sub_included": "z naročnino",
+    "sub_unknown": "brez naročnine",
+    "budget_line": "proračun {v}",
+    "left_per_day": "Ostane na dan",
+    "to_stay": "da ostanete pri {v}",
+    "offpeak_month": "Nižja tarifa ta mesec",
+    "no_budget": "proračun ni nastavljen",
+    "no_tariff": "Cena ni znana: v YAML vnesite pogodbo ali fiksno ceno, da vidite stroške in proračun.",
+    "where_goes": "Kam gre denar",
+    "where_save": "Kje prihraniti",
+    "forecast_month": "{m}: napoved",
+    "meter": {
+      "electricity": "Elektrika",
+      "water": "Voda",
+      "gas": "Plin"
+    },
+    "apparent": "Navidezna moč",
+    "period": "Tarifno obdobje",
+    "until": "do {v}",
+    "month_cost": "Strošek ta mesec",
+    "last_14": "zadnjih 14 dni"
+  }
 }

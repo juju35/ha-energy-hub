@@ -25,12 +25,12 @@ It works with the solar, battery and meter integrations you already have and fin
 <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-overview.png" alt="Energy Hub overview" width="640">
 
 > [!NOTE]
-> No solar panels yet? Turn on the **demo mode** to try every screen.
+> No solar panels? Energy Hub shows a [view of its own](#without-solar-panels): price, budget, standby, meters. To try the solar screens, turn on the **demo mode**.
 > The detection profiles are still **beta**: they were written from each integration's documentation. If you own one of the supported devices, please [tell us if it works](https://github.com/juju35/ha-energy-hub/issues/new?template=profile_validation.md).
 
 ## Features
 
-A ready-made sidebar panel (no dashboard to build), with six tabs:
+A ready-made sidebar panel (no dashboard to build), with six tabs in a home with solar panels:
 
 | Tab | What you see |
 |---|---|
@@ -43,6 +43,7 @@ A ready-made sidebar panel (no dashboard to build), with six tabs:
 
 And also:
 
+- An **illustrated header** that follows the moment (sun, clouds, battery level, tariff period, tense grid, alerts) and the tab: solar field, batteries, piggy bank, meters…
 - **Automatic detection** from the Energy dashboard and 27 integration profiles; YAML to override anything
 - **Loss detection** using proven PV monitoring methods (see [How it works](#how-it-works))
 - **Large consumers** (EV charger, heat pump, water heater…) shown apart, each with its own tariff if needed
@@ -52,6 +53,21 @@ And also:
 - A **sidebar badge** with the number of alerts
 - **Demo mode** with a simulated installation and more than a year of history
 - Available in 22 languages
+
+### Without solar panels
+
+When no solar source is found, the panel shows what matters in a home that only buys its electricity. Production, Losses and Finances leave their place to:
+
+| Tab | What you see |
+|---|---|
+| **Overview** | Live flow from the grid to what draws the most, with the price of the kWh and the next off-peak hours; cost of the day, forecast of the month, standby use, Tempo colour of tomorrow; advice when waiting saves money; the day hour by hour under its tariff and EcoWatt periods |
+| **Consumption** | What uses electricity, 7 days hour by hour, the standby use of each night and since when it went up |
+| **Budget** | The month against your budget, where the money goes, where to save, 12 months, and the comparison of the EDF offers |
+| **Meters** | Apparent power, tariff period and contract, then the index, use and cost of the electricity, water and gas meters |
+
+Each part shows only when its entities exist, and everything stays in kWh until a price is known. `view: home` or `view: solar` in YAML forces one view or the other. Batteries keeps its tab when there is a battery without panels.
+
+<img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-overview.png" alt="Energy Hub overview without solar panels" width="640">
 
 ## Supported integrations
 
@@ -100,6 +116,8 @@ Each integration below is detected automatically.
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/tarif_edf.png" alt="" width="16"> [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) | | tariff | | contract, price now, Tempo colour |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/rtetempo.png" alt="" width="16"> [RTE Tempo](https://github.com/hekmon/rtetempo) | | tariff | | Tempo colour |
 | [EDF Zen Flex](https://github.com/AuroreVgn/edf-zen-flex) | | tariff | | eco / sobriety day |
+| [My EcoWatt by RTE](https://github.com/kamaradclimber/rte-ecowatt), [EcoWatt](https://github.com/adetante/ha-ecowatt), [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_import) (MQTT) | | | | EcoWatt: tense hours of the grid (view without solar) |
+| Water and gas meters of the [Energy dashboard](https://www.home-assistant.io/docs/energy/) | | | | index, daily use, cost (view without solar) |
 | Any weather station with an irradiance sensor (<img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/ecowitt.png" alt="" width="16"> [Ecowitt](https://www.home-assistant.io/integrations/ecowitt), <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/weatherflow.png" alt="" width="16"> [WeatherFlow](https://www.home-assistant.io/integrations/weatherflow)…) | irradiance | | | |
 | Any <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/home_assistant.png" alt="" width="16"> [weather](https://www.home-assistant.io/integrations/weather) entity (Météo-France, Met.no, OpenWeatherMap…) | cloud cover | | | |
 
@@ -170,15 +188,17 @@ energy_hub:
 
 | Key | What it is for |
 |---|---|
-| `demo`, `show_panel` | Simulated installation; show or hide the panel |
+| `demo`, `show_panel` | Simulated installation (without solar with `view: home`); show or hide the panel |
+| `view` | `auto` (default), `solar` or `home` (without solar panels) |
+| `budget` | Monthly electricity budget, subscription included (view without solar) |
 | `planes` | Size and orientation of each roof side |
 | `inverter_max_kw`, `export_limit_kw` | Inverter maximum and grid feed-in limit |
-| `entities` | Replace a detected sensor (solar, grid, home, forecast, irradiance, export price) |
+| `entities` | Replace a detected sensor (solar, grid, home, forecast, irradiance, export price, EcoWatt, water and gas meters) |
 | `batteries` | Add or complete batteries (charge, power, capacity, health, cells…) |
 | `consumers` | Large consumers shown apart, with their own price or meter |
 | `panels`, `strings` | Panel or string inputs no profile finds |
 | `ignore` | Entities never to read (double count, unused input…) |
-| `tariff` | Prices, EDF contract (Base, HP/HC, Tempo, Zen…), offers to compare |
+| `tariff` | Prices, EDF contract (Base, HP/HC, Tempo, Zen…), offers to compare, prices of water and gas |
 | `weather` | Weather entity used for cloud cover |
 | `installation` | Cost, subsidy and date, for the payback |
 | `notify` | Where alerts are sent |
@@ -190,6 +210,8 @@ energy_hub:
 energy_hub:
   demo: false                     # simulated installation, to try the panel
   show_panel: true
+  view: auto                      # auto, solar, or home (without solar panels)
+  budget: 170                     # monthly electricity budget, subscription included (view without solar)
   planes:                         # one per roof side; drives the expected production and the losses
     - kwp: 3.28
       tilt: 30                    # degrees from horizontal
@@ -207,6 +229,9 @@ energy_hub:
     forecast_energy_today: sensor.solcast_forecast_today
     irradiance: sensor.solar_radiation      # W/m², horizontal
     export_price: sensor.current_sell_price # live price per kWh sold (tariff.export is the fallback)
+    ecowatt: [sensor.ecowatt_day_0, sensor.ecowatt_day_1]   # one per day, today first (detected)
+    water_meter: sensor.water_index         # total of the meter (detected with the Energy dashboard)
+    gas_meter: sensor.gas_index
   batteries:                      # one key per battery, any brand
     house:
       name: House
@@ -262,6 +287,9 @@ energy_hub:
     offpeak: "22:00-06:00"        # your off-peak hours, several ranges separated by commas
     price: sensor.tarif_actuel_tempo_9kva_ttc    # price now (detected with Tarif EDF)
     color: sensor.rte_tempo_couleur_actuelle     # Tempo colour or Zen Flex day (detected)
+    color_next: sensor.rte_tempo_prochaine_couleur   # the next one (detected)
+    water: 4.30                   # price per unit of the water meter (m³)
+    gas: 1.12                     # price per unit of the gas meter
     offers:                       # change the built-in prices, or add an offer to compare
       zen_weekend:
         prices: {week: 0.2285, weekend: 0.1710}
@@ -337,6 +365,11 @@ The same alerts are sent as notifications in Home Assistant's language: to `noti
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-settings-installation.png" alt="settings installation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-settings-installation.png" alt="settings installation dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-settings-alerts.png" alt="settings alerts" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-settings-alerts.png" alt="settings alerts dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-settings-tariffs.png" alt="settings tariffs" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-settings-tariffs.png" alt="settings tariffs dark" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-overview.png" alt="overview without solar" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-overview.png" alt="overview without solar dark" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-overview-mobile.png" alt="overview without solar on a phone" width="240"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-overview-mobile.png" alt="overview without solar on a phone dark" width="240"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-consumption.png" alt="consumption without solar" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-consumption.png" alt="consumption without solar dark" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-budget.png" alt="budget without solar" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-budget.png" alt="budget without solar dark" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-meters.png" alt="meters without solar" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-meters.png" alt="meters without solar dark" width="480"> |
 
 ## How it works
 
@@ -351,7 +384,9 @@ Every 30 seconds, Energy Hub reads your sensors, stores the readings locally (mo
 | **Shading** | A panel that produces less than the others at the same time on clear days, again and again. Needs 10 clear days. |
 | **Mismatch** | A string or panel below 90 % of its peers for 3 days. |
 | **Batteries** | Charge and autonomy of the whole fleet, health measured over large charges, cycles, efficiency, and how far the cells drift apart. |
-| **Past days** | Rebuilt once from the recorder's hourly statistics (solar, grid, batteries) back to `commissioned`: daily totals for the Finances and Production tabs; a day Energy Hub recorded is never replaced. **Settings → Tariffs → History** runs it again. |
+| **Standby** | The lowest five minutes between 1:00 and 5:00 each night, and what each measured device drew then. |
+| **Month forecast** | Spent so far, plus the average of the last 14 days for the days left. |
+| **Past days** | Rebuilt once from the recorder's hourly statistics (solar, grid, batteries, water, gas) back to `commissioned`: daily totals for the Finances and Production tabs; a day Energy Hub recorded is never replaced. **Settings → Tariffs → History** runs it again. |
 | **Large consumers** | They get their share of solar at each moment; on a separate meter, none, and their energy is priced at their own tariff. |
 | **Offer comparator** | A year of grid usage, per half hour, priced under each offer (off-peak hours, weekends, Tempo days…). EDF prices are built in and updated by release. |
 | **Payback** | Self-consumed energy at the price you would have paid, plus exported energy at its selling price, projected with price rise, panel ageing and one inverter replacement. |
