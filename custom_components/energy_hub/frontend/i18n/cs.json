@@ -9,6 +9,9 @@
     "settings": "Nastavení"
   },
   "demo": "Demo",
+  "phone_header": "Záhlaví v telefonu",
+  "phone_normal": "Normální",
+  "phone_tall": "Vysoké",
   "loading": "Načítání Energy Hub…",
   "not_loaded": "Energy Hub není načten.",
   "producing": "Vyrábí {v}",

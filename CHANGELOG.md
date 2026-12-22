@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.22.0 - 2026-12-22
+
+### Features
+- Add **Header on phones** to Settings: Tall gives phones a 118 px header, with the scene under the title and the buttons.
+- Draw the header, the tabs and the folded bar up to the edges of the screen on phones with a status bar, a camera or a status capsule, their content staying clear of it.
+
 ## 1.21.0 - 2026-12-22
 
 ### Features

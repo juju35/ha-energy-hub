@@ -1,4 +1,5 @@
 // ── Styles and registration ──────────────────────────────────────────────────
+import { energyHubPanelPhoneWatch } from "./phone.js";
 import { ENERGY_HUB_PANEL_VERSION } from "./core.js";
 import { EH_AMBER, EH_BLUE, EH_OK, EH_RED, EH_TEAL, EH_VIOLET, ehInk, ehPill, ehSolid } from "./colours-helpers.js";
 import { EnergyHubPanel } from "./panel.js";
@@ -251,6 +252,7 @@ a.copy{text-decoration:none}@media (max-width:600px){.round.refresh{display:none
 .kpis,.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.ringrow{grid-template-columns:minmax(0,1fr)}.banner .title{font-size:15px}.banner.collapsed .tname{display:none}.banner:not(.collapsed) .titles{background:linear-gradient(90deg,var(--sky) 75%,transparent);padding-right:18px;position:relative;z-index:1}.barrow{grid-template-columns:80px minmax(0,1fr) 90px}}
 `;
 
+energyHubPanelPhoneWatch(EnergyHubPanel, (panel) => panel._settings?.phone_header);
 if (!customElements.get('energy-hub-panel')) {
   // Home Assistant paints the custom panel's wrapper (ha-panel-custom) with the page color, as an inline style:
   // make it transparent, so the page background a theme sets (ha-panel-background) shows behind the panel.

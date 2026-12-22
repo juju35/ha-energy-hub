@@ -9,6 +9,9 @@
     "settings": "Ρυθμίσεις"
   },
   "demo": "Επίδειξη",
+  "phone_header": "Κεφαλίδα στο κινητό",
+  "phone_normal": "Κανονική",
+  "phone_tall": "Ψηλή",
   "loading": "Φόρτωση του Energy Hub…",
   "not_loaded": "Το Energy Hub δεν έχει φορτωθεί.",
   "producing": "Παραγωγή {v}",

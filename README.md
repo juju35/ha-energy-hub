@@ -39,7 +39,7 @@ A ready-made sidebar panel (no dashboard to build), with six tabs:
 | **Batteries** | All your batteries, any brand: charge, autonomy, health over time, and the cells as a heat map |
 | **Losses** | Where the production goes: clipping, shading, soiling, export limitation, with their causes and events |
 | **Finances** | Payback date, gains so far, bill with and without solar, and a comparison of the EDF offers on your real usage |
-| **Settings** | Detected sources, installation layout, configuration checks, tariffs, alert rules, and the YAML to copy |
+| **Settings** | Detected sources, installation layout, configuration checks, tariffs, alert rules, the YAML to copy, and **Header on phones** (Normal, or Tall: 118 px, with the scene under the title) |
 
 And also:
 
@@ -326,6 +326,7 @@ The same alerts are sent as notifications in Home Assistant's language: to `noti
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-overview.png" alt="overview" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-overview.png" alt="overview dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-overview-mobile.png" alt="overview on a phone" width="240"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-overview-mobile.png" alt="overview on a phone dark" width="240"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-phone-tall.png" alt="tall header on a phone" width="240"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-phone-tall.png" alt="tall header on a phone dark" width="240"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-overview-30d.png" alt="overview 30 days" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-overview-30d.png" alt="overview 30 days dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-production.png" alt="production" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-production.png" alt="production dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-batteries.png" alt="batteries" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-batteries.png" alt="batteries dark" width="480"> |

@@ -225,6 +225,20 @@ async def test_websocket_set_entities_saves_the_substitution(hass: HomeAssistant
     assert options[CONF_ENTITIES] == {"grid_power": ["sensor.solaire_zigbee_power"]}
 
 
+async def test_websocket_set_phone_header_keeps_running(hass: HomeAssistant, hass_ws_client) -> None:
+    entry = await _setup_demo(hass)
+    coordinator = entry.runtime_data
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "energy_hub/set_phone_header", "phone_header": "tall"})
+    assert (await client.receive_json())["result"] == {"phone_header": "tall"}
+    await hass.async_block_till_done()
+    assert entry.runtime_data is coordinator
+    await client.send_json_auto_id({"type": "energy_hub/settings"})
+    assert (await client.receive_json())["result"]["phone_header"] == "tall"
+    await client.send_json_auto_id({"type": "energy_hub/set_phone_header", "phone_header": "huge"})
+    assert (await client.receive_json())["success"] is False
+
+
 async def test_websocket_errors_when_not_loaded(hass: HomeAssistant, hass_ws_client) -> None:
     assert await async_setup_component(hass, DOMAIN, {})
     client = await hass_ws_client(hass)

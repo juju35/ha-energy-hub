@@ -9,6 +9,9 @@
     "settings": "Налаштування"
   },
   "demo": "Демо",
+  "phone_header": "Шапка на телефоні",
+  "phone_normal": "Звичайна",
+  "phone_tall": "Висока",
   "loading": "Завантаження Energy Hub…",
   "not_loaded": "Energy Hub не завантажено.",
   "producing": "Генерація {v}",

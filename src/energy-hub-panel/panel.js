@@ -4,6 +4,7 @@ import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehSolid, ehTicks, ehTint } from "./colours-helpers.js";
 import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
 import { EH_CSS } from "./styles.js";
+import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
 // light theme (deeper soft shadow, rows tinted from the text colour) as in a dark one (cards raised a step with a thin
@@ -1340,6 +1341,8 @@ export class EnergyHubPanel extends HTMLElement {
     o += this._box(this._t('quality_24h'), this._t('quality_hint'), this._quality());
     const excl = Object.entries(d.excluded || {}).map(([e, why]) => `<tr><td>${ehEsc(this._t('excluded'))}</td><td><code class="muted">${ehEsc(e)}</code></td><td class="age">${ehEsc(this._t(`excluded_reason.${why}`))}</td></tr>`).join('');
     if (excl) o += this._box(this._t('excluded'), '', `<table class="roles">${excl}</table>`);
+    const size = this._settings?.phone_header || 'normal';
+    o += this._box(this._t('phone_header'), '', `<div class="seg">${['normal', 'tall'].map((v) => `<button class="${v === size ? 'on' : ''}" data-phone="${v}" aria-pressed="${v === size}">${ehEsc(this._t(`phone_${v}`))}</button>`).join('')}</div>`);
     return o;
   }
 
@@ -1736,6 +1739,7 @@ export class EnergyHubPanel extends HTMLElement {
     // every later push would wait for a release that never comes (#81).
     this._chartPointer = null;
     this._chartTouch = null;
+    this._phone?.();
     let body;
     if (this._error) body = `<div class="empty">${ehEsc(this._t('not_loaded'))}<br><small>${ehEsc(this._error)}</small></div>`;
     else if (!this._data) body = `<div class="empty">${ehEsc(this._t('loading'))}</div>`;
@@ -1747,7 +1751,7 @@ export class EnergyHubPanel extends HTMLElement {
     const top = scroll?.scrollTop || 0;
     // Keyboard on today's chart: keep the focus on it through the 30-second refresh (#81).
     const chartFocus = this.shadowRoot.activeElement?.classList?.contains('hit');
-    this.shadowRoot.innerHTML = `<style>${EH_CSS}</style><div class="scroll ${this._narrow ? 'narrow' : ''}">${body}</div>`;
+    this.shadowRoot.innerHTML = `<style>${EH_CSS}${ENERGY_HUB_PHONE_CSS}</style><div class="scroll ${this._narrow ? 'narrow' : ''}">${body}</div>`;
     const sc = this.shadowRoot.querySelector('.scroll');
     sc.scrollTop = top;
     sc.addEventListener('scroll', () => {
@@ -1764,6 +1768,13 @@ export class EnergyHubPanel extends HTMLElement {
   _bind() {
     const root = this.shadowRoot;
     for (const el of root.querySelectorAll('[data-tab]')) el.addEventListener('click', () => this._setTab(el.dataset.tab));
+    for (const el of root.querySelectorAll('[data-phone]')) {
+      el.addEventListener('click', async () => {
+        const res = await this._hass.callWS({ type: 'energy_hub/set_phone_header', phone_header: el.dataset.phone });
+        this._settings = { ...this._settings, ...res };
+        this._render();
+      });
+    }
     for (const el of root.querySelectorAll('[data-battery]')) {
       el.addEventListener('click', () => {
         this._battery = el.dataset.battery;

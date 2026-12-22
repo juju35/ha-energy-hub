@@ -9,6 +9,9 @@
     "settings": "Подешавања"
   },
   "demo": "Демо",
+  "phone_header": "Заглавље на телефону",
+  "phone_normal": "Нормално",
+  "phone_tall": "Високо",
   "loading": "Учитавање Energy Hub…",
   "not_loaded": "Energy Hub није учитан.",
   "producing": "Производи {v}",

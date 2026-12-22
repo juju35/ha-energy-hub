@@ -212,6 +212,16 @@ def main() -> None:
                     page.wait_for_timeout(150)
                     _save(page, out / f"{theme}-cells.png")
                 page.set_viewport_size({"width": WIDTH, "height": 900})
+                if tab == "overview":
+                    # On a phone, with the tall header (Settings > Sources > Header on phones)
+                    page.set_viewport_size({"width": MOBILE_WIDTH, "height": 520})
+                    page.evaluate(
+                        "() => { const p = document.querySelector('energy-hub-panel');"
+                        " p.narrow = true; p._settings = {...p._settings, phone_header: 'tall'}; p._period = 'today'; p._render(); }"
+                    )
+                    page.wait_for_timeout(300)
+                    _save(page, out / f"{theme}-phone-tall.png")
+                    page.set_viewport_size({"width": WIDTH, "height": 900})
         browser.close()
 
 
