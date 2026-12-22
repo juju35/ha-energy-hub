@@ -497,7 +497,9 @@
       "white": "Tempo biały",
       "red": "Tempo czerwony",
       "eco": "Dzień eko",
-      "sobriety": "Dzień oszczędności"
+      "sobriety": "Dzień oszczędności",
+      "ejp": "Dzień EJP",
+      "normal": "Dzień zwykły"
     },
     "peak": "Godziny szczytu",
     "peak_short": "Szczyt",
@@ -510,7 +512,9 @@
       "white": "Biały",
       "red": "Czerwony",
       "eco": "Eko",
-      "sobriety": "Oszczędność"
+      "sobriety": "Oszczędność",
+      "ejp": "Dzień EJP",
+      "normal": "Dzień zwykły"
     },
     "tense_until": "Sieć obciążona do {v}",
     "tense_short": "Obciążona",
@@ -545,6 +549,7 @@
     "advice_wait": "Pralka, zmywarka: poczekaj do {t}. Cena kWh spada z {a} do {b}.",
     "advice_tense": "Sieć jest obciążona od {a} do {b}: odłóż to, co może poczekać.",
     "advice_red": "Jutro jest dzień czerwony, {p} za kWh w szczycie: uruchom duże urządzenia wcześniej.",
+    "advice_ejp": "Jutro jest dzień EJP, {p} za kWh od 7:00 do 1:00: uruchom duże urządzenia wcześniej.",
     "day_title": "Dzień",
     "used_offpeak": "Zużyte poza szczytem",
     "used_peak": "Zużyte w szczycie",

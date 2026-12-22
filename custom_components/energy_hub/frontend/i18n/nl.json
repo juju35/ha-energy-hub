@@ -497,7 +497,9 @@
       "white": "Tempo wit",
       "red": "Tempo rood",
       "eco": "Eco-dag",
-      "sobriety": "Soberheidsdag"
+      "sobriety": "Soberheidsdag",
+      "ejp": "EJP-dag",
+      "normal": "Normale dag"
     },
     "peak": "Piekuren",
     "peak_short": "Piek",
@@ -510,7 +512,9 @@
       "white": "Wit",
       "red": "Rood",
       "eco": "Eco",
-      "sobriety": "Soberheid"
+      "sobriety": "Soberheid",
+      "ejp": "EJP-dag",
+      "normal": "Normale dag"
     },
     "tense_until": "Net onder druk tot {v}",
     "tense_short": "Onder druk",
@@ -545,6 +549,7 @@
     "advice_wait": "Wasmachine, vaatwasser: wacht tot {t}. De kWh gaat van {a} naar {b}.",
     "advice_tense": "Het net staat onder druk van {a} tot {b}: stel uit wat kan wachten.",
     "advice_red": "Morgen is een rode dag, {p} per kWh in piekuren: gebruik de grote apparaten eerder.",
+    "advice_ejp": "Morgen is een EJP-dag, {p} per kWh van 7:00 tot 1:00: laat de grote apparaten eerder draaien.",
     "day_title": "De dag",
     "used_offpeak": "Verbruikt in daluren",
     "used_peak": "Verbruikt in piekuren",

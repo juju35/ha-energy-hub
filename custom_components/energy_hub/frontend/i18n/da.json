@@ -497,7 +497,9 @@
       "white": "Tempo hvid",
       "red": "Tempo rød",
       "eco": "Øko-dag",
-      "sobriety": "Sparedag"
+      "sobriety": "Sparedag",
+      "ejp": "EJP-dag",
+      "normal": "Normal dag"
     },
     "peak": "Spidstimer",
     "peak_short": "Spids",
@@ -510,7 +512,9 @@
       "white": "Hvid",
       "red": "Rød",
       "eco": "Øko",
-      "sobriety": "Sparedag"
+      "sobriety": "Sparedag",
+      "ejp": "EJP-dag",
+      "normal": "Normal dag"
     },
     "tense_until": "Presset elnet til {v}",
     "tense_short": "Presset",
@@ -545,6 +549,7 @@
     "advice_wait": "Vaskemaskine, opvaskemaskine: vent til {t}. En kWh går fra {a} til {b}.",
     "advice_tense": "Elnettet er presset fra {a} til {b}: udskyd det, der kan vente.",
     "advice_red": "I morgen er en rød dag, {p} pr. kWh i spidstimer: kør de store apparater før.",
+    "advice_ejp": "I morgen er en EJP-dag, {p} pr. kWh fra 7:00 til 1:00: kør de store apparater inden.",
     "day_title": "Dagen",
     "used_offpeak": "Brugt i lavlast",
     "used_peak": "Brugt i spidstimer",

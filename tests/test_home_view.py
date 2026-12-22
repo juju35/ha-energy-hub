@@ -163,6 +163,32 @@ def test_tempo_colour_of_tomorrow():
     assert home["tariff"]["bands"][-1]["color"] == "blue"
 
 
+def _ejp_home(history: History, **reading) -> dict:
+    last = _run(history, NOW.replace(hour=1), NOW, lambda _t: 1.0, **reading)
+    return build_snapshot(history, _home(), parse({"tariff": {"contract": "ejp", "kva": 12}}), last, NOW)["home"]
+
+
+def test_ejp_day():
+    home = _ejp_home(History(), import_price=0.4324, day_color="ejp", next_color=("2026-12-18", "normal"))
+    tariff = home["tariff"]
+    assert (tariff["color"], tariff["off"]) == ("ejp", False)
+    assert [(b["start"], b["end"], b["price"], b["off"]) for b in tariff["bands"]][1:] == [
+        (60, 420, 0.1789, True),
+        (420, 1440, 0.4324, False),
+    ]
+    assert tariff["next_off"]["at"] == "2026-12-18T01:00:00+01:00"
+    assert tariff["tomorrow"] == {"color": "normal", "price": 0.1789}
+    assert home["today"]["off_share"] == pytest.approx(6 / 13, abs=0.01)
+    assert home["offer"]["kind"] == "ejp" and home["kva"] == 12
+
+
+def test_ejp_tomorrow_is_advised_and_an_unknown_day_claims_nothing():
+    home = _ejp_home(History(), import_price=0.1789, day_color="normal", next_color=("2026-12-18", "ejp"))
+    assert home["tariff"]["off"] is True and home["advice"]["kind"] == "ejp" and home["advice"]["price"] == 0.4324
+    unknown = _ejp_home(History(), import_price=0.1789)
+    assert unknown["tariff"]["off"] is None and unknown["today"]["off_share"] is None
+
+
 @pytest.mark.parametrize(
     ("value", "level"),
     [

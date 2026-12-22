@@ -48,8 +48,12 @@ def is_home_view(cfg: HubConfig, inst: Installation) -> bool:
 
 
 # ---- tariff
+# The day kind that costs the most, 22 a year between 1 November and 31 March.
+SCARCE_DAY = {"tempo": "red", "ejp": "ejp"}
+
+
 def _colors(history: History, reading: Reading | None, now: datetime) -> dict[str, str]:
-    """The kind of each day (Tempo colour, Zen Flex day) recorded, with today's and tomorrow's when announced."""
+    """The kind of each day (Tempo colour, EJP or Zen Flex day) recorded, with today's and tomorrow's when announced."""
     colors = {k: d["color"] for k, d in history.days.items() if d.get("color")}
     if reading and reading.day_color:
         colors[now.date().isoformat()] = reading.day_color
@@ -66,7 +70,7 @@ def _bands(offer: Offer, day: date, colors: dict[str, str]) -> list[dict[str, An
         minute = i * 30
         band = {
             "price": round(offer.slot_price(day, minute, colors), 4),
-            "off": offer.is_offpeak(day, minute),
+            "off": offer.is_offpeak(day, minute, colors),
             "color": colors.get(offer.color_day(day, minute).isoformat()) if offer.colored else None,
         }
         if out and all(out[-1][k] == band[k] for k in band):
@@ -127,10 +131,14 @@ def _tariff(
         color = colors.get(tomorrow.isoformat())
         noon = offer.slot_price(tomorrow, 9 * 60, colors) if color else None
         out["tomorrow"] = {"color": color, "price": _r(noon, 4)}
-        if offer.kind == "tempo":
-            # The 22 red days fall between 1 November and 31 March.
+        if offer.kind in SCARCE_DAY:
+            # The 22 red (or EJP) days fall between 1 November and 31 March.
             start = date(today.year if today.month >= 9 else today.year - 1, 11, 1)
-            season = [k for k, c in colors.items() if c == "red" and start.isoformat() <= k <= today.isoformat()]
+            season = [
+                k
+                for k, c in colors.items()
+                if c == SCARCE_DAY[offer.kind] and start.isoformat() <= k <= today.isoformat()
+            ]
             covered = any(k <= start.isoformat() for k in colors)
             out["red_left"] = max(22 - len(season), 0) if covered else None
     return out
@@ -138,12 +146,26 @@ def _tariff(
 
 # ---- day by day
 def _off_kwh(history: History, key: str, offer: Offer | None) -> float | None:
-    """The kWh drawn off-peak that day (None: no half-hour detail, or an offer without off-peak hours)."""
+    """The kWh drawn off-peak that day (None: no half-hour detail, an offer without off-peak hours, or a day whose
+    kind is needed and unknown)."""
     slots = history.days[key].get("imp48")
     if offer is None or not slots or not offer.has_offpeak:
         return None
     day = date.fromisoformat(key)
-    return sum(kwh for i, kwh in enumerate(slots) if kwh and offer.is_offpeak(day, i * 30))
+    colors = {
+        k: d["color"]
+        for k in (key, (day - timedelta(days=1)).isoformat())
+        if (d := history.days.get(k) or {}).get("color")
+    }
+    total = 0.0
+    for i, kwh in enumerate(slots):
+        if not kwh:
+            continue
+        off = offer.is_offpeak(day, i * 30, colors)
+        if off is None:
+            return None  # an EJP day or not: not recorded
+        total += kwh if off else 0.0
+    return total
 
 
 def _cached_off_kwh(history: History, key: str, offer: Offer | None, today: date) -> float | None:
@@ -357,8 +379,8 @@ def _advice(tariff: dict[str, Any], ecowatt: dict[str, Any] | None, now: datetim
         return {"kind": "wait", "at": coming["at"], "from": price, "to": coming["price"], "tense": tense_range}
     if tense_range:
         return {"kind": "ecowatt", "tense": tense_range}
-    if (tariff["tomorrow"] or {}).get("color") == "red" and tariff["color"] != "red":
-        return {"kind": "red", "price": tariff["tomorrow"]["price"], "from": price}
+    if (color := (tariff["tomorrow"] or {}).get("color")) in SCARCE_DAY.values() and tariff["color"] != color:
+        return {"kind": color, "price": tariff["tomorrow"]["price"], "from": price}
     return None
 
 
@@ -385,9 +407,11 @@ def _savings(
             day = today - timedelta(days=n)
             prices: dict[bool, list[float]] = {True: [], False: []}
             for i in range(SLOTS):
-                prices[bool(offer.is_offpeak(day, i * 30))].append(offer.slot_price(day, i * 30, colors))
+                prices[bool(offer.is_offpeak(day, i * 30, colors))].append(offer.slot_price(day, i * 30, colors))
             if prices[True] and prices[False]:
                 gaps.append(mean(prices[False]) - mean(prices[True]))
+            elif offer.kind == "ejp":
+                gaps.append(0.0)  # a normal day: one price, nothing to shift
         if gaps and mean(gaps) > 0:
             out.append({"kind": "shift", "eur": _r(mean(gaps) * MONTH_DAYS)})
     if comparator.get("current") and (comparator.get("saving") or 0) >= 1:

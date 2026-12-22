@@ -139,6 +139,15 @@ def test_yaml_contract_wins_and_cache_holds_a_day():
     assert views.contract_offer(_cfg(), Installation()) is None
 
 
+def test_ejp_is_compared_for_the_homes_that_still_have_it():
+    h = _history({i: {"imp48": [0.2] * 48} for i in range(1, 31)})
+    c = views.comparator(h, _cfg(contract="ejp"), Installation(), TODAY)
+    assert (c["current"], c["kva"], c["kva_assumed"]) == ("ejp", 9, True)
+    assert "ejp" not in {
+        o["key"] for o in views.comparator(h, _cfg(contract="base", kva=9), Installation(), TODAY)["offers"]
+    }
+
+
 def test_history_values_energy_at_the_reading_price():
     from custom_components.energy_hub.history import Reading
 

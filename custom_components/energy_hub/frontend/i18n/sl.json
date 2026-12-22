@@ -497,7 +497,9 @@
       "white": "Tempo bela",
       "red": "Tempo rdeča",
       "eco": "Eko dan",
-      "sobriety": "Dan varčevanja"
+      "sobriety": "Dan varčevanja",
+      "ejp": "Dan EJP",
+      "normal": "Običajen dan"
     },
     "peak": "Višja tarifa",
     "peak_short": "Višja",
@@ -510,7 +512,9 @@
       "white": "Bela",
       "red": "Rdeča",
       "eco": "Eko",
-      "sobriety": "Varčnost"
+      "sobriety": "Varčnost",
+      "ejp": "Dan EJP",
+      "normal": "Običajen dan"
     },
     "tense_until": "Omrežje obremenjeno do {v}",
     "tense_short": "Obremenjeno",
@@ -545,6 +549,7 @@
     "advice_wait": "Pralni, pomivalni stroj: počakajte do {t}. Cena kWh pade s {a} na {b}.",
     "advice_tense": "Omrežje je obremenjeno od {a} do {b}: preložite, kar lahko počaka.",
     "advice_red": "Jutri je rdeč dan, {p} za kWh v višji tarifi: velike naprave zaženite prej.",
+    "advice_ejp": "Jutri je dan EJP, {p} na kWh od 7:00 do 1:00: velike naprave zaženite prej.",
     "day_title": "Dan",
     "used_offpeak": "Porabljeno v nižji",
     "used_peak": "Porabljeno v višji",

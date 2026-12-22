@@ -97,7 +97,7 @@ When no solar source is found, the panel keeps **Settings** and replaces the sol
 ![Overview without solar panels](shot:home-overview|760)
 
 - **Energy flow**: from the grid to the home, then to what draws the most right now. The grid gives the price of the kWh and when it changes; the home, the kWh of the day and what this moment costs per hour.
-- **Today**: the cost of the day and its share used off-peak. **Expected at month end**: the forecast, compared with your budget. **Standby**: what the home draws when it sleeps. **Tempo tomorrow**: the colour, as soon as it is announced (around 11:00).
+- **Today**: the cost of the day and its share used off-peak. **Expected at month end**: the forecast, compared with your budget. **Standby**: what the home draws when it sleeps. **Tempo tomorrow**: the colour, as soon as it is announced (around 11:00). With EJP, **Tomorrow**: an EJP day or a normal one.
 - **Advice**: shown only when there is something to gain, such as waiting for the off-peak hours or avoiding the hours when the grid is tense.
 - **The day**: each hour's consumption, under the tariff periods and EcoWatt. The dotted bars show yesterday for the hours to come. **7 d**, **30 d** and **12 mo** show the days or months instead.
 - **What uses electricity**: each measured appliance, the standby no appliance explains, and the rest.

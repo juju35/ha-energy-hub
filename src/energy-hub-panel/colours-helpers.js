@@ -6,6 +6,8 @@ export const EH_GREEN = '#3B6D11';
 export const EH_TEAL = '#1D9E75';
 export const EH_BLUE = '#378ADD';
 export const EH_RED = '#E24B4A';
+// The day kinds that cost the most, 22 a year: Tempo's red days and the EJP ones.
+export const EH_SCARCE = ['red', 'ejp'];
 export const EH_VIOLET = '#7F77DD';
 // Status colours of the ha-* cards that follow the theme: green OK, grey at rest.
 export const EH_OK = 'var(--success-color, #43a047)';

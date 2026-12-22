@@ -198,7 +198,7 @@ energy_hub:
 | `consumers` | Large consumers shown apart, with their own price or meter |
 | `panels`, `strings` | Panel or string inputs no profile finds |
 | `ignore` | Entities never to read (double count, unused input…) |
-| `tariff` | Prices, EDF contract (Base, HP/HC, Tempo, Zen…), offers to compare, prices of water and gas |
+| `tariff` | Prices, EDF contract (Base, HP/HC, Tempo, EJP, Zen…), offers to compare, prices of water and gas |
 | `weather` | Weather entity used for cloud cover |
 | `installation` | Cost, subsidy and date, for the payback |
 | `notify` | Where alerts are sent |
@@ -282,11 +282,11 @@ energy_hub:
     import: 0.2016                # price per kWh bought, when no contract is known
     export: 0.04                  # price per kWh sold, when no export_price entity is set
     currency: EUR
-    contract: tempo               # base, hphc, tempo, zen_weekend, zen_weekend_hc, zen_flex
+    contract: tempo               # base, hphc, tempo, ejp, zen_weekend, zen_weekend_hc, zen_flex
     kva: 9                        # subscribed power
     offpeak: "22:00-06:00"        # your off-peak hours, several ranges separated by commas
     price: sensor.tarif_actuel_tempo_9kva_ttc    # price now (detected with Tarif EDF)
-    color: sensor.rte_tempo_couleur_actuelle     # Tempo colour or Zen Flex day (detected)
+    color: sensor.rte_tempo_couleur_actuelle     # Tempo colour, EJP or Zen Flex day (detected, except EJP)
     color_next: sensor.rte_tempo_prochaine_couleur   # the next one (detected)
     water: 4.30                   # price per unit of the water meter (m³)
     gas: 1.12                     # price per unit of the gas meter
@@ -295,7 +295,7 @@ energy_hub:
         prices: {week: 0.2285, weekend: 0.1710}
       my_supplier:
         name: My supplier
-        kind: hphc                # base, hphc, tempo, weekend, weekend_hphc, flex
+        kind: hphc                # base, hphc, tempo, ejp, weekend, weekend_hphc, flex
         subscription: 190.32      # per year
         prices: {hp: 0.205, hc: 0.155}
   weather: weather.home           # default: the first weather entity

@@ -38,7 +38,7 @@ energy_hub:
   tariff:
     import: 0.2016              # flat price when no contract is known
     export: 0.04
-    contract: tempo             # base, hphc, tempo, zen_weekend, zen_weekend_hc, zen_flex (Tarif EDF: detected)
+    contract: tempo             # base, hphc, tempo, ejp, zen_weekend, zen_weekend_hc, zen_flex (Tarif EDF: detected)
     kva: 9
     offpeak: "22:00-06:00"      # your Enedis off-peak hours
     price: sensor.tarif_actuel_tempo_9kva_ttc
@@ -117,7 +117,7 @@ ROLES = (
 ANNOUNCED_ROLES = ("tariff_color_next", "ecowatt")
 # Shown by the view without solar only.
 HOME_ROLES = ("water_meter", "gas_meter")
-KINDS = ("base", "hphc", "tempo", "weekend", "weekend_hphc", "flex")
+KINDS = ("base", "hphc", "tempo", "ejp", "weekend", "weekend_hphc", "flex")
 OFFPEAK_RE = r"^\s*\d{1,2}:\d{2}-\d{1,2}:\d{2}(\s*,\s*\d{1,2}:\d{2}-\d{1,2}:\d{2})*\s*$"
 
 OFFER_SCHEMA = vol.Schema(

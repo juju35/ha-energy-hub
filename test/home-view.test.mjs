@@ -117,6 +117,7 @@ test('header states of a home without solar', () => {
   assert.equal(state().colour, 'amber');
   assert.equal(state((d) => { d.home.tariff.off = true; }).colour, 'green');
   assert.equal(state((d) => { d.home.tariff.color = 'red'; }).pill, 'Tempo red · Peak hours');
+  assert.equal(state((d) => { d.home.tariff.color = 'ejp'; }).pill, 'EJP day · Peak hours');
   const tense = state((d) => { d.home.ecowatt.now = 2; d.home.ecowatt.hours.fill(2, 14, 20); });
   assert.deepEqual([tense.hot, tense.pill], [true, 'Grid tense until 20:00']);
   assert.equal(state(unknown).colour, 'grey');

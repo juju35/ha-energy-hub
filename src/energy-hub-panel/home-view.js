@@ -1,7 +1,7 @@
 // ── A home without solar panels ──
 // Its tabs (Overview, Consumption, Budget, Meters), drawn from the `home` section of the snapshot (home_view.py). Costs
 // are shown only when a tariff is known; the tariff and EcoWatt bands, water and gas only when their entities exist.
-import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_OK, EH_RED, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehPill, ehTicks } from "./colours-helpers.js";
+import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_OK, EH_RED, EH_SCARCE, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehPill, ehTicks } from "./colours-helpers.js";
 import { ehFlowLink, ehPortraitCard, ehStretchedLink } from "./flow-portrait.js";
 
 const EH_OFFPEAK = EH_TEAL;
@@ -134,7 +134,7 @@ const ehHomeTiles = (p) => {
   tiles.push(ehStat(p._t('hv.standby'), standby ? p._w(standby.w) : '–', !standby ? p._t('hv.standby_learning') : standby.eur_month != null ? p._t('hv.per_month', { v: p._eur(standby.eur_month, 0) }) : p._t('hv.of_a_day', { v: p._pct(standby.share) })));
   if (tariff.tomorrow) {
     const { color, price } = tariff.tomorrow;
-    tiles.push(ehStat(p._t(offer.kind === 'tempo' ? 'hv.tempo_tomorrow' : 'hv.tomorrow'), color ? p._t(`hv.colour.${color}`) : '–', color ? p._t('hv.at_peak', { v: p._eur(price, 4) }) : p._t('hv.not_announced'), color === 'red' || color === 'sobriety' ? EH_RED : ''));
+    tiles.push(ehStat(p._t(offer.kind === 'tempo' ? 'hv.tempo_tomorrow' : 'hv.tomorrow'), color ? p._t(`hv.colour.${color}`) : '–', color ? p._t('hv.at_peak', { v: p._eur(price, 4) }) : p._t('hv.not_announced'), EH_SCARCE.includes(color) || color === 'sobriety' ? EH_RED : ''));
   } else if (today.peak_kw != null) {
     tiles.push(ehStat(p._t('hv.max_power'), `${p._num(today.peak_kw, 1)} k${H.unit}`, p._t('hv.of_kva', { v: H.kva })));
   }
@@ -145,7 +145,7 @@ const ehAdvice = (p) => {
   const a = p._data.home.advice;
   if (!a) return '';
   const tense = a.tense ? p._t('hv.advice_tense', { a: ehHour(p, a.tense[0]), b: ehHour(p, a.tense[1] % 24) }) : '';
-  const text = a.kind === 'wait' ? `${p._t('hv.advice_wait', { t: p._time(Date.parse(a.at) / 1000), a: p._eur(a.from, 4), b: p._eur(a.to, 4) })} ${tense}` : a.kind === 'red' ? p._t('hv.advice_red', { p: p._eur(a.price, 4) }) : tense;
+  const text = a.kind === 'wait' ? `${p._t('hv.advice_wait', { t: p._time(Date.parse(a.at) / 1000), a: p._eur(a.from, 4), b: p._eur(a.to, 4) })} ${tense}` : EH_SCARCE.includes(a.kind) ? p._t(`hv.advice_${a.kind}`, { p: p._eur(a.price, 4) }) : tense;
   return `<div class="advice" style="${ehPill(EH_OK)}">${ehIcon('lightbulb-on-outline', 20)}<span>${ehEsc(text.trim())}</span></div>`;
 };
 
@@ -180,10 +180,10 @@ const ehDayRibbon = (p) => {
   };
   if (tariffRow) {
     for (const b of bands) {
-      const name = p._t(b.off ? 'hv.offpeak_short' : 'hv.peak_short');
+      const name = p._t(b.off == null ? 'hv.not_announced' : b.off ? 'hv.offpeak_short' : 'hv.peak_short');
       const colour = b.color ? ` (${p._t(`hv.colour.${b.color}`)})` : '';
       const price = p._eur(b.price, 4);
-      const c = b.color === 'red' && !b.off ? EH_RED : b.off ? EH_OFFPEAK : EH_PEAK;
+      const c = EH_SCARCE.includes(b.color) && b.off === false ? EH_RED : b.off ? EH_OFFPEAK : EH_PEAK;
       o += band(b.start, b.end, 0, 18, c, c, [`${name} ${price}${colour}`, `${name} ${price}`, price, name], `${p._hm(b.start)} – ${p._hm(b.end)} · ${name} ${price}${colour}`);
     }
     top = 21;

@@ -497,7 +497,9 @@
       "white": "Tempo balta",
       "red": "Tempo sarkana",
       "eco": "Eko diena",
-      "sobriety": "Taupības diena"
+      "sobriety": "Taupības diena",
+      "ejp": "EJP diena",
+      "normal": "Parasta diena"
     },
     "peak": "Maksimumstundas",
     "peak_short": "Maksimums",
@@ -510,7 +512,9 @@
       "white": "Balta",
       "red": "Sarkana",
       "eco": "Eko",
-      "sobriety": "Taupība"
+      "sobriety": "Taupība",
+      "ejp": "EJP diena",
+      "normal": "Parasta diena"
     },
     "tense_until": "Tīkls noslogots līdz {v}",
     "tense_short": "Noslogots",
@@ -545,6 +549,7 @@
     "advice_wait": "Veļas un trauku mazgājamā mašīna: pagaidiet līdz {t}. kWh cena mainīsies no {a} uz {b}.",
     "advice_tense": "Tīkls ir noslogots no {a} līdz {b}: atlieciet to, kas var pagaidīt.",
     "advice_red": "Rīt ir sarkanā diena, {p} par kWh maksimumstundās: lielās ierīces darbiniet pirms tam.",
+    "advice_ejp": "Rīt ir EJP diena, {p} par kWh no 7:00 līdz 1:00: lielās ierīces darbiniet pirms tam.",
     "day_title": "Diena",
     "used_offpeak": "Patērēts lētajās stundās",
     "used_peak": "Patērēts maksimumstundās",

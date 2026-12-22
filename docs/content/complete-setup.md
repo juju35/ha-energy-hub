@@ -81,7 +81,7 @@ energy_hub:
     currency: EUR
 ```
 
-For an EDF contract without Tarif EDF, add `contract:` (`base`, `hphc`, `tempo`, `zen_weekend`, `zen_weekend_hc` or `zen_flex`), `kva:` and, for off-peak hours, `offpeak: "22:00-06:00"`. Your current settings show in **Settings → Tariffs**.
+For an EDF contract without Tarif EDF, add `contract:` (`base`, `hphc`, `tempo`, `ejp`, `zen_weekend`, `zen_weekend_hc` or `zen_flex`), `kva:` and, for off-peak hours, `offpeak: "22:00-06:00"`. Your current settings show in **Settings → Tariffs**.
 
 ![Settings, Tariffs sub-tab](shot:settings-tariffs|720)
 
@@ -139,7 +139,7 @@ To run it again (after adding an energy sensor, for example), open **Settings �
 energy_hub:
   budget: 170              # electricity budget of a month, subscription included
   tariff:
-    contract: hphc         # base, hphc, tempo, zen_weekend, zen_weekend_hc, zen_flex
+    contract: hphc         # base, hphc, tempo, ejp, zen_weekend, zen_weekend_hc, zen_flex
     kva: 6                 # subscribed power
     offpeak: "22:00-06:00" # your off-peak hours
 ```
@@ -147,9 +147,24 @@ energy_hub:
 With another supplier, give a flat price instead: `tariff: import: 0.21`. The costs then use that price, without off-peak hours nor subscription.
 
 - **Tempo**: install [RTE Tempo](https://github.com/hekmon/rtetempo) or [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) for the colour of today and tomorrow.
+- **EJP**: write `contract: ejp` and your `kva:` (9 or more). No integration is detected for the EJP days: give the entities that tell whether today and tomorrow are EJP days, as shown below.
 - **EcoWatt**: [My EcoWatt by RTE](https://github.com/kamaradclimber/rte-ecowatt), [EcoWatt](https://github.com/adetante/ha-ecowatt) and MyElectricalData are detected. Another source: `entities: ecowatt:`, one entity per day, today first.
 - **Water and gas**: add the meters to the Energy dashboard, or choose them in **Settings → Sources → Entities** (Water meter, Gas meter). Their price comes from the dashboard's fixed price, or from `tariff: water:` and `tariff: gas:`, per unit of the meter.
 - **What uses electricity**: add your measured appliances to the Energy dashboard as **individual devices**. The more are measured, the smaller the *Rest of the home*.
+
+> [!EXAMPLE]
+> You still have the EJP option, 12 kVA, and two binary sensors that are `on` when the day is an EJP day. Sensors whose state is `EJP` or `NON_EJP` work too.
+>
+> ```yaml
+> energy_hub:
+>   tariff:
+>     contract: ejp
+>     kva: 12
+>     color: binary_sensor.ejp_today
+>     color_next: binary_sensor.ejp_tomorrow
+> ```
+>
+> On an EJP day, the kWh goes from €0.1789 to €0.4324 from 7:00 to 1:00. Without these entities, a winter weekday is priced at the average of the season.
 
 > [!EXAMPLE]
 > Your contract is Heures Creuses, 6 kVA, and you want to stay under 120 € a month: write `contract: hphc`, `kva: 6`, your off-peak hours and `budget: 120`. The Budget tab then says how much is left per day until the end of the month.

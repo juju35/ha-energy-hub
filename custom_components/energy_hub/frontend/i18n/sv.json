@@ -497,7 +497,9 @@
       "white": "Tempo vit",
       "red": "Tempo röd",
       "eco": "Ekodag",
-      "sobriety": "Spardag"
+      "sobriety": "Spardag",
+      "ejp": "EJP-dag",
+      "normal": "Normal dag"
     },
     "peak": "Högtid",
     "peak_short": "Högtid",
@@ -510,7 +512,9 @@
       "white": "Vit",
       "red": "Röd",
       "eco": "Eko",
-      "sobriety": "Spar"
+      "sobriety": "Spar",
+      "ejp": "EJP-dag",
+      "normal": "Normal dag"
     },
     "tense_until": "Ansträngt elnät till {v}",
     "tense_short": "Ansträngt",
@@ -545,6 +549,7 @@
     "advice_wait": "Tvättmaskin, diskmaskin: vänta till {t}. En kWh går från {a} till {b}.",
     "advice_tense": "Elnätet är ansträngt från {a} till {b}: skjut upp det som kan vänta.",
     "advice_red": "I morgon är en röd dag, {p} per kWh på högtid: kör de stora apparaterna före.",
+    "advice_ejp": "I morgon är en EJP-dag, {p} per kWh från 7:00 till 1:00: kör de stora apparaterna innan.",
     "day_title": "Dagen",
     "used_offpeak": "Förbrukat på lågtid",
     "used_peak": "Förbrukat på högtid",

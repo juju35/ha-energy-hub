@@ -252,6 +252,33 @@ def test_slot_prices_of_each_kind():
     assert flex.slot_price(monday, 9 * 60, colors) == pytest.approx(0.2 * 0.7467 + 0.8 * 0.2142)
 
 
+def test_ejp_prices_and_periods():
+    from custom_components.energy_hub.analytics.tariffs import normalize_color, offers
+
+    assert "ejp" not in {o.key for o in offers(12)}  # no longer sold: for the homes that still have it
+    assert "ejp" not in {o.key for o in offers(6, contract="ejp")}
+    ejp = next(o for o in offers(12, contract="ejp") if o.key == "ejp")
+    assert ejp.subscription == 277.68
+    monday, tuesday, july = date(2026, 1, 12), date(2026, 1, 13), date(2026, 7, 13)
+    colors = {"2026-01-12": "EJP", "2026-01-13": "NON_EJP"}
+    # The peak price from 7:00 to 1:00 the next day; the night before is at the normal price.
+    assert [ejp.slot_price(monday, h * 60, colors) for h in (6, 7, 23)] == [0.1789, 0.4324, 0.4324]
+    assert [ejp.slot_price(tuesday, m, colors) for m in (30, 60, 600)] == [0.4324, 0.1789, 0.1789]
+    assert [ejp.is_offpeak(monday, h * 60, colors) for h in (6, 7)] == [True, False]
+    assert [ejp.is_offpeak(tuesday, m, colors) for m in (30, 60, 600)] == [False, True, True]
+    # Not known: a winter weekday at the season's mix, a summer day at the normal price.
+    assert ejp.slot_price(monday, 600) == pytest.approx(0.2 * 0.4324 + 0.8 * 0.1789)
+    assert ejp.is_offpeak(monday, 600) is None
+    assert ejp.slot_price(july, 600) == 0.1789 and ejp.is_offpeak(july, 600) is True
+    assert [normalize_color(v) for v in ("on", "off", "EST_EJP", "Pas d'EJP", "ND")] == [
+        "ejp",
+        "normal",
+        "ejp",
+        "normal",
+        None,
+    ]
+
+
 def test_offers_by_power_and_overrides():
     from custom_components.energy_hub.analytics.tariffs import offers
 
