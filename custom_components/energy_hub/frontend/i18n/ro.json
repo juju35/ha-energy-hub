@@ -387,7 +387,7 @@
     "soiling": "peste 3 % pierduți din cauza murdăriei",
     "cell_drift": "dispersia celulelor atinge 50 mV în 14 zile",
     "battery_exchange": "peste 0,1 kW trimiși dintr-o baterie în alta",
-    "stale": "o entitate folosită indisponibilă"
+    "stale": "o entitate folosită indisponibilă de 10 minute"
   },
   "beta": "beta",
   "comparator": "Comparator de oferte",

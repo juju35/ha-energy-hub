@@ -387,7 +387,7 @@
     "soiling": "több mint 3 % veszteség szennyeződés miatt",
     "cell_drift": "a cellaszórás 14 napon belül eléri az 50 mV-ot",
     "battery_exchange": "több mint 0,1 kW megy át egyik akkumulátorból a másikba",
-    "stale": "egy használt entitás nem elérhető"
+    "stale": "egy használt entitás 10 perce nem elérhető"
   },
   "beta": "béta",
   "comparator": "Ajánlat-összehasonlító",

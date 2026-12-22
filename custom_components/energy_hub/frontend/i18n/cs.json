@@ -387,7 +387,7 @@
     "soiling": "víc než 3 % ztraceno znečištěním",
     "cell_drift": "rozptyl článků dosáhne 50 mV do 14 dní",
     "battery_exchange": "víc než 0,1 kW posíláno z jedné baterie do druhé",
-    "stale": "použitá entita nedostupná"
+    "stale": "použitá entita nedostupná po dobu 10 minut"
   },
   "beta": "beta",
   "comparator": "Porovnání nabídek",

@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.energy_hub.config import parse
 from custom_components.energy_hub.const import CONF_ENTITIES, DOMAIN, STALE_SECONDS
 from custom_components.energy_hub.coordinator import EnergyHubCoordinator
-from custom_components.energy_hub.sources import Installation
+from custom_components.energy_hub.sources import ConsumerSource, Installation
 
 
 def _coordinator(hass: HomeAssistant, options: dict | None = None, yaml: dict | None = None) -> EnergyHubCoordinator:
@@ -67,3 +68,47 @@ async def test_the_panel_edits_the_options_not_the_yaml(hass: HomeAssistant) -> 
         yaml={"entities": {"grid_power": "sensor.yaml_grid"}},
     )
     assert coordinator._configured_entities() == {"pv_power": ["sensor.pv_a"]}
+
+
+async def test_a_source_is_down_after_ten_minutes_only(hass: HomeAssistant) -> None:
+    coordinator = _coordinator(hass)
+    coordinator.installation = Installation(roles={"grid_power": "sensor.meter_power"})
+    hass.states.async_set("sensor.meter_power", "unavailable")
+    now = dt_util.now()
+    reading, _ages = coordinator._read(now)
+    assert (reading.stale, reading.down) == (["sensor.meter_power"], [])
+    later = now + timedelta(seconds=STALE_SECONDS)
+    assert coordinator._read(later)[0].down == ["sensor.meter_power"]
+    # Back, then lost again: the ten minutes start over
+    hass.states.async_set("sensor.meter_power", "850", {"unit_of_measurement": "W"})
+    assert coordinator._read(later)[0].down == []
+    hass.states.async_set("sensor.meter_power", "unavailable")
+    assert coordinator._read(later)[0].down == []
+
+
+async def test_the_start_of_home_assistant_is_no_gap(hass: HomeAssistant) -> None:
+    coordinator = _coordinator(hass)
+    coordinator.installation = Installation(roles={"grid_power": "sensor.meter_power"})
+    hass.set_state(CoreState.starting)
+    assert coordinator._read(dt_util.now())[0].stale == []
+    hass.set_state(CoreState.running)
+    assert coordinator._read(dt_util.now())[0].stale == ["sensor.meter_power"]
+
+
+async def test_a_disabled_or_deleted_device_of_the_energy_dashboard_is_not_watched(hass: HomeAssistant) -> None:
+    coordinator = _coordinator(hass)
+    registry = er.async_get(hass)
+    kept = registry.async_get_or_create("sensor", "test", "kept", suggested_object_id="kept_energy").entity_id
+    off = registry.async_get_or_create(
+        "sensor", "test", "off", suggested_object_id="off", disabled_by=er.RegistryEntryDisabler.CONFIG_ENTRY
+    ).entity_id
+    coordinator.installation = Installation(
+        consumers=[
+            ConsumerSource("ac", "AC", "energy", power="sensor.ac_power", energy="sensor.ac_energy"),
+            ConsumerSource("off", "Off", "energy", energy=off),
+            ConsumerSource("kept", "Kept", "energy", energy=kept),
+            ConsumerSource("typo", "Typo", "yaml", power="sensor.typo"),
+        ]
+    )
+    # Still registered (its integration failed to load) or written by hand: watched
+    assert coordinator._read(dt_util.now())[0].stale == [kept, "sensor.typo"]

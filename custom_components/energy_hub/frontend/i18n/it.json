@@ -387,7 +387,7 @@
     "soiling": "più del 3 % perso per sporcizia",
     "cell_drift": "dispersione delle celle che raggiunge 50 mV entro 14 giorni",
     "battery_exchange": "più di 0,1 kW inviati da una batteria a un'altra",
-    "stale": "un'entità usata non disponibile"
+    "stale": "un'entità usata non disponibile da 10 minuti"
   },
   "beta": "beta",
   "comparator": "Confronto offerte",

@@ -387,7 +387,7 @@
     "soiling": "meer dan 3 % verloren door vervuiling",
     "cell_drift": "celspreiding bereikt 50 mV binnen 14 dagen",
     "battery_exchange": "meer dan 0,1 kW van de ene batterij naar de andere",
-    "stale": "een gebruikte entiteit niet beschikbaar"
+    "stale": "een gebruikte entiteit 10 minuten niet beschikbaar"
   },
   "beta": "bèta",
   "comparator": "Aanbiedingsvergelijker",

@@ -387,7 +387,7 @@
     "soiling": "ponad 3 % utracone przez zabrudzenie",
     "cell_drift": "rozrzut ogniw osiągnie 50 mV w ciągu 14 dni",
     "battery_exchange": "ponad 0,1 kW przesłane z jednej baterii do drugiej",
-    "stale": "używana encja niedostępna"
+    "stale": "używana encja niedostępna od 10 minut"
   },
   "beta": "beta",
   "comparator": "Porównanie ofert",

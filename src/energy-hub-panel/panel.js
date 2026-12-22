@@ -1640,8 +1640,12 @@ export class EnergyHubPanel extends HTMLElement {
     const d = this._data;
     const s = this._settings || {};
     const active = new Set(d.alerts.map((a) => a.kind));
-    const kinds = ['clipping', 'string_lagging', 'shading', 'soiling', 'cell_drift', 'battery_exchange', 'stale'];
-    const rows = kinds.map((k) => `<div class="check"><span class="pa sm" style="${ehTint(active.has(k) ? EH_RED : EH_OK)}">${ehIcon(active.has(k) ? 'alert-outline' : 'check', 14)}</span><div class="tt"><div class="a1">${ehEsc(this._t(`alert_kind.${k}`))}</div><div class="t3">${ehEsc(this._t(`alert_rule.${k}`))}</div></div><span class="status" style="${ehPill(active.has(k) ? EH_RED : EH_REST)}">${ehEsc(this._t(active.has(k) ? 'active' : 'inactive'))}</span></div>`).join('');
+    // Only the rules that can apply: none about panels without solar, none about batteries without one.
+    const packs = d.batteries.items.length;
+    const kinds = [...(d.home ? [] : ['clipping', 'string_lagging', 'shading', 'soiling']), ...(packs ? ['cell_drift'] : []), ...(packs > 1 ? ['battery_exchange'] : []), 'stale'];
+    const missing = d.alerts.find((a) => a.kind === 'stale')?.entities || [];
+    const names = (k) => (k === 'stale' && missing.length ? `<div class="t3"><code>${ehEsc(missing.join(', '))}</code></div>` : '');
+    const rows = kinds.map((k) => `<div class="check"><span class="pa sm" style="${ehTint(active.has(k) ? EH_RED : EH_OK)}">${ehIcon(active.has(k) ? 'alert-outline' : 'check', 14)}</span><div class="tt"><div class="a1">${ehEsc(this._t(`alert_kind.${k}`))}</div><div class="t3">${ehEsc(this._t(`alert_rule.${k}`))}</div>${names(k)}</div><span class="status" style="${ehPill(active.has(k) ? EH_RED : EH_REST)}">${ehEsc(this._t(active.has(k) ? 'active' : 'inactive'))}</span></div>`).join('');
     let o = this._box(this._t('alert_rules'), this._t('active_n', { n: active.size }), rows);
     o += this._box(this._t('notifications'), '', `<table class="roles"><tr><td>${ehEsc(this._t('notify_target'))}</td><td>${s.notify ? `<code>${ehEsc(s.notify)}</code>${s.notify_auto ? ` <span class="pill small">${ehEsc(this._t('detected'))}</span>` : ''}` : ehEsc(this._t('no_notify'))}</td></tr><tr><td>${ehEsc(this._t('event_name'))}</td><td><code>energy_hub_alert</code></td></tr><tr><td>${ehEsc(this._t('frequency'))}</td><td>${ehEsc(this._t('once_a_day'))}</td></tr></table>${s.notify ? '' : this._snip('energy_hub:\n  notify: notify.mobile_app_phone\n')}`);
     return o;

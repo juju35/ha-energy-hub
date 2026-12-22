@@ -497,9 +497,9 @@ def build_snapshot(
             )
     if fl and fl.exchange_kw > 0.1:
         alerts.append({"kind": "battery_exchange", "severity": "info", "kw": _r(fl.exchange_kw, 2)})
-    if reading and reading.stale:
+    if reading and reading.down:
         alerts.append(
-            {"kind": "stale", "severity": "error" if reading.offline else "warning", "entities": reading.stale}
+            {"kind": "stale", "severity": "error" if reading.offline else "warning", "entities": reading.down}
         )
     cell_alerts = [a for a in alerts if a["kind"] == "cell_drift"]
     loss_events = views.events(

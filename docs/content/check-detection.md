@@ -49,7 +49,7 @@ The **Suggestions** box, when it shows, tells you what would improve the results
 
 ## Check data quality
 
-The **Data quality · 24 h** box shows, for each sensor used, the last 24 hours: green when a value was read, red when it was missing. Lots of red means the source integration drops out; Energy Hub raises a **Source not updating** alert when an entity in use becomes unavailable.
+The **Data quality · 24 h** box shows, for each sensor used, the last 24 hours: green when a value was read, red when it was missing. Lots of red means the source integration drops out; Energy Hub raises a **Source not updating** alert when an entity in use stays unavailable for 10 minutes. The start of Home Assistant is not counted as missing, and a device disabled or deleted in Home Assistant but still listed in the Energy dashboard raises no alert.
 
 ## Fix a wrong or missing sensor
 

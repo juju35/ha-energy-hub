@@ -387,7 +387,7 @@
     "soiling": "mehr als 3 % durch Verschmutzung verloren",
     "cell_drift": "Zellspreizung erreicht 50 mV innerhalb von 14 Tagen",
     "battery_exchange": "mehr als 0,1 kW von einer Batterie in eine andere",
-    "stale": "eine genutzte Entität nicht verfügbar"
+    "stale": "eine genutzte Entität seit 10 Minuten nicht verfügbar"
   },
   "beta": "Beta",
   "comparator": "Angebotsvergleich",

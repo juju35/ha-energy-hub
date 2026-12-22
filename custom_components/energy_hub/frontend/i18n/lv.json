@@ -387,7 +387,7 @@
     "soiling": "vairāk nekā 3 % zaudēti netīrumu dēļ",
     "cell_drift": "šūnu izkliede sasniegs 50 mV 14 dienu laikā",
     "battery_exchange": "vairāk nekā 0,1 kW sūtīts no viena akumulatora uz otru",
-    "stale": "izmantotā entītija nav pieejama"
+    "stale": "izmantotā entītija nav pieejama 10 minūtes"
   },
   "beta": "beta",
   "comparator": "Piedāvājumu salīdzinājums",

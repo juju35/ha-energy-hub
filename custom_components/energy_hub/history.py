@@ -72,6 +72,8 @@ class Reading:
     consumers: dict[str, ConsumerReading] = field(default_factory=dict)
     # Entities read without a usable value (unavailable, unknown, gone), and whether production or grid is off-line.
     stale: list[str] = field(default_factory=list)
+    # Among them, those without a value for STALE_SECONDS: what the alert is about.
+    down: list[str] = field(default_factory=list)
     offline: bool = False
     # Price of the kWh drawn now (EUR, the contract's price of this half hour) and the day's Tempo / Zen Flex kind.
     import_price: float | None = None
