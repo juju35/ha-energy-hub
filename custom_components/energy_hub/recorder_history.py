@@ -13,9 +13,10 @@ from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from homeassistant.const import UnitOfEnergy, UnitOfPower
+from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfVolume
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import VolumeConverter
 
 from .config import HubConfig
 from .const import DAYS_KEPT
@@ -25,11 +26,12 @@ from .views import contract_offer
 
 _LOGGER = logging.getLogger(__name__)
 
-# Litres to m³, like the live readings; the statistics come in the unit of the meter.
+# The volumes read live as m³ (litres converted).
 VOLUME_FACTORS = {"L": 0.001, "m³": 1.0}
 UNITS = {
     "energy": UnitOfEnergy.KILO_WATT_HOUR,
     "power": UnitOfPower.KILO_WATT,
+    "volume": UnitOfVolume.CUBIC_METERS,
 }
 
 
@@ -189,8 +191,12 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
             return (offer.slot_price(local.date(), minute) + offer.slot_price(local.date(), minute + 30)) / 2
 
         def factor(entity_id: str) -> float:
+            """The statistics come in m³; a meter read live in another unit (gallons, cubic feet) keeps its own."""
             state = hass.states.get(entity_id)
-            return VOLUME_FACTORS.get(state.attributes.get("unit_of_measurement"), 1.0) if state else 1.0
+            unit = state.attributes.get("unit_of_measurement") if state else None
+            if unit in VOLUME_FACTORS or unit not in VolumeConverter.VALID_UNITS:
+                return 1.0
+            return VolumeConverter.convert(1.0, UnitOfVolume.CUBIC_METERS, unit)
 
         hours = hours_from_statistics(
             ids,
