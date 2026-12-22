@@ -479,6 +479,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         grid_state = self._role_state("grid_power")
         apparent = grid_state is not None and grid_state.attributes.get("unit_of_measurement") in ("VA", "kVA")
         color = normalize_color(st.state) if (st := self._role_state("tariff_color")) else None
+        ejp = (offer := contract_offer(self.cfg, self.installation)) is not None and offer.kind == "ejp"
         priced = _number(self._role_state("tariff_price")) is not None
 
         def role_offline(role: str) -> bool:
@@ -501,8 +502,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 clearsky_kw=clear,
                 import_price=self._price(now, color),
                 export_price=self._export_price(),
-                # The Tempo day starts at 6:00: before that the colour entity still shows yesterday's.
-                day_color=color if now.hour >= 6 else None,
+                # The Tempo day starts at 6:00: before that the colour entity still shows yesterday's. An EJP day
+                # ends at 1:00, and its entity follows the calendar.
+                day_color=color if now.hour >= (1 if ejp else 6) else None,
                 units=units or {},
                 strings=strings,
                 batteries=batteries,
@@ -598,6 +600,11 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # The colour entity shows the colour in force: before 6:00, the Tempo day that started yesterday.
             days = (now.date(), now.date() - timedelta(days=1))
             colors = {d.isoformat(): color for d in days} if color else {}
+            if offer.kind == "ejp":
+                # An EJP entity follows the calendar instead: until 1:00, the day before is the one recorded.
+                colors.pop(days[1].isoformat(), None)
+                if known := (self.history.days.get(days[1].isoformat()) or {}).get("color"):
+                    colors[days[1].isoformat()] = known
             return offer.slot_price(now.date(), now.hour * 60 + now.minute, colors)
         return self.cfg.import_price
 

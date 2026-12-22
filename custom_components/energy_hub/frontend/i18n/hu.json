@@ -497,7 +497,9 @@
       "white": "Tempo fehér",
       "red": "Tempo piros",
       "eco": "Öko nap",
-      "sobriety": "Takarékos nap"
+      "sobriety": "Takarékos nap",
+      "ejp": "EJP-nap",
+      "normal": "Normál nap"
     },
     "peak": "Csúcsidő",
     "peak_short": "Csúcs",
@@ -510,7 +512,9 @@
       "white": "Fehér",
       "red": "Piros",
       "eco": "Öko",
-      "sobriety": "Takarékos"
+      "sobriety": "Takarékos",
+      "ejp": "EJP-nap",
+      "normal": "Normál nap"
     },
     "tense_until": "Túlterhelt hálózat {v}-ig",
     "tense_short": "Túlterhelt",
@@ -545,9 +549,11 @@
     "advice_wait": "Mosógép, mosogatógép: várjon {t}-ig. A kWh ára {a} helyett {b} lesz.",
     "advice_tense": "A hálózat {a} és {b} között túlterhelt: halassza el, ami várhat.",
     "advice_red": "Holnap piros nap, {p} kWh-nként csúcsidőben: a nagy gépeket előtte használja.",
+    "advice_ejp": "Holnap EJP-nap van, {p}/kWh 7:00 és 1:00 között: a nagy készülékeket előtte indítsa el.",
     "day_title": "A nap",
     "used_offpeak": "Völgyidőben használt",
     "used_peak": "Csúcsidőben használt",
+    "used_unknown": "Ismeretlen időszak",
     "yesterday": "tegnap",
     "yesterday_dotted": "Pontozott: tegnap ugyanekkor",
     "ecowatt": {

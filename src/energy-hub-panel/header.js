@@ -1,7 +1,7 @@
 // ── Header ──
 // The illustrated header and the tabs: what the pill says, what the scene shows, and the bar it folds into.
 import { EH_HOME_TABS, EH_TABS } from "./core.js";
-import { EH_RED, ehEsc, ehIcon } from "./colours-helpers.js";
+import { EH_RED, EH_SCARCE, ehEsc, ehIcon } from "./colours-helpers.js";
 import { ehSceneDrawing, ehSceneSky } from "./scene.js";
 
 // The colour of a state: on the white face of a light theme, on the navy face of a dark one.
@@ -43,7 +43,7 @@ const ehHomeState = (p, d) => {
   };
   const end = ehTenseEnd(p, H);
   if (end != null) return { ...base, hot: true, colour: 'orange', pill: p._t('hv.tense_until', { v: p._hm(end * 60) }), short: p._t('hv.tense_short') };
-  if (t.color === 'red' && t.off === false) {
+  if (EH_SCARCE.includes(t.color) && t.off === false) {
     const until = t.next ? p._t('hv.price_until', { p: p._eur(t.price, 4), v: p._time(Date.parse(t.next.at) / 1000) }) : '';
     return { ...base, colour: 'red', led: EH_LED.red, pill: `${colour} · ${period}`, short: colour, sub: [today, until, forecast], brief: [today] };
   }

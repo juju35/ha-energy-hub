@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.24.0 - 2026-12-22
+
+### Features
+- Support EDF's EJP option (`contract: ejp`, 9 kVA and above): the kWh at the peak price from 7:00 to 1:00 on the 22 EJP days, at the normal price otherwise (prices of 1 August 2026) (#95). `color:` and `color_next:` take any entity telling whether today and tomorrow are EJP days: a binary sensor, or a sensor whose state is `EJP` / `NON_EJP`.
+- Overview: the EJP day shows in red with its hours, the next one as soon as it is known, with the advice to run the large appliances before. Budget compares EJP with the offers on sale; as it is no longer sold, homes with another contract do not see it.
+
+### Fixes
+- An offer added in YAML without all the prices of its kind no longer breaks the comparator: it is left out, with a warning in the log. The README lists the prices each kind needs.
+- Warn in the log when the contract has no price at the subscribed power, instead of silently using the flat price.
+- Consumption over 12 months: in a month where only some days have their off-peak part, the rest shows as *Period unknown* instead of peak hours. This also concerns the days rebuilt from the recorder, with every contract.
+- Keep the kind of the day announced the day before until its own entity is read, after midnight.
+
 ## 1.23.1 - 2026-12-22
 
 ### Fixes

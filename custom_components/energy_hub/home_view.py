@@ -48,9 +48,17 @@ def is_home_view(cfg: HubConfig, inst: Installation) -> bool:
 
 
 # ---- tariff
+# The day kind that costs the most, 22 a year between 1 November and 31 March.
+SCARCE_DAY = {"tempo": "red", "ejp": "ejp"}
+
+
 def _colors(history: History, reading: Reading | None, now: datetime) -> dict[str, str]:
-    """The kind of each day (Tempo colour, Zen Flex day) recorded, with today's and tomorrow's when announced."""
+    """The kind of each day (Tempo colour, EJP or Zen Flex day) recorded, with today's and tomorrow's when announced."""
     colors = {k: d["color"] for k, d in history.days.items() if d.get("color")}
+    # Announced the day before, for the hours before today's own entity is read.
+    announced = (history.days.get((now.date() - timedelta(days=1)).isoformat()) or {}).get("color_next")
+    if announced and announced[0] == now.date().isoformat():
+        colors.setdefault(*announced)
     if reading and reading.day_color:
         colors[now.date().isoformat()] = reading.day_color
     if reading and reading.next_color:
@@ -66,7 +74,7 @@ def _bands(offer: Offer, day: date, colors: dict[str, str]) -> list[dict[str, An
         minute = i * 30
         band = {
             "price": round(offer.slot_price(day, minute, colors), 4),
-            "off": offer.is_offpeak(day, minute),
+            "off": offer.is_offpeak(day, minute, colors),
             "color": colors.get(offer.color_day(day, minute).isoformat()) if offer.colored else None,
         }
         if out and all(out[-1][k] == band[k] for k in band):
@@ -127,10 +135,14 @@ def _tariff(
         color = colors.get(tomorrow.isoformat())
         noon = offer.slot_price(tomorrow, 9 * 60, colors) if color else None
         out["tomorrow"] = {"color": color, "price": _r(noon, 4)}
-        if offer.kind == "tempo":
-            # The 22 red days fall between 1 November and 31 March.
+        if offer.kind in SCARCE_DAY:
+            # The 22 red (or EJP) days fall between 1 November and 31 March.
             start = date(today.year if today.month >= 9 else today.year - 1, 11, 1)
-            season = [k for k, c in colors.items() if c == "red" and start.isoformat() <= k <= today.isoformat()]
+            season = [
+                k
+                for k, c in colors.items()
+                if c == SCARCE_DAY[offer.kind] and start.isoformat() <= k <= today.isoformat()
+            ]
             covered = any(k <= start.isoformat() for k in colors)
             out["red_left"] = max(22 - len(season), 0) if covered else None
     return out
@@ -138,12 +150,26 @@ def _tariff(
 
 # ---- day by day
 def _off_kwh(history: History, key: str, offer: Offer | None) -> float | None:
-    """The kWh drawn off-peak that day (None: no half-hour detail, or an offer without off-peak hours)."""
+    """The kWh drawn off-peak that day (None: no half-hour detail, an offer without off-peak hours, or a day whose
+    kind is needed and unknown)."""
     slots = history.days[key].get("imp48")
     if offer is None or not slots or not offer.has_offpeak:
         return None
     day = date.fromisoformat(key)
-    return sum(kwh for i, kwh in enumerate(slots) if kwh and offer.is_offpeak(day, i * 30))
+    colors = {
+        k: d["color"]
+        for k in (key, (day - timedelta(days=1)).isoformat())
+        if (d := history.days.get(k) or {}).get("color")
+    }
+    total = 0.0
+    for i, kwh in enumerate(slots):
+        if not kwh:
+            continue
+        off = offer.is_offpeak(day, i * 30, colors)
+        if off is None:
+            return None  # an EJP day or not: not recorded
+        total += kwh if off else 0.0
+    return total
 
 
 def _cached_off_kwh(history: History, key: str, offer: Offer | None, today: date) -> float | None:
@@ -178,7 +204,8 @@ def _today_hours(rec: dict[str, Any], now: datetime) -> list[float | None]:
 
 
 def _periods(history: History, cfg: HubConfig, offer: Offer | None, known: bool, today: date) -> dict[str, Any]:
-    """Daily rows (7 and 30 days) and monthly rows (12 months): kWh drawn, off-peak part, energy cost."""
+    """Daily rows (7 and 30 days) and monthly rows (12 months): kWh drawn, off-peak part, energy cost, and in a
+    month the kWh of the days whose off-peak part is not known (rebuilt from daily totals, or an EJP day or not)."""
     keys = [k for k in sorted(history.days) if k <= today.isoformat()]
     rows = []
     for k in keys:
@@ -186,10 +213,12 @@ def _periods(history: History, cfg: HubConfig, offer: Offer | None, known: bool,
         rows.append((k, d.get("import", 0.0), _cached_off_kwh(history, k, offer, today), _day_eur(d, cfg, known)))
     months: dict[str, list[Any]] = {}
     for k, kwh, off, eur in rows:
-        m = months.setdefault(k[:7], [0.0, None, None])
+        m = months.setdefault(k[:7], [0.0, None, None, 0.0])
         m[0] += kwh
         if off is not None:
             m[1] = (m[1] or 0.0) + off
+        else:
+            m[3] += kwh
         if eur is not None:
             m[2] = (m[2] or 0.0) + eur
     daily = [{"d": k, "kwh": _r(kwh), "off": _r(off), "eur": _r(eur)} for k, kwh, off, eur in rows[-30:]]
@@ -197,7 +226,15 @@ def _periods(history: History, cfg: HubConfig, offer: Offer | None, known: bool,
         "7d": daily[-7:],
         "30d": daily,
         "12m": [
-            {"d": k, "kwh": _r(v[0], 1), "off": _r(v[1], 1), "eur": _r(v[2])} for k, v in sorted(months.items())[-12:]
+            {
+                "d": k,
+                "kwh": _r(v[0], 1),
+                "off": _r(v[1], 1),
+                "eur": _r(v[2]),
+                # Without any day known, "off" is None: the whole month is unknown.
+                **({"unknown": _r(v[3], 1)} if v[1] is not None and v[3] >= 0.05 else {}),
+            }
+            for k, v in sorted(months.items())[-12:]
         ],
     }
 
@@ -357,8 +394,8 @@ def _advice(tariff: dict[str, Any], ecowatt: dict[str, Any] | None, now: datetim
         return {"kind": "wait", "at": coming["at"], "from": price, "to": coming["price"], "tense": tense_range}
     if tense_range:
         return {"kind": "ecowatt", "tense": tense_range}
-    if (tariff["tomorrow"] or {}).get("color") == "red" and tariff["color"] != "red":
-        return {"kind": "red", "price": tariff["tomorrow"]["price"], "from": price}
+    if (color := (tariff["tomorrow"] or {}).get("color")) in SCARCE_DAY.values() and tariff["color"] != color:
+        return {"kind": color, "price": tariff["tomorrow"]["price"], "from": price}
     return None
 
 
@@ -385,9 +422,11 @@ def _savings(
             day = today - timedelta(days=n)
             prices: dict[bool, list[float]] = {True: [], False: []}
             for i in range(SLOTS):
-                prices[bool(offer.is_offpeak(day, i * 30))].append(offer.slot_price(day, i * 30, colors))
+                prices[bool(offer.is_offpeak(day, i * 30, colors))].append(offer.slot_price(day, i * 30, colors))
             if prices[True] and prices[False]:
                 gaps.append(mean(prices[False]) - mean(prices[True]))
+            elif offer.kind == "ejp":
+                gaps.append(0.0)  # a normal day: one price, nothing to shift
         if gaps and mean(gaps) > 0:
             out.append({"kind": "shift", "eur": _r(mean(gaps) * MONTH_DAYS)})
     if comparator.get("current") and (comparator.get("saving") or 0) >= 1:
@@ -485,8 +524,13 @@ def build(
     yesterday = history.days.get((today - timedelta(days=1)).isoformat())
     month = _month(history, cfg, offer, known, now)
     month_days = [history.days[k] for k in ordered if k.startswith(key[:7])]
-    month_off = [_cached_off_kwh(history, k, offer, today) for k in ordered if k.startswith(key[:7])]
-    month_slots = sum(sum(d.get("imp48") or ()) for d in month_days)
+    # The days whose off-peak part is known only: an EJP day or not, when not recorded, counts on neither side.
+    month_off = [
+        (off, sum(history.days[k].get("imp48") or ()))
+        for k in ordered
+        if k.startswith(key[:7]) and (off := _cached_off_kwh(history, k, offer, today)) is not None
+    ]
+    month_slots = sum(kwh for _, kwh in month_off)
     kw = reading.grid_kw if reading and reading.grid_kw is not None else reading.load_kw if reading else None
     spend = _ranking(month_days, inst, cfg, known, standby_kw)
     if month and month["subscription"]:
@@ -515,11 +559,7 @@ def build(
             "peak_at": rec.get("grid_peak_at"),
         },
         "avg_day_kwh": _r(recent_kwh / len(recent), 1) if recent else None,
-        "month_off_share": (
-            _r(sum(v or 0.0 for v in month_off) / month_slots, 3)
-            if offer and offer.has_offpeak and month_slots > 0.01
-            else None
-        ),
+        "month_off_share": (_r(sum(off for off, _ in month_off) / month_slots, 3) if month_slots > 0.01 else None),
         "month": month,
         "periods": _periods(history, cfg, offer, known, today),
         "heat": [

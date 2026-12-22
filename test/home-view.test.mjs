@@ -100,6 +100,25 @@ test('without a tariff there are kWh, no money and no band', () => {
   clean(render(panel('home', unknown), 'meters'), 'meters');
 });
 
+test('a month whose days are partly unknown shows them apart from peak hours', () => {
+  const html = (rows) => {
+    const p = panel('home', (d) => { d.home.periods['12m'] = rows; });
+    p._period = '12m';
+    return render(p, 'overview');
+  };
+  const whole = { d: '2026-11', kwh: 100, off: 40, eur: 20 };
+  assert.doesNotMatch(html([whole]), /Period unknown/);
+  const part = html([{ ...whole, unknown: 30 }]);
+  assert.match(part, /Period unknown 30/);
+  // Three pieces: 40 kWh off-peak, 30 in peak hours, 30 unknown.
+  const title = part.indexOf('Period unknown 30');
+  const heights = [...part.slice(title, part.indexOf('</g>', title)).matchAll(/height="([\d.]+)"/g)].map((x) => Number(x[1]));
+  assert.equal(heights.length, 3);
+  assert.ok(Math.abs(heights[0] / heights[1] - 4 / 3) < 0.02 && Math.abs(heights[1] - heights[2]) < 0.2);
+  // A month with no day known, beside one that is.
+  assert.match(html([whole, { ...whole, d: '2026-12', off: null }]), /Period unknown/);
+});
+
 test('nothing read yet: no error', () => {
   const empty = panel('home', (d) => {
     unknown(d);
@@ -117,6 +136,7 @@ test('header states of a home without solar', () => {
   assert.equal(state().colour, 'amber');
   assert.equal(state((d) => { d.home.tariff.off = true; }).colour, 'green');
   assert.equal(state((d) => { d.home.tariff.color = 'red'; }).pill, 'Tempo red · Peak hours');
+  assert.equal(state((d) => { d.home.tariff.color = 'ejp'; }).pill, 'EJP day · Peak hours');
   const tense = state((d) => { d.home.ecowatt.now = 2; d.home.ecowatt.hours.fill(2, 14, 20); });
   assert.deepEqual([tense.hot, tense.pill], [true, 'Grid tense until 20:00']);
   assert.equal(state(unknown).colour, 'grey');

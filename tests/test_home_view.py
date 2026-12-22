@@ -163,6 +163,72 @@ def test_tempo_colour_of_tomorrow():
     assert home["tariff"]["bands"][-1]["color"] == "blue"
 
 
+def _ejp_home(history: History, **reading) -> dict:
+    last = _run(history, NOW.replace(hour=1), NOW, lambda _t: 1.0, **reading)
+    return build_snapshot(history, _home(), parse({"tariff": {"contract": "ejp", "kva": 12}}), last, NOW)["home"]
+
+
+def test_ejp_day():
+    home = _ejp_home(History(), import_price=0.4324, day_color="ejp", next_color=("2026-12-18", "normal"))
+    tariff = home["tariff"]
+    assert (tariff["color"], tariff["off"]) == ("ejp", False)
+    assert [(b["start"], b["end"], b["price"], b["off"]) for b in tariff["bands"]][1:] == [
+        (60, 420, 0.1789, True),
+        (420, 1440, 0.4324, False),
+    ]
+    assert tariff["next_off"]["at"] == "2026-12-18T01:00:00+01:00"
+    assert tariff["tomorrow"] == {"color": "normal", "price": 0.1789}
+    assert home["today"]["off_share"] == pytest.approx(6 / 13, abs=0.01)
+    assert home["offer"]["kind"] == "ejp" and home["kva"] == 12
+
+
+def test_ejp_month_share_leaves_unknown_days_out():
+    history = History()
+    _run(history, NOW - timedelta(days=5), NOW - timedelta(days=2), lambda _t: 1.0, import_price=0.1789)
+    home = _ejp_home(history, import_price=0.1789, day_color="normal")
+    assert home["month_off_share"] == 1.0
+
+
+def test_month_bar_keeps_the_unknown_days_apart():
+    history = History()
+    history.day(date(2026, 11, 20))["import"] = 9.0  # a month rebuilt from daily totals only
+    history.day(date(2026, 12, 1))["import"] = 12.0  # rebuilt, no half-hour detail
+    home = _ejp_home(history, import_price=0.1789, day_color="normal")
+    november, december = home["periods"]["12m"]
+    assert november["off"] is None and "unknown" not in november
+    assert (december["kwh"], december["off"], december["unknown"]) == (25.0, 13.0, 12.0)
+
+
+def test_day_kind_announced_the_day_before_holds_after_midnight():
+    history = History()
+    eve = NOW.replace(hour=20)
+    _run(history, eve, eve + timedelta(hours=3), lambda _t: 1.0, day_color="normal", next_color=("2026-12-18", "ejp"))
+    night = datetime(2026, 12, 18, 0, 30, tzinfo=TZ)
+    last = _run(history, night, night, lambda _t: 1.0)
+    cfg = parse({"tariff": {"contract": "ejp", "kva": 12}})
+    tariff = build_snapshot(history, _home(), cfg, last, night)["home"]["tariff"]
+    assert (tariff["off"], tariff["color"]) == (True, "normal")
+    assert [(b["start"], b["off"]) for b in tariff["bands"]] == [(0, True), (60, True), (420, False)]
+
+
+def test_tariff_warnings(caplog):
+    parse({"tariff": {"contract": "ejp", "kva": 6}})
+    assert "no ejp price at 6 kVA" in caplog.text
+    caplog.clear()
+    parse({"tariff": {"offers": {"mine": {"kind": "ejp", "prices": {"normal": 0.17}}, "base": {"prices": {}}}}})
+    assert "offer mine left out of the comparison, prices missing: peak" in caplog.text
+    caplog.clear()
+    parse({"tariff": {"contract": "ejp", "offers": {"mine": {"kind": "ejp", "prices": {"normal": 0.1, "peak": 0.4}}}}})
+    assert not caplog.text
+
+
+def test_ejp_tomorrow_is_advised_and_an_unknown_day_claims_nothing():
+    home = _ejp_home(History(), import_price=0.1789, day_color="normal", next_color=("2026-12-18", "ejp"))
+    assert home["tariff"]["off"] is True and home["advice"]["kind"] == "ejp" and home["advice"]["price"] == 0.4324
+    unknown = _ejp_home(History(), import_price=0.1789)
+    assert unknown["tariff"]["off"] is None and unknown["today"]["off_share"] is None
+
+
 @pytest.mark.parametrize(
     ("value", "level"),
     [

@@ -17,6 +17,7 @@ subtitle: The words of the panel, in plain language
 | **Clipping** | When the panels could give more than the inverter accepts: the production stays flat at the inverter maximum and the surplus is lost. *E.g. panels able to give 4.5 kW behind a 4.2 kW inverter: at noon, 0.3 kW is lost.* |
 | **Cycle** | One full charge and discharge of a battery, or the same energy spread over several partial ones. |
 | **EcoWatt** | The signal of RTE, the French grid operator: *normal*, *tense* or *power cuts*, hour by hour. |
+| **EJP** | An old EDF option (*Effacement Jour de Pointe*), no longer sold: 22 days between November and March cost much more, from 7:00 to 1:00. |
 | **Export limit** | A cap on what you can sell to the grid, set by your contract or connection. Production held back by it counts as *limitation*. |
 | **Feed-in** | Energy sent (sold) to the grid. |
 | **Index** | The figure on a meter: everything it has counted since it was installed. |

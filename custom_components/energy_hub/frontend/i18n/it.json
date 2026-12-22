@@ -497,7 +497,9 @@
       "white": "Tempo bianco",
       "red": "Tempo rosso",
       "eco": "Giorno eco",
-      "sobriety": "Giorno di sobrietà"
+      "sobriety": "Giorno di sobrietà",
+      "ejp": "Giorno EJP",
+      "normal": "Giorno normale"
     },
     "peak": "Ore di punta",
     "peak_short": "Punta",
@@ -510,7 +512,9 @@
       "white": "Bianco",
       "red": "Rosso",
       "eco": "Eco",
-      "sobriety": "Sobrietà"
+      "sobriety": "Sobrietà",
+      "ejp": "Giorno EJP",
+      "normal": "Giorno normale"
     },
     "tense_until": "Rete sotto sforzo fino alle {v}",
     "tense_short": "Sotto sforzo",
@@ -545,9 +549,11 @@
     "advice_wait": "Lavatrice, lavastoviglie: aspetta le {t}. Il kWh passa da {a} a {b}.",
     "advice_tense": "La rete è sotto sforzo dalle {a} alle {b}: rimanda ciò che può aspettare.",
     "advice_red": "Domani è un giorno rosso, a {p} per kWh nelle ore di punta: usa prima i grandi elettrodomestici.",
+    "advice_ejp": "Domani è un giorno EJP, {p} per kWh dalle 7:00 all'1:00: avviare prima i grandi elettrodomestici.",
     "day_title": "La giornata",
     "used_offpeak": "Consumato fuori punta",
     "used_peak": "Consumato in punta",
+    "used_unknown": "Fascia sconosciuta",
     "yesterday": "ieri",
     "yesterday_dotted": "Tratteggio: ieri alle stesse ore",
     "ecowatt": {

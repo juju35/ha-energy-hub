@@ -497,7 +497,9 @@
       "white": "Tempo alb",
       "red": "Tempo roșu",
       "eco": "Zi eco",
-      "sobriety": "Zi de sobrietate"
+      "sobriety": "Zi de sobrietate",
+      "ejp": "Zi EJP",
+      "normal": "Zi normală"
     },
     "peak": "Ore de vârf",
     "peak_short": "Vârf",
@@ -510,7 +512,9 @@
       "white": "Alb",
       "red": "Roșu",
       "eco": "Eco",
-      "sobriety": "Sobrietate"
+      "sobriety": "Sobrietate",
+      "ejp": "Zi EJP",
+      "normal": "Zi normală"
     },
     "tense_until": "Rețea tensionată până la {v}",
     "tense_short": "Tensionată",
@@ -545,9 +549,11 @@
     "advice_wait": "Mașină de spălat rufe sau vase: așteptați ora {t}. kWh trece de la {a} la {b}.",
     "advice_tense": "Rețeaua este tensionată între {a} și {b}: amânați ce poate aștepta.",
     "advice_red": "Mâine este zi roșie, {p} pe kWh la ore de vârf: porniți înainte aparatele mari.",
+    "advice_ejp": "Mâine este o zi EJP, {p} pe kWh de la 7:00 la 1:00: porniți aparatele mari înainte.",
     "day_title": "Ziua",
     "used_offpeak": "Consumat în afara vârfului",
     "used_peak": "Consumat la vârf",
+    "used_unknown": "Perioadă necunoscută",
     "yesterday": "ieri",
     "yesterday_dotted": "Punctat: ieri la aceleași ore",
     "ecowatt": {

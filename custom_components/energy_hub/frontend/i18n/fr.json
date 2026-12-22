@@ -497,7 +497,9 @@
       "white": "Tempo blanc",
       "red": "Tempo rouge",
       "eco": "Jour éco",
-      "sobriety": "Jour sobriété"
+      "sobriety": "Jour sobriété",
+      "ejp": "Jour EJP",
+      "normal": "Jour normal"
     },
     "peak": "Heures pleines",
     "peak_short": "Pleines",
@@ -510,7 +512,9 @@
       "white": "Blanc",
       "red": "Rouge",
       "eco": "Éco",
-      "sobriety": "Sobriété"
+      "sobriety": "Sobriété",
+      "ejp": "Jour EJP",
+      "normal": "Jour normal"
     },
     "tense_until": "Réseau tendu jusqu'à {v}",
     "tense_short": "Tendu",
@@ -545,9 +549,11 @@
     "advice_wait": "Lave-linge, lave-vaisselle : attendez {t}. Le kWh passe de {a} à {b}.",
     "advice_tense": "Le réseau est tendu de {a} à {b} : reportez ce qui peut attendre.",
     "advice_red": "Demain est un jour rouge, à {p} le kWh en heures pleines : lancez les gros appareils avant.",
+    "advice_ejp": "Demain est un jour EJP, {p} le kWh de 7 h à 1 h : lancez les gros appareils avant.",
     "day_title": "La journée",
     "used_offpeak": "Consommé en creuses",
     "used_peak": "Consommé en pleines",
+    "used_unknown": "Période inconnue",
     "yesterday": "hier",
     "yesterday_dotted": "Pointillés : hier aux mêmes heures",
     "ecowatt": {

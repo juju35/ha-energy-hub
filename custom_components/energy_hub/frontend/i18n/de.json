@@ -497,7 +497,9 @@
       "white": "Tempo Weiß",
       "red": "Tempo Rot",
       "eco": "Öko-Tag",
-      "sobriety": "Spartag"
+      "sobriety": "Spartag",
+      "ejp": "EJP-Tag",
+      "normal": "Normaler Tag"
     },
     "peak": "Hochtarif",
     "peak_short": "Hochtarif",
@@ -510,7 +512,9 @@
       "white": "Weiß",
       "red": "Rot",
       "eco": "Öko",
-      "sobriety": "Sparsamkeit"
+      "sobriety": "Sparsamkeit",
+      "ejp": "EJP-Tag",
+      "normal": "Normaler Tag"
     },
     "tense_until": "Netz angespannt bis {v}",
     "tense_short": "Angespannt",
@@ -545,9 +549,11 @@
     "advice_wait": "Waschmaschine, Geschirrspüler: bis {t} warten. Die kWh sinkt von {a} auf {b}.",
     "advice_tense": "Das Netz ist von {a} bis {b} angespannt: Verschieben Sie, was warten kann.",
     "advice_red": "Morgen ist ein roter Tag, {p} pro kWh im Hochtarif: Große Geräte vorher laufen lassen.",
+    "advice_ejp": "Morgen ist ein EJP-Tag, {p} pro kWh von 7:00 bis 1:00 Uhr: Große Geräte vorher laufen lassen.",
     "day_title": "Der Tag",
     "used_offpeak": "Im Niedertarif verbraucht",
     "used_peak": "Im Hochtarif verbraucht",
+    "used_unknown": "Zeitraum unbekannt",
     "yesterday": "gestern",
     "yesterday_dotted": "Gepunktet: gestern zur selben Zeit",
     "ecowatt": {

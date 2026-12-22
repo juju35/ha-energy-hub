@@ -75,7 +75,7 @@ class Reading:
     # Among them, those without a value for STALE_SECONDS: what the alert is about.
     down: list[str] = field(default_factory=list)
     offline: bool = False
-    # Price of the kWh drawn now (EUR, the contract's price of this half hour) and the day's Tempo / Zen Flex kind.
+    # Price of the kWh drawn now (EUR, the contract's price of this half hour) and the day's kind (Tempo, EJP, Flex).
     import_price: float | None = None
     export_price: float | None = None
     day_color: str | None = None
@@ -83,7 +83,7 @@ class Reading:
     reference: str | None = None
     # Whether ``import_price`` comes from a price entity.
     priced: bool = False
-    # The next Tempo / Zen Flex day announced: (ISO date, kind).
+    # The next Tempo / EJP / Zen Flex day announced: (ISO date, kind).
     next_color: tuple[str, str] | None = None
     # EcoWatt per ISO date: the day's level (1 normal, 2 tense, 3 cuts) and, when known, its 24 hourly levels.
     ecowatt: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -402,6 +402,8 @@ class History:
                 record["unavailable"] += reading.expected_kw * h
         if reading.day_color:
             record["color"] = reading.day_color
+        if reading.next_color:
+            record["color_next"] = list(reading.next_color)
         if reading.grid_kw is not None and reading.grid_kw > record.get("grid_peak", 0.0):
             record["grid_peak"] = reading.grid_kw
             record["grid_peak_at"] = local.isoformat()

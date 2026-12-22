@@ -420,6 +420,7 @@ def suggestions(
 # ---- contract and offer comparator
 COMPARATOR_MIN_DAYS = 14
 DEFAULT_KVA = 6
+EJP_MIN_KVA = min(tariffs.EJP_SUBSCRIPTION)  # EJP starts above the default power
 
 
 def contract(cfg: HubConfig, inst: Installation) -> dict[str, Any]:
@@ -428,7 +429,7 @@ def contract(cfg: HubConfig, inst: Installation) -> dict[str, Any]:
     return {
         "contract": cfg.contract or detected.get("contract"),
         "contract_source": "yaml" if cfg.contract else "tarif_edf" if detected.get("contract") else None,
-        "kva": cfg.kva or detected.get("kva") or DEFAULT_KVA,
+        "kva": cfg.kva or detected.get("kva") or (EJP_MIN_KVA if cfg.contract == "ejp" else DEFAULT_KVA),
         "kva_assumed": not (cfg.kva or detected.get("kva")),
         "offpeak": cfg.offpeak or "22:00-06:00",
         "offpeak_assumed": cfg.offpeak is None,
@@ -437,7 +438,7 @@ def contract(cfg: HubConfig, inst: Installation) -> dict[str, Any]:
 
 def offer_list(cfg: HubConfig, inst: Installation) -> list[tariffs.Offer]:
     c = contract(cfg, inst)
-    return tariffs.offers(c["kva"], tariffs.parse_ranges(c["offpeak"]), cfg.offers)
+    return tariffs.offers(c["kva"], tariffs.parse_ranges(c["offpeak"]), cfg.offers, c["contract"])
 
 
 def contract_offer(cfg: HubConfig, inst: Installation) -> tariffs.Offer | None:

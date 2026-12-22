@@ -7,6 +7,8 @@ and updated by release (``GRID_DATE``), and any part of it can be overridden in 
 
 Day kinds:
 - Tempo: a colour per day (blue, white, red), from 6:00 to 6:00 the next day; off-peak 22:00-6:00.
+- EJP (closed to new contracts since 1998): 22 "EJP" days between 1 November and 31 March, at the peak price from 7:00
+  to 1:00 the next day; the normal price the rest of the time.
 - Zen Flex: an "eco" or "sobriety" day; peak 8:00-13:00 and 18:00-20:00 (17 off-peak hours).
 - Zen Week-End: Saturdays, Sundays and French public holidays at the week-end price.
 Past days whose colour was not recorded are priced with the expected mix of the season (``expected_mix``).
@@ -30,8 +32,10 @@ GRID_STALE_MONTHS = 7
 # Yearly subscription (EUR incl. VAT) per kVA, shared by Base, Heures Creuses and the Zen offers (1 August 2026).
 SUBSCRIPTION = {3: 145.56, 6: 190.32, 9: 238.56, 12: 285.12, 15: 328.80, 18: 373.68, 24: 469.68, 30: 557.64, 36: 646.56}
 TEMPO_SUBSCRIPTION = {6: 189.60, 9: 236.40, 12: 282.00, 15: 324.12, 18: 368.28, 30: 549.84, 36: 645.12}
+EJP_SUBSCRIPTION = {9: 234.24, 12: 277.68, 15: 321.72, 18: 364.44, 36: 631.20}
 
 # kind: how the price of a half hour is found. prices: by "from kVA" threshold, the price of each slot (EUR/kWh).
+# closed: no longer sold, so only listed for the homes that still have it.
 OFFERS: dict[str, dict[str, Any]] = {
     "base": {
         "name": "Tarif Bleu · Base",
@@ -63,6 +67,14 @@ OFFERS: dict[str, dict[str, Any]] = {
             }
         },
     },
+    "ejp": {
+        "name": "Tarif Bleu · EJP",
+        "regulated": True,
+        "closed": True,
+        "kind": "ejp",
+        "subscription": EJP_SUBSCRIPTION,
+        "prices": {9: {"normal": 0.1789, "peak": 0.4324}},
+    },
     "zen_weekend": {
         "name": "Zen Week-End",
         "regulated": False,
@@ -87,11 +99,16 @@ OFFERS: dict[str, dict[str, Any]] = {
 }
 CONTRACTS = tuple(OFFERS)
 
+# The months of the red, sobriety and EJP days.
+WINTER = (11, 12, 1, 2, 3)
 TEMPO_OFFPEAK = ((22 * 60, 6 * 60),)
+# The hours at the peak price ("pointe mobile") of an EJP day, up to 1:00 the next day.
+EJP_PEAK = ((7 * 60, 60),)
 FLEX_PEAK = ((8 * 60, 13 * 60), (18 * 60, 20 * 60))
 DEFAULT_OFFPEAK = ((22 * 60, 6 * 60),)
 
-# Day kinds read from the colour entities of Tarif EDF, RTE Tempo and EDF Zen Flex, in any case.
+# Day kinds read from the colour entities of Tarif EDF, RTE Tempo and EDF Zen Flex, in any case. For EJP, whatever tells
+# whether the day is one: a binary sensor (on / off), or a sensor with EDF's own words (EJP, NON_EJP).
 COLOR_NAMES = {
     "bleu": "blue",
     "blue": "blue",
@@ -104,14 +121,25 @@ COLOR_NAMES = {
     "sobriete": "sobriety",
     "sobriété": "sobriety",
     "sobriety": "sobriety",
+    "ejp": "ejp",
+    "est ejp": "ejp",
+    "jour ejp": "ejp",
+    "on": "ejp",
+    "non ejp": "normal",
+    "pas d'ejp": "normal",
+    "normal": "normal",
+    "jour normal": "normal",
+    "off": "normal",
 }
 
 
-DAY_KINDS = {"tempo": ("blue", "white", "red"), "flex": ("eco", "sobriety")}
+# The prices an offer of each kind needs.
+PRICE_KEYS = {spec["kind"]: tuple(next(iter(spec["prices"].values()))) for spec in OFFERS.values()}
+DAY_KINDS = {"tempo": ("blue", "white", "red"), "flex": ("eco", "sobriety"), "ejp": ("normal", "ejp")}
 
 
 def normalize_color(value: str | None) -> str | None:
-    return COLOR_NAMES.get((value or "").strip().lower())
+    return COLOR_NAMES.get((value or "").strip().lower().replace("_", " "))
 
 
 def parse_ranges(text: str | None) -> tuple[tuple[int, int], ...]:
@@ -167,10 +195,13 @@ def is_weekend(day: date) -> bool:
 
 def expected_mix(day: date, kind: str) -> dict[str, float]:
     """Probabilities of the day kinds when the day's colour is unknown: Tempo's 300 blue, 43 white and 22 red days
-    (red only on winter weekdays, white never on Sundays), Zen Flex's ~22 sobriety days on winter weekdays."""
-    winter = day.month in (11, 12, 1, 2, 3)
+    (red only on winter weekdays, white never on Sundays), Zen Flex's ~22 sobriety days and EJP's 22 days on winter
+    weekdays."""
+    winter = day.month in WINTER
     if kind == "flex":
         return {"sobriety": 0.2, "eco": 0.8} if winter and not is_weekend(day) else {"eco": 1.0}
+    if kind == "ejp":
+        return {"ejp": 0.2, "normal": 0.8} if winter and not is_weekend(day) else {"normal": 1.0}
     if day.weekday() == 6:
         return {"blue": 1.0}
     if winter and day.weekday() < 5:
@@ -193,7 +224,7 @@ class Offer:
 
     @property
     def colored(self) -> bool:
-        """Whether the price depends on a day kind announced the day before (Tempo, Zen Flex)."""
+        """Whether the price depends on a day kind announced the day before (Tempo, EJP, Zen Flex)."""
         return self.kind in DAY_KINDS
 
     @property
@@ -202,13 +233,23 @@ class Offer:
 
     def color_day(self, day: date, minute: int) -> date:
         """The day whose colour prices that half hour. The Tempo day runs from 6:00 to 6:00: the night belongs to the
-        previous day's colour."""
-        return day - timedelta(days=1) if self.kind == "tempo" and minute < 6 * 60 else day
+        previous day's colour, and so does the hour after midnight of an EJP day."""
+        ends = {"tempo": 6 * 60, "ejp": 60}.get(self.kind, 0)
+        return day - timedelta(days=1) if minute < ends else day
 
-    def is_offpeak(self, day: date, minute: int) -> bool | None:
-        """Whether that half hour is off-peak (the week-end price counts as such); None: a single price."""
+    def is_offpeak(self, day: date, minute: int, colors: dict[str, str] | None = None) -> bool | None:
+        """Whether that half hour is off-peak (the week-end price and EJP's normal price count as such); None: a single
+        price, or a winter day not known to be an EJP one or not."""
         if self.kind == "base":
             return None
+        if self.kind == "ejp":
+            if not in_ranges(minute, EJP_PEAK):
+                return True
+            color_day = self.color_day(day, minute)
+            known = normalize_color((colors or {}).get(color_day.isoformat()))
+            if known in DAY_KINDS["ejp"]:
+                return known == "normal"
+            return None if color_day.month in WINTER else True
         if self.kind == "tempo":
             return in_ranges(minute, TEMPO_OFFPEAK)
         if self.kind == "flex":
@@ -234,11 +275,21 @@ class Offer:
             return p["hc"] if in_ranges(minute, self.offpeak) else p["hp"]
         colors = colors or {}
         color_day = self.color_day(day, minute)
-        period = "hc" if self.is_offpeak(day, minute) else "hp"
         known = normalize_color(colors.get(color_day.isoformat()))
         # A colour of the other scheme (a Tempo colour for a Zen Flex day) says nothing: the season's mix then.
         mix = {known: 1.0} if known in DAY_KINDS[kind] else expected_mix(color_day, kind)
+        if kind == "ejp":
+            share = mix.get("ejp", 0.0) if in_ranges(minute, EJP_PEAK) else 0.0
+            return share * p["peak"] + (1 - share) * p["normal"]
+        period = "hc" if self.is_offpeak(day, minute) else "hp"
         return sum(share * p.get(f"{c}_{period}", 0.0) for c, share in mix.items())
+
+
+def missing_prices(key: str, offer: dict[str, Any]) -> list[str]:
+    """The prices a custom offer of the YAML lacks (one of EDF's offers keeps the embedded ones)."""
+    if key in OFFERS:
+        return []
+    return [p for p in PRICE_KEYS.get(offer.get("kind") or "", ()) if p not in (offer.get("prices") or {})]
 
 
 def _by_kva(table: dict[int, Any], kva: int) -> Any:
@@ -247,13 +298,19 @@ def _by_kva(table: dict[int, Any], kva: int) -> Any:
 
 
 def offers(
-    kva: int, offpeak: tuple[tuple[int, int], ...] = DEFAULT_OFFPEAK, overrides: dict[str, dict] | None = None
+    kva: int,
+    offpeak: tuple[tuple[int, int], ...] = DEFAULT_OFFPEAK,
+    overrides: dict[str, dict] | None = None,
+    contract: str | None = None,
 ) -> list[Offer]:
     """Every offer available at ``kva`` (an offer starting above it is left out), with the user's overrides: a key
-    of ``OFFERS`` gets its subscription / prices replaced, any other key is a custom offer of one of the kinds."""
+    of ``OFFERS`` gets its subscription / prices replaced, any other key is a custom offer of one of the kinds, left
+    out when a price is missing. An offer no longer sold is listed for the home whose ``contract`` it is only."""
     overrides = overrides or {}
     out = []
     for key, spec in OFFERS.items():
+        if spec.get("closed") and key != contract:
+            continue
         prices = _by_kva(spec["prices"], kva)
         sub = spec["subscription"].get(kva)
         if prices is None or sub is None:
@@ -272,7 +329,7 @@ def offers(
             )
         )
     for key, o in overrides.items():
-        if key in OFFERS or o.get("kind") not in {s["kind"] for s in OFFERS.values()}:
+        if key in OFFERS or o.get("kind") not in PRICE_KEYS or missing_prices(key, o):
             continue
         out.append(
             Offer(

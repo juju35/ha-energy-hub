@@ -497,7 +497,9 @@
       "white": "Tempo biela",
       "red": "Tempo červená",
       "eco": "Eko deň",
-      "sobriety": "Deň úspor"
+      "sobriety": "Deň úspor",
+      "ejp": "Deň EJP",
+      "normal": "Bežný deň"
     },
     "peak": "Vysoká tarifa",
     "peak_short": "Vysoká",
@@ -510,7 +512,9 @@
       "white": "Biela",
       "red": "Červená",
       "eco": "Eko",
-      "sobriety": "Úspora"
+      "sobriety": "Úspora",
+      "ejp": "Deň EJP",
+      "normal": "Bežný deň"
     },
     "tense_until": "Sieť zaťažená do {v}",
     "tense_short": "Zaťažená",
@@ -545,9 +549,11 @@
     "advice_wait": "Práčka, umývačka: počkajte do {t}. Cena kWh klesne z {a} na {b}.",
     "advice_tense": "Sieť je zaťažená od {a} do {b}: odložte, čo môže počkať.",
     "advice_red": "Zajtra je červený deň, {p} za kWh vo vysokej tarife: veľké spotrebiče spustite predtým.",
+    "advice_ejp": "Zajtra je deň EJP, {p} za kWh od 7:00 do 1:00: veľké spotrebiče spustite predtým.",
     "day_title": "Deň",
     "used_offpeak": "Spotrebované v nízkej",
     "used_peak": "Spotrebované vo vysokej",
+    "used_unknown": "Neznáme obdobie",
     "yesterday": "včera",
     "yesterday_dotted": "Bodkovane: včera v rovnakom čase",
     "ecowatt": {
