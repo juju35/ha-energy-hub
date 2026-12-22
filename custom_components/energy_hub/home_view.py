@@ -77,12 +77,15 @@ def _bands(offer: Offer, day: date, colors: dict[str, str]) -> list[dict[str, An
 
 
 def _tariff(
-    offer: Offer | None, colors: dict[str, str], reading: Reading | None, cfg: HubConfig, now: datetime
+    offer: Offer | None, colors: dict[str, str], reading: Reading | None, cfg: HubConfig, now: datetime, priced: bool
 ) -> dict[str, Any]:
     today = now.date()
     tomorrow = today + timedelta(days=1)
     price = reading.import_price if reading else None
-    known = offer is not None or cfg.import_price_set or bool(reading and reading.priced)
+    # A price entity that does not answer for a while leaves the price unknown, not the tariff.
+    known = offer is not None or cfg.import_price_set or priced
+    if reading and priced and not reading.priced and offer is None and not cfg.import_price_set:
+        price = None
     out: dict[str, Any] = {
         "known": known,
         "price": _r(price, 4) if known else None,
@@ -446,7 +449,7 @@ def build(
     rec = history.day(today)
     offer = views.contract_offer(cfg, inst)
     colors = _colors(history, reading, now)
-    tariff = _tariff(offer, colors, reading, cfg, now)
+    tariff = _tariff(offer, colors, reading, cfg, now, bool(inst.roles.get("tariff_price")))
     known = tariff["known"]
     ecowatt = None
     if reading and (days := {k: v for k, v in sorted(reading.ecowatt.items()) if k >= key}):

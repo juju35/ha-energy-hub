@@ -241,6 +241,9 @@ class Installation:
     solar_energy: list[str] = field(default_factory=list)
     # Price of a unit of the water and gas meters, when the Energy dashboard gives a fixed one.
     meter_prices: dict[str, float] = field(default_factory=dict)
+    # Strings or panels were found (even left out since: never produced yet), or the home produced these last days: a
+    # detection that misses the solar source for a while does not turn a solar home into one without panels.
+    produces: bool = False
 
     def entity_ids(self) -> set[str]:
         ids = set(self.roles.values())
@@ -407,6 +410,12 @@ def _device_of(ent_reg: er.EntityRegistry, entity_id: str | None) -> str | None:
     return entry.device_id if entry else None
 
 
+def _is_sensor(statistic_id: str | None) -> bool:
+    """Whether a statistic of the Energy dashboard is an entity's: an integration may import statistics without one
+    (``supplier:meter``), which has no state to read."""
+    return bool(statistic_id) and statistic_id.startswith("sensor.")
+
+
 def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: HomeAssistant) -> None:
     """Roles from the Energy dashboard's preferences: the user already said which entity is what there."""
     if not prefs:
@@ -422,17 +431,21 @@ def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: H
                 inst.roles.setdefault("pv_power", source["stat_rate"])
         elif kind == "grid":
             # One tariff per flow (Home Assistant before the grid became a single source), or the source itself.
-            if drawn := (source.get("flow_from") or [source])[0].get("stat_energy_from"):
-                inst.roles.setdefault("grid_import_energy", drawn)
-            if sold := (source.get("flow_to") or [source])[0].get("stat_energy_to"):
-                inst.roles.setdefault("grid_export_energy", sold)
+            if flows := source.get("flow_from"):
+                inst.roles.setdefault("grid_import_energy", flows[0]["stat_energy_from"])
+            elif _is_sensor(source.get("stat_energy_from")):
+                inst.roles.setdefault("grid_import_energy", source["stat_energy_from"])
+            if flows := source.get("flow_to"):
+                inst.roles.setdefault("grid_export_energy", flows[0]["stat_energy_to"])
+            elif _is_sensor(source.get("stat_energy_to")):
+                inst.roles.setdefault("grid_export_energy", source["stat_energy_to"])
             for power in source.get("power") or [source]:
                 if power.get("stat_rate"):
                     inst.roles.setdefault("grid_power", power["stat_rate"])
                     inst.signs.setdefault("grid_power", "import_positive")
         elif kind == "battery":
             _battery_from_prefs(source, inst, ent_reg)
-        elif kind in ("water", "gas") and source.get("stat_energy_from"):
+        elif kind in ("water", "gas") and _is_sensor(source.get("stat_energy_from")):
             inst.roles.setdefault(f"{kind}_meter", source["stat_energy_from"])
             price = source.get("number_energy_price")
             if isinstance(price, int | float):
@@ -448,6 +461,7 @@ def has_solar(cfg: HubConfig, inst: Installation) -> bool:
         or inst.strings
         or inst.units
         or cfg.planes
+        or (inst.produces and cfg.view != "home")
     )
 
 

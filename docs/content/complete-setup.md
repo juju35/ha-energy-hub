@@ -155,7 +155,7 @@ With another supplier, give a flat price instead: `tariff: import: 0.21`. The co
 > Your contract is Heures Creuses, 6 kVA, and you want to stay under 120 € a month: write `contract: hphc`, `kva: 6`, your off-peak hours and `budget: 120`. The Budget tab then says how much is left per day until the end of the month.
 
 > [!TIP]
-> `view: solar` or `view: home` forces a view. Useful when the panels are ordered but not there yet, or when a template sensor is mistaken for a solar source.
+> `view: solar` or `view: home` forces a view. Useful when the panels are ordered but not there yet, or when a template sensor is mistaken for a solar source. A home that produced during its last 7 recorded days keeps the solar view, even when its production sensor disappears: write `view: home` if you removed your panels.
 
 ## Batteries
 

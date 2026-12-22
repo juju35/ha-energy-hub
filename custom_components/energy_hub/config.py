@@ -115,6 +115,8 @@ ROLES = (
 )
 # Announced once a day or only when there is something to say: unknown in between, which is no fault to report.
 ANNOUNCED_ROLES = ("tariff_color_next", "ecowatt")
+# Shown by the view without solar only.
+HOME_ROLES = ("water_meter", "gas_meter")
 KINDS = ("base", "hphc", "tempo", "weekend", "weekend_hphc", "flex")
 OFFPEAK_RE = r"^\s*\d{1,2}:\d{2}-\d{1,2}:\d{2}(\s*,\s*\d{1,2}:\d{2}-\d{1,2}:\d{2})*\s*$"
 

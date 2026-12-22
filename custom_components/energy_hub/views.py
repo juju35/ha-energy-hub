@@ -317,12 +317,14 @@ def bill(history: History, today: date, import_price: float, export_price: float
 
 
 # ---- data quality
-def quality(buckets: list[dict[str, Any]], inst: Installation, now: datetime) -> list[dict[str, Any]]:
+def quality(
+    buckets: list[dict[str, Any]], inst: Installation, now: datetime, skipped: tuple[str, ...] = ()
+) -> list[dict[str, Any]]:
     """For each entity in use, the share of the last 24 hours with a usable value, in 96 quarter-hour slots
     (1 = every reading usable, 0 = none), and the gaps."""
     start = now.timestamp() - 86400
     rows = [b for b in buckets if b["t"] >= start]
-    ids: list[tuple[str, str]] = [(role, e) for role, e in sorted(inst.roles.items())]
+    ids: list[tuple[str, str]] = [(role, e) for role, e in sorted(inst.roles.items()) if role not in skipped]
     for b in inst.batteries:
         ids += [(f"{b.key}.soc", b.soc), (f"{b.key}.power", b.power)] if b.soc and b.power else []
         if b.soc and b.charge_power and b.discharge_power:

@@ -424,14 +424,21 @@ class History:
         return closed
 
     def _meters(self, record: dict[str, Any], reading: Reading) -> None:
-        """The water and gas used since the last index; a lower index is a new meter (or a reset): nothing used."""
+        """The water and gas used since the last index. A lower index is a new meter, or a glitch (a sensor at 0 while
+        it restarts): nothing used, and the former index is kept aside in case it comes back."""
         for kind, (value, _unit) in reading.meters.items():
             if kind == "electricity":
                 continue
             last = self.indexes.get(kind)
-            self.indexes[kind] = value
-            if last is not None and value >= last:
+            before = self.indexes.get(f"{kind}_before")
+            if last is not None and value < last:
+                self.indexes[f"{kind}_before"] = max(last, before or 0.0)
+            elif before is not None and value >= before:
+                record[kind] = record.get(kind, 0.0) + value - before
+                del self.indexes[f"{kind}_before"]
+            elif last is not None:
                 record[kind] = record.get(kind, 0.0) + value - last
+            self.indexes[kind] = value
 
     @staticmethod
     def _night(record: dict[str, Any], bucket: dict[str, Any], local: datetime) -> None:

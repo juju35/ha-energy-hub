@@ -23,7 +23,7 @@ from . import demo, recorder_history
 from .analytics.battery import energy_left_kind
 from .analytics.clearsky import CONDITION_CLOUDS, Plane, clearsky_power, cloud_factor, measured_factor
 from .analytics.tariffs import normalize_color
-from .config import ANNOUNCED_ROLES, MULTI_ROLES, HubConfig
+from .config import ANNOUNCED_ROLES, HOME_ROLES, MULTI_ROLES, HubConfig
 from .const import (
     CONF_ENTITIES,
     DOMAIN,
@@ -60,12 +60,16 @@ type EnergyHubConfigEntry = ConfigEntry[EnergyHubCoordinator]
 
 POWER_FACTORS = {"W": 0.001, "VA": 0.001, "kW": 1.0, "kVA": 1.0, "MW": 1000.0, "mW": 1e-6}
 ENERGY_FACTORS = {"Wh": 0.001, "kWh": 1.0, "MWh": 1000.0}
+# Litres and cubic metres are shown in m³; another unit (gallons, cubic feet) is kept as the meter gives it.
+VOLUME_FACTORS = recorder_history.VOLUME_FACTORS
 # A consumer known by its energy only: its power is the slope between two changes of the energy, and 0 once the
 # energy has not moved for this long, or for twice its last interval when its counter steps more slowly.
 ENERGY_IDLE_SECONDS = 900
 SAVE_DELAY = 300
 # Installation re-detected this often (a new integration, a renamed entity).
 DISCOVER_SECONDS = 3600
+# A home that produced within its last recorded days stays a solar home, whatever the detection finds now.
+SOLAR_DAYS = 7
 
 
 def _number(state: State | None) -> float | None:
@@ -217,6 +221,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Energy preferences not available: %s", err)
         inst = discover(self.hass, self.cfg, prefs, self.profiles)
+        recent = sorted(self.history.days)[-SOLAR_DAYS:]
+        inst.produces = bool(inst.strings or inst.units) or any(self.history.days[k].get("pv") for k in recent)
         producing = {u.name for u in (*inst.strings, *inst.units) if (self._unit_kw(u) or 0.0) > 0.0}
         voltages = {
             u.name: v for u in inst.strings if u.voltage and (v := _number(self.hass.states.get(u.voltage))) is not None
@@ -253,7 +259,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         reload or an unload cancels it."""
         if self.demo or "recorder" not in self.hass.config.components:
             return
-        if not recorder_history.needs_rebuild(self.history, self.cfg, dt_util.now().date()):
+        if not recorder_history.needs_rebuild(self.history, self.cfg, dt_util.now().date(), self.installation):
             return
 
         async def rebuild() -> None:
@@ -348,10 +354,12 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         get = self.hass.states.get
         ages: dict[str, float] = {}
         stale: list[str] = []
-        announced = {e for role in ANNOUNCED_ROLES for e in role_entities(inst, role)}
+        # Not watched: what is unknown between two announcements, and the meters a solar home does not show.
+        unwatched = (*ANNOUNCED_ROLES, *(() if self.home_view else HOME_ROLES))
+        ignored = {e for role in unwatched for e in role_entities(inst, role)}
         for entity_id in inst.entity_ids():
             state = get(entity_id)
-            if entity_id in announced:
+            if entity_id in ignored:
                 pass
             elif state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 stale.append(entity_id)
@@ -510,8 +518,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             unit = str(state.attributes.get("unit_of_measurement") or ("kWh" if kind == "electricity" else "m³"))
             if unit in ENERGY_FACTORS:
                 value, unit = value * ENERGY_FACTORS[unit], "kWh"
-            elif unit == "L":
-                value, unit = value / 1000, "m³"
+            elif unit in VOLUME_FACTORS:
+                value, unit = value * VOLUME_FACTORS[unit], "m³"
             out[kind] = (value, unit)
         return out
 

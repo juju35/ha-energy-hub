@@ -6,10 +6,12 @@ from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
+import yaml
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.energy_hub import demo, settings_yaml
 from custom_components.energy_hub.config import parse
 from custom_components.energy_hub.const import DOMAIN
 from custom_components.energy_hub.coordinator import EnergyHubCoordinator, power_kw
@@ -17,7 +19,7 @@ from custom_components.energy_hub.ecowatt import ecowatt_days, level_of
 from custom_components.energy_hub.engine import build_snapshot
 from custom_components.energy_hub.history import ConsumerReading, History, HourTotals, Reading, recorder_days
 from custom_components.energy_hub.home_view import _rise, is_home_view
-from custom_components.energy_hub.recorder_history import async_rebuild, statistic_ids
+from custom_components.energy_hub.recorder_history import async_rebuild, needs_rebuild, statistic_ids
 from custom_components.energy_hub.sources import ConsumerSource, Installation, discover, has_solar
 
 TZ = timezone(timedelta(hours=1))
@@ -212,9 +214,9 @@ def test_water_index_becomes_a_daily_use():
     for minute, value in ((0, 100.0), (5, 100.25), (10, 100.5), (15, 2.0), (20, 2.1)):
         t = NOW + timedelta(minutes=minute)
         history.add(Reading(t=t.timestamp(), grid_kw=0.5, meters={"water": (value, "m³")}), t)
-    # The lower index is a new meter: nothing counted for it
+    # The lower index is a new meter: nothing counted for it, what follows is
     assert history.day(NOW.date())["water"] == pytest.approx(0.6)
-    assert History.from_json(history.to_json()).indexes == {"water": 2.1}
+    assert History.from_json(history.to_json()).indexes == {"water": 2.1, "water_before": 100.5}
     inst = _home()
     inst.roles["water_meter"] = "sensor.water"
     cfg = parse({"tariff": {"water": 4}})
@@ -303,3 +305,84 @@ async def test_water_gas_and_unified_grid_of_the_energy_dashboard(hass: HomeAssi
     assert inst.roles["gas_meter"] == "sensor.gas"
     assert inst.meter_prices == {"water": 4.1}
     assert is_home_view(parse({}), inst)
+
+
+def test_index_back_after_a_glitch():
+    history = History()
+    for minute, value in ((0, 1000.0), (5, 0.0), (10, 1000.2), (15, 1000.3)):
+        t = NOW + timedelta(minutes=minute)
+        history.add(Reading(t=t.timestamp(), grid_kw=0.5, meters={"gas": (value, "m³")}), t)
+    assert history.day(NOW.date())["gas"] == pytest.approx(0.3)
+    assert history.indexes == {"gas": 1000.3}
+
+
+async def test_solar_home_keeps_its_view_while_its_source_is_missing(hass: HomeAssistant):
+    hass.states.async_set("sensor.grid", "500", {"unit_of_measurement": "W"})
+    cfg = parse({"entities": {"grid_power": "sensor.grid"}})
+    coordinator = EnergyHubCoordinator(hass, MockConfigEntry(domain=DOMAIN), cfg)
+    coordinator.history.day(dt_util.now().date() - timedelta(days=1))["pv"] = 8.0
+    await coordinator._async_discover()
+    assert not coordinator.home_view
+    # The production is missing, not zero: the home's consumption stays unknown
+    assert coordinator._read(dt_util.now())[0].load_kw is None
+    cfg.view = "home"
+    assert coordinator.home_view
+    assert coordinator._read(dt_util.now())[0].load_kw == 0.5
+
+
+async def test_solar_home_raises_no_alert_for_its_water_meter(hass: HomeAssistant):
+    hass.states.async_set("sensor.pv", "500", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.water", "unavailable")
+    roles = {"pv_power": "sensor.pv", "grid_power": "sensor.pv", "water_meter": "sensor.water"}
+    cfg = parse({"entities": roles})
+    coordinator = EnergyHubCoordinator(hass, MockConfigEntry(domain=DOMAIN), cfg)
+    await coordinator._async_discover()
+    assert coordinator._read(dt_util.now())[0].stale == []
+    snap = build_snapshot(coordinator.history, coordinator.installation, cfg, None, NOW)
+    assert "water_meter" not in {q["role"] for q in snap["quality"]}
+    del cfg.entities["pv_power"]
+    coordinator.installation = discover(hass, cfg, None, [])
+    assert coordinator._read(dt_util.now())[0].stale == ["sensor.water"]
+
+
+def test_rebuild_again_once_the_panels_are_found():
+    history = History(rebuilt={"start": "2020-01-01", "solar": False})
+    grid = Installation(roles={"grid_import_energy": "sensor.in"})
+    solar = Installation(roles={"grid_import_energy": "sensor.in", "pv_energy": "sensor.pv"})
+    assert not needs_rebuild(history, parse({}), NOW.date(), grid)
+    assert needs_rebuild(history, parse({}), NOW.date(), solar)
+    history.rebuilt["solar"] = True
+    assert not needs_rebuild(history, parse({}), NOW.date(), solar)
+    # Rebuilt before 1.23.0: with panels, always
+    assert not needs_rebuild(History(rebuilt={"start": "2020-01-01"}), parse({}), NOW.date(), solar)
+
+
+async def test_statistics_without_an_entity_are_left_out(hass: HomeAssistant):
+    prefs = {
+        "energy_sources": [
+            {"type": "grid", "flow_from": [{"stat_energy_from": "sensor.in"}], "flow_to": []},
+            {"type": "water", "stat_energy_from": "supplier:meter_1"},
+        ]
+    }
+    inst = discover(hass, parse({}), prefs, [])
+    assert "water_meter" not in inst.roles
+    assert "grid_export_energy" not in inst.roles
+
+
+def test_price_entity_silent_for_a_while():
+    history = History()
+    inst = _home()
+    inst.roles["tariff_price"] = "sensor.price"
+    reading = _run(history, NOW.replace(hour=0), NOW, lambda _t: 1.0, import_price=0.2, priced=True)
+    assert build_snapshot(history, inst, parse({}), reading, NOW)["home"]["tariff"]["price"] == 0.2
+    reading.priced = False
+    home = build_snapshot(history, inst, parse({}), reading, NOW)["home"]
+    assert (home["tariff"]["known"], home["tariff"]["price"]) == (True, None)
+    assert home["today"]["eur"] == pytest.approx(2.8, abs=0.02)
+
+
+async def test_settings_yaml_of_a_home_reads_back(hass: HomeAssistant):
+    cfg = parse({"view": "home", "budget": 170, "tariff": {**HPHC, "water": 4.2}})
+    back = parse(yaml.safe_load(settings_yaml(cfg, demo.home_installation()))["energy_hub"])
+    assert (back.view, back.budget, back.meter_prices, back.contract) == ("home", 170, {"water": 4.2}, "hphc")
+    assert back.entities["water_meter"] == ["sensor.demo_water_meter"]

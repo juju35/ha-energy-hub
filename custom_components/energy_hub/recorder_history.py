@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfVolume
+from homeassistant.const import UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
@@ -25,10 +25,11 @@ from .views import contract_offer
 
 _LOGGER = logging.getLogger(__name__)
 
+# Litres to m³, like the live readings; the statistics come in the unit of the meter.
+VOLUME_FACTORS = {"L": 0.001, "m³": 1.0}
 UNITS = {
     "energy": UnitOfEnergy.KILO_WATT_HOUR,
     "power": UnitOfPower.KILO_WATT,
-    "volume": UnitOfVolume.CUBIC_METERS,
 }
 
 
@@ -38,9 +39,13 @@ def rebuild_start(cfg: HubConfig, today: date) -> date:
     return max(cfg.commissioned, oldest) if cfg.commissioned else oldest
 
 
-def needs_rebuild(history: History, cfg: HubConfig, today: date) -> bool:
-    """At start-up: never tried yet, or the commissioning date moved before the start of the last attempt."""
+def needs_rebuild(history: History, cfg: HubConfig, today: date, inst: Installation | None = None) -> bool:
+    """At start-up: never tried yet, the commissioning date moved before the start of the last attempt, or a solar
+    source found since an attempt made without one (panels added, or an integration set up later)."""
     asked = history.rebuilt.get("start")
+    found = inst is not None and any(role_entities(inst, role) for role in ("pv_energy", "pv_power"))
+    if found and history.rebuilt.get("solar") is False:
+        return True
     return not asked or rebuild_start(cfg, today).isoformat() < asked
 
 
@@ -89,6 +94,7 @@ def hours_from_statistics(
     *,
     grid_export_positive: bool = False,
     price_at: Callable[[datetime], float | None] | None = None,
+    volume_factors: dict[str, float] | None = None,
 ) -> dict[float, HourTotals]:
     """Hourly totals keyed by their start (UTC timestamp) from the rows of ``statistics_during_period`` (energy
     ``change``, power and price ``mean``)."""
@@ -125,10 +131,9 @@ def hours_from_statistics(
     for key, entity_ids in ids.items():
         side, _, name = key.partition(":")
         if side == "meter":
-            # Water, gas: the statistics are already in the meter's own unit (m³, or kWh for some gas meters).
             for hour, row in rows(entity_ids):
                 if row.get("change") is not None:
-                    hour.meters[name] = row["change"]
+                    hour.meters[name] = row["change"] * (volume_factors or {}).get(name, 1.0)
             continue
         if side not in ("in", "out"):
             continue
@@ -183,8 +188,16 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
             minute = local.hour * 60
             return (offer.slot_price(local.date(), minute) + offer.slot_price(local.date(), minute + 30)) / 2
 
+        def factor(entity_id: str) -> float:
+            state = hass.states.get(entity_id)
+            return VOLUME_FACTORS.get(state.attributes.get("unit_of_measurement"), 1.0) if state else 1.0
+
         hours = hours_from_statistics(
-            ids, stats, grid_export_positive=inst.signs.get("grid_power") == "export_positive", price_at=price_at
+            ids,
+            stats,
+            grid_export_positive=inst.signs.get("grid_power") == "export_positive",
+            price_at=price_at,
+            volume_factors={k: factor(ids[f"meter:{k}"][0]) for k in ("water", "gas") if f"meter:{k}" in ids},
         )
         grid_expected = any(k in ids for k in ("import", "export", "grid_power"))
         records = recorder_days(
@@ -192,5 +205,5 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
         )
         written = history.merge_recorder_days(records, today.isoformat())
         _LOGGER.info("Energy Hub: %s past days rebuilt from the recorder's statistics (since %s)", written, first)
-    history.rebuilt = {"at": now.isoformat(), "start": first.isoformat(), "days": written}
+    history.rebuilt = {"at": now.isoformat(), "start": first.isoformat(), "days": written, "solar": solar}
     return written

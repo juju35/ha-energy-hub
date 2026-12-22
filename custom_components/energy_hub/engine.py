@@ -43,7 +43,7 @@ from .analytics.strings import (
     declared_units,
     unit_losses,
 )
-from .config import MULTI_ROLES, ROLES, HubConfig
+from .config import ANNOUNCED_ROLES, HOME_ROLES, MULTI_ROLES, ROLES, HubConfig
 from .config import net_cost as array_net_cost
 from .history import RECORDER_SOURCE, History, Reading
 from .sources import DEFAULT_CAPACITY_KWH, Installation, role_entities
@@ -678,7 +678,9 @@ def build_snapshot(
             "configured": {},
         },
         "ages": ages or {},
-        "quality": views.quality(history.buckets + buckets[-1:], inst, now),
+        "quality": views.quality(
+            history.buckets + buckets[-1:], inst, now, (*ANNOUNCED_ROLES, *(() if home else HOME_ROLES))
+        ),
         "suggestions": views.suggestions(inst, kwp_estimated, items, history.buckets, solar=not home),
         "layout": {
             "strings": [s.name for s in inst.strings],
