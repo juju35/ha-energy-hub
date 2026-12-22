@@ -553,6 +553,7 @@
     "day_title": "La giornata",
     "used_offpeak": "Consumato fuori punta",
     "used_peak": "Consumato in punta",
+    "used_unknown": "Fascia sconosciuta",
     "yesterday": "ieri",
     "yesterday_dotted": "Tratteggio: ieri alle stesse ore",
     "ecowatt": {

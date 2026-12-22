@@ -553,6 +553,7 @@
     "day_title": "Ziua",
     "used_offpeak": "Consumat în afara vârfului",
     "used_peak": "Consumat la vârf",
+    "used_unknown": "Perioadă necunoscută",
     "yesterday": "ieri",
     "yesterday_dotted": "Punctat: ieri la aceleași ore",
     "ecowatt": {

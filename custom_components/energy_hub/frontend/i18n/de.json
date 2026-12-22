@@ -553,6 +553,7 @@
     "day_title": "Der Tag",
     "used_offpeak": "Im Niedertarif verbraucht",
     "used_peak": "Im Hochtarif verbraucht",
+    "used_unknown": "Zeitraum unbekannt",
     "yesterday": "gestern",
     "yesterday_dotted": "Gepunktet: gestern zur selben Zeit",
     "ecowatt": {

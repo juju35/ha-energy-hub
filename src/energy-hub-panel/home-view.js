@@ -238,19 +238,22 @@ const ehPeriodBars = (p, period) => {
   const max = Math.max(1, ...rows.map((r) => r.kwh || 0)) * 1.08;
   const Y = (v) => 170 - (v / max) * 155;
   const split = rows.some((r) => r.off != null);
+  // What is neither off-peak nor peak for sure: a whole row, or the days of a month whose detail is not known.
+  const unknown = split && rows.some((r) => r.unknown || (r.off == null && r.kwh));
   let o = ehKwhAxis(p, max, x0, W - 4, Y);
   rows.forEach((r, i) => {
     const cx = x0 + step * (i + 0.5);
     const off = r.off ?? 0;
     const label = ehPeriodLabel(p, period, r.d);
     const rect = (from, to, c) => (to - from > 0.001 ? `<rect x="${(cx - bw / 2).toFixed(1)}" y="${Y(to).toFixed(1)}" width="${bw.toFixed(1)}" height="${(Y(from) - Y(to)).toFixed(1)}" fill="${c}"/>` : '');
-    const parts = [label, p._kwh(r.kwh), r.off != null ? `${p._t('hv.offpeak_short')} ${p._kwh(r.off)}` : '', r.eur != null ? p._eur(r.eur) : ''].filter(Boolean).join(' · ');
-    o += `<g><title>${ehEsc(parts)}</title>${rect(0, off, EH_OFFPEAK)}${rect(off, r.kwh || 0, r.off == null ? EH_BLUE : EH_PEAK)}</g>`;
+    const parts = [label, p._kwh(r.kwh), r.off != null ? `${p._t('hv.offpeak_short')} ${p._kwh(r.off)}` : '', r.unknown ? `${p._t('hv.used_unknown')} ${p._kwh(r.unknown)}` : '', r.eur != null ? p._eur(r.eur) : ''].filter(Boolean).join(' · ');
+    const known = Math.max(off, (r.kwh || 0) - (r.unknown || 0));
+    o += `<g><title>${ehEsc(parts)}</title>${rect(0, off, EH_OFFPEAK)}${rect(off, known, r.off == null ? EH_BLUE : EH_PEAK)}${rect(known, r.kwh || 0, EH_BLUE)}</g>`;
     if (i % (period === '30d' ? 5 : 1) === 0) o += `<text class="svgt" x="${cx.toFixed(1)}" y="183" text-anchor="middle">${ehEsc(label)}</text>`;
   });
   const kwh = rows.reduce((a, r) => a + (r.kwh || 0), 0);
   const eur = rows.some((r) => r.eur != null) ? ` · ${p._eur(rows.reduce((a, r) => a + (r.eur || 0), 0), 0)}` : '';
-  return `<div class="legend">${split ? ehSwatch(EH_OFFPEAK, p._t('hv.used_offpeak')) + ehSwatch(EH_PEAK, p._t('hv.used_peak')) : ehSwatch(EH_BLUE, p._t('consumption'))}<span class="chip">${ehEsc(`${p._kwh(kwh)}${eur}`)}</span></div><svg class="curve${narrow ? ' narrow' : ''}" viewBox="0 0 ${W} 187" role="img" aria-label="${ehEsc(p._t(`periods.${period}`))}">${o}</svg>`;
+  return `<div class="legend">${split ? ehSwatch(EH_OFFPEAK, p._t('hv.used_offpeak')) + ehSwatch(EH_PEAK, p._t('hv.used_peak')) + (unknown ? ehSwatch(EH_BLUE, p._t('hv.used_unknown')) : '') : ehSwatch(EH_BLUE, p._t('consumption'))}<span class="chip">${ehEsc(`${p._kwh(kwh)}${eur}`)}</span></div><svg class="curve${narrow ? ' narrow' : ''}" viewBox="0 0 ${W} 187" role="img" aria-label="${ehEsc(p._t(`periods.${period}`))}">${o}</svg>`;
 };
 
 const ehSegments = (p) => `<div class="seg">${['today', '7d', '30d', '12m'].map((k) => `<button class="${p._period === k ? 'on' : ''}" data-period="${k}">${ehEsc(p._t(`periods.${k}`))}</button>`).join('')}</div>`;

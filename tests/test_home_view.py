@@ -189,6 +189,16 @@ def test_ejp_month_share_leaves_unknown_days_out():
     assert home["month_off_share"] == 1.0
 
 
+def test_month_bar_keeps_the_unknown_days_apart():
+    history = History()
+    history.day(date(2026, 11, 20))["import"] = 9.0  # a month rebuilt from daily totals only
+    history.day(date(2026, 12, 1))["import"] = 12.0  # rebuilt, no half-hour detail
+    home = _ejp_home(history, import_price=0.1789, day_color="normal")
+    november, december = home["periods"]["12m"]
+    assert november["off"] is None and "unknown" not in november
+    assert (december["kwh"], december["off"], december["unknown"]) == (25.0, 13.0, 12.0)
+
+
 def test_day_kind_announced_the_day_before_holds_after_midnight():
     history = History()
     eve = NOW.replace(hour=20)

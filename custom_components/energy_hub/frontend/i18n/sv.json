@@ -553,6 +553,7 @@
     "day_title": "Dagen",
     "used_offpeak": "Förbrukat på lågtid",
     "used_peak": "Förbrukat på högtid",
+    "used_unknown": "Okänd period",
     "yesterday": "i går",
     "yesterday_dotted": "Streckat: i går samma tid",
     "ecowatt": {

@@ -553,6 +553,7 @@
     "day_title": "День",
     "used_offpeak": "Спожито в пільгові години",
     "used_peak": "Спожито в години пік",
+    "used_unknown": "Період невідомий",
     "yesterday": "вчора",
     "yesterday_dotted": "Пунктир: вчора в ті самі години",
     "ecowatt": {

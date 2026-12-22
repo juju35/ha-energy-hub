@@ -553,6 +553,7 @@
     "day_title": "De dag",
     "used_offpeak": "Verbruikt in daluren",
     "used_peak": "Verbruikt in piekuren",
+    "used_unknown": "Periode onbekend",
     "yesterday": "gisteren",
     "yesterday_dotted": "Gestippeld: gisteren op dezelfde uren",
     "ecowatt": {

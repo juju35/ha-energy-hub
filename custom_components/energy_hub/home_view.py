@@ -204,7 +204,8 @@ def _today_hours(rec: dict[str, Any], now: datetime) -> list[float | None]:
 
 
 def _periods(history: History, cfg: HubConfig, offer: Offer | None, known: bool, today: date) -> dict[str, Any]:
-    """Daily rows (7 and 30 days) and monthly rows (12 months): kWh drawn, off-peak part, energy cost."""
+    """Daily rows (7 and 30 days) and monthly rows (12 months): kWh drawn, off-peak part, energy cost, and in a
+    month the kWh of the days whose off-peak part is not known (rebuilt from daily totals, or an EJP day or not)."""
     keys = [k for k in sorted(history.days) if k <= today.isoformat()]
     rows = []
     for k in keys:
@@ -212,10 +213,12 @@ def _periods(history: History, cfg: HubConfig, offer: Offer | None, known: bool,
         rows.append((k, d.get("import", 0.0), _cached_off_kwh(history, k, offer, today), _day_eur(d, cfg, known)))
     months: dict[str, list[Any]] = {}
     for k, kwh, off, eur in rows:
-        m = months.setdefault(k[:7], [0.0, None, None])
+        m = months.setdefault(k[:7], [0.0, None, None, 0.0])
         m[0] += kwh
         if off is not None:
             m[1] = (m[1] or 0.0) + off
+        else:
+            m[3] += kwh
         if eur is not None:
             m[2] = (m[2] or 0.0) + eur
     daily = [{"d": k, "kwh": _r(kwh), "off": _r(off), "eur": _r(eur)} for k, kwh, off, eur in rows[-30:]]
@@ -223,7 +226,15 @@ def _periods(history: History, cfg: HubConfig, offer: Offer | None, known: bool,
         "7d": daily[-7:],
         "30d": daily,
         "12m": [
-            {"d": k, "kwh": _r(v[0], 1), "off": _r(v[1], 1), "eur": _r(v[2])} for k, v in sorted(months.items())[-12:]
+            {
+                "d": k,
+                "kwh": _r(v[0], 1),
+                "off": _r(v[1], 1),
+                "eur": _r(v[2]),
+                # Without any day known, "off" is None: the whole month is unknown.
+                **({"unknown": _r(v[3], 1)} if v[1] is not None and v[3] >= 0.05 else {}),
+            }
+            for k, v in sorted(months.items())[-12:]
         ],
     }
 

@@ -402,6 +402,7 @@ export const EH_I18N = {
       day_title: 'The day',
       used_offpeak: 'Used off-peak',
       used_peak: 'Used in peak hours',
+      used_unknown: 'Period unknown',
       yesterday: 'yesterday',
       yesterday_dotted: 'Dotted: yesterday at the same hours',
       ecowatt: { normal: 'normal', tense: 'tense', cuts: 'power cuts' },

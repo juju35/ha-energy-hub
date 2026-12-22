@@ -553,6 +553,7 @@
     "day_title": "Денят",
     "used_offpeak": "Използвано извън върха",
     "used_peak": "Използвано във върха",
+    "used_unknown": "Неизвестен период",
     "yesterday": "вчера",
     "yesterday_dotted": "Пунктир: вчера по същото време",
     "ecowatt": {

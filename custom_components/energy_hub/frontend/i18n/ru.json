@@ -553,6 +553,7 @@
     "day_title": "День",
     "used_offpeak": "Израсходовано в льготные часы",
     "used_peak": "Израсходовано в часы пик",
+    "used_unknown": "Период неизвестен",
     "yesterday": "вчера",
     "yesterday_dotted": "Пунктир: вчера в те же часы",
     "ecowatt": {

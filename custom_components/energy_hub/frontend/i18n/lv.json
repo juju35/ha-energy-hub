@@ -553,6 +553,7 @@
     "day_title": "Diena",
     "used_offpeak": "Patērēts lētajās stundās",
     "used_peak": "Patērēts maksimumstundās",
+    "used_unknown": "Nezināms periods",
     "yesterday": "vakar",
     "yesterday_dotted": "Punktēts: vakar tajās pašās stundās",
     "ecowatt": {

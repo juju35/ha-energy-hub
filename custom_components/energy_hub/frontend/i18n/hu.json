@@ -553,6 +553,7 @@
     "day_title": "A nap",
     "used_offpeak": "Völgyidőben használt",
     "used_peak": "Csúcsidőben használt",
+    "used_unknown": "Ismeretlen időszak",
     "yesterday": "tegnap",
     "yesterday_dotted": "Pontozott: tegnap ugyanekkor",
     "ecowatt": {

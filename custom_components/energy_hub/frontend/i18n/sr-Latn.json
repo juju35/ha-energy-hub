@@ -553,6 +553,7 @@
     "day_title": "Dan",
     "used_offpeak": "Potrošeno u nižoj",
     "used_peak": "Potrošeno u višoj",
+    "used_unknown": "Nepoznat period",
     "yesterday": "juče",
     "yesterday_dotted": "Isprekidano: juče u isto vreme",
     "ecowatt": {

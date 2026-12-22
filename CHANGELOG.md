@@ -9,6 +9,7 @@
 ### Fixes
 - An offer added in YAML without all the prices of its kind no longer breaks the comparator: it is left out, with a warning in the log. The README lists the prices each kind needs.
 - Warn in the log when the contract has no price at the subscribed power, instead of silently using the flat price.
+- Consumption over 12 months: in a month where only some days have their off-peak part, the rest shows as *Period unknown* instead of peak hours. This also concerns the days rebuilt from the recorder, with every contract.
 - Keep the kind of the day announced the day before until its own entity is read, after midnight.
 
 ## 1.23.1 - 2026-12-22
