@@ -289,7 +289,10 @@ def _ranking(
     for c in inst.consumers:
         values = [d["consumers"][c.key] for d in records if c.key in (d.get("consumers") or {})]
         add(c.key, c.kind, sum(v[0] for v in values), sum(v[2] for v in values), c.name)
-    left = max(total - sum(r["kwh"] for r in rows), 0.0)
+    measured = sum(r["kwh"] for r in rows)
+    # The meter may be silent while the appliances are measured: they are then all that is known.
+    total = max(total, measured)
+    left = total - measured
     left_eur = max(total_eur - sum(r["eur"] for r in rows), 0.0) if known else 0.0
     avg = left_eur / left if left > 0.01 else 0.0
     if standby_kw:
@@ -321,7 +324,9 @@ def _month(history: History, cfg: HubConfig, offer: Offer | None, known: bool, n
     if len(past) >= PROJECTION_MIN_DAYS:
         daily = mean(_day_eur(history.days[k], cfg, known) or 0.0 for k in past)
         so_far = _day_eur(history.days[today.isoformat()], cfg, known) or 0.0
-        projected = spent + max(daily - so_far, 0.0) + daily * (length - today.day)
+        # The days of the month without a record (Energy Hub installed since, Home Assistant off) cost something too.
+        missing = sum(first.replace(day=n).isoformat() not in history.days for n in range(1, today.day))
+        projected = spent + max(daily - so_far, 0.0) + daily * (length - today.day + missing)
     budget = cfg.budget
     return {
         "spent": _r(spent),

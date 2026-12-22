@@ -153,3 +153,13 @@ test('the scene changes with the tab and shows only what there is', () => {
   const p = panel('home');
   assert.doesNotMatch(E.ehSceneDrawing({ ...E.ehSceneModel(p, E.ehHeaderState(p)), still: true }), /<animate/);
 });
+
+test('a battery whose level is unknown shows a dash, not 0 %', () => {
+  const p = panel('home', (d) => {
+    d.batteries.fleet = { ...fixtures.solar.snapshot.batteries.fleet, soc: null };
+    d.batteries.items = fixtures.solar.snapshot.batteries.items;
+  });
+  const html = render(p, 'overview');
+  assert.match(html, /<div class="t2">–<\/div>/);
+  assert.doesNotMatch(html, /<div class="t2">0\s?%<\/div>/);
+});

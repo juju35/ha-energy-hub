@@ -386,3 +386,32 @@ async def test_settings_yaml_of_a_home_reads_back(hass: HomeAssistant):
     back = parse(yaml.safe_load(settings_yaml(cfg, demo.home_installation()))["energy_hub"])
     assert (back.view, back.budget, back.meter_prices, back.contract) == ("home", 170, {"water": 4.2}, "hphc")
     assert back.entities["water_meter"] == ["sensor.demo_water_meter"]
+
+
+def _home_section(cfg, history: History, inst: Installation, reading: Reading, now: datetime) -> dict:
+    return build_snapshot(history, inst, cfg, reading, now)["home"]
+
+
+def test_ranking_while_the_meter_is_silent():
+    """An appliance measured since midnight without any reading of the grid: it is all that is known of the day."""
+    inst = _home()
+    inst.consumers = [ConsumerSource("heater", "Heater", "energy", power="sensor.heater", kind="other")]
+    history = History()
+    start = NOW.replace(hour=0)
+    for minute in range(0, 61, 5):
+        t = start + timedelta(minutes=minute)
+        reading = Reading(t=t.timestamp(), consumers={"heater": ConsumerReading(2.0)})
+        history.add(reading, t)
+    rows = _home_section(parse({}), history, inst, reading, t)["ranking"]["today"]
+    assert [(r["key"], r["kwh"], r["share"]) for r in rows] == [("heater", 2.0, 1.0)]
+
+
+def test_projection_counts_the_days_without_a_record():
+    """Installed on the 10th, one euro a day: 31 euros at the end of December, though 10 were seen."""
+    history = History()
+    for n in range(10, 20):
+        history.day(date(2026, 12, n)).update({"import": 5.0, "import_eur": 1.0})
+    now = datetime(2026, 12, 20, 0, 5, tzinfo=TZ)
+    cfg = parse({"tariff": {"import": 0.2}})
+    month = _home_section(cfg, history, _home(), Reading(t=now.timestamp(), grid_kw=0.1), now)["month"]
+    assert (month["spent"], month["projected"]) == (10.0, 31.0)

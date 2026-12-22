@@ -385,7 +385,7 @@ Every 30 seconds, Energy Hub reads your sensors, stores the readings locally (mo
 | **Mismatch** | A string or panel below 90 % of its peers for 3 days. |
 | **Batteries** | Charge and autonomy of the whole fleet, health measured over large charges, cycles, efficiency, and how far the cells drift apart. |
 | **Standby** | The lowest five minutes between 1:00 and 5:00 each night, and what each measured device drew then. |
-| **Month forecast** | Spent so far, plus the average of the last 14 days for the days left. |
+| **Month forecast** | Spent so far, plus the average of the last 14 days for the days left and those without readings. |
 | **Past days** | Rebuilt once from the recorder's hourly statistics (solar, grid, batteries, water, gas) back to `commissioned`: daily totals for the Finances and Production tabs; a day Energy Hub recorded is never replaced. **Settings → Tariffs → History** runs it again. |
 | **Large consumers** | They get their share of solar at each moment; on a separate meter, none, and their energy is priced at their own tariff. |
 | **Offer comparator** | A year of grid usage, per half hour, priced under each offer (off-peak hours, weekends, Tempo days…). EDF prices are built in and updated by release. |

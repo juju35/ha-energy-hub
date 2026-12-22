@@ -66,6 +66,7 @@ const ehHomeFlow = (p) => {
   const gridSub = turn || p._t('hv.of_kva', { v: H.kva });
   const homeSub = [`${p._kwh(H.today.kwh)} ${p._t('today')}`, H.eur_per_hour != null ? p._t('hv.per_hour', { v: p._eur(H.eur_per_hour) }) : ''].filter(Boolean).join(' · ');
   const gridColour = t.off == null ? EH_BLUE : t.off ? EH_OFFPEAK : EH_PEAK;
+  const level = p._pct(fleet?.soc != null ? fleet.soc / 100 : null);
   const battState = p._t(batt > 0.05 ? 'charging' : batt < -0.05 ? 'discharging' : 'idle');
 
   // Wide drawing
@@ -85,7 +86,7 @@ const ehHomeFlow = (p) => {
   });
   o += node(gx, 8, 190, 'transmission-tower', gridColour, gridName, gridValue, gridSub);
   o += node(hx, 8, 210, 'home-lightning-bolt-outline', EH_OK, p._t('home'), p._kw(load), homeSub);
-  if (fleet) o += node(490, 8, 180, 'battery-charging', EH_TEAL, `${p._t('battery')} · ${battState}`, p._pct(fleet.soc / 100), p._kw(batt));
+  if (fleet) o += node(490, 8, 180, 'battery-charging', EH_TEAL, `${p._t('battery')} · ${battState}`, level, p._kw(batt));
   shown.forEach((r, i) => {
     o += node(start + i * step, 108, mw, styles[r.key].icon, styles[r.key].color, styles[r.key].name, p._kw2(r.kw), sub(r), true);
   });
@@ -101,7 +102,7 @@ const ehHomeFlow = (p) => {
   boxes.push(ehPortraitCard(width, top, 'transmission-tower', gridColour, gridName, gridValue, `<div class="fp-meta">${ehEsc(gridSub)}</div>`));
   const home = { ...top, y: 124 };
   boxes.push(ehPortraitCard(width, home, 'home-lightning-bolt-outline', EH_OK, p._t('home'), p._kw(load), `<div class="fp-meta">${ehEsc(homeSub)}</div>`));
-  const all = [...shown.map((r) => ({ ...styles[r.key], kw: r.kw, value: p._kw2(r.kw), line: sub(r) })), ...(fleet ? [{ color: EH_TEAL, icon: 'battery-charging', name: `${p._t('battery')} · ${battState}`, kw: Math.abs(batt), back: batt < 0, value: p._pct(fleet.soc / 100), line: p._kw(batt) }] : [])];
+  const all = [...shown.map((r) => ({ ...styles[r.key], kw: r.kw, value: p._kw2(r.kw), line: sub(r) })), ...(fleet ? [{ color: EH_TEAL, icon: 'battery-charging', name: `${p._t('battery')} · ${battState}`, kw: Math.abs(batt), back: batt < 0, value: level, line: p._kw(batt) }] : [])];
   all.forEach((r, i) => {
     const box = { x: i % 2 ? 189 : 0, y: 246 + Math.floor(i / 2) * 104, w: 171, h: 90 };
     const x = i % 2 ? cx + 4 : cx - 4;
