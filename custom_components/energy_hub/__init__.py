@@ -9,12 +9,14 @@ from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
+from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HassJob, HomeAssistant, callback
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.typing import ConfigType
@@ -172,6 +174,16 @@ def _coordinator(hass: HomeAssistant) -> EnergyHubCoordinator | None:
     return entries[0].runtime_data if entries else None
 
 
+def _check_read(connection: websocket_api.ActiveConnection, coordinator: EnergyHubCoordinator) -> None:
+    """The figures are drawn from all the entities together: a user kept from one of them is refused."""
+    permissions = connection.user.permissions
+    if permissions.access_all_entities(POLICY_READ):
+        return
+    for entity_id in coordinator.installation.entity_ids():
+        if not permissions.check_entity(entity_id, POLICY_READ):
+            raise Unauthorized(entity_id=entity_id, permission=POLICY_READ)
+
+
 @websocket_api.websocket_command({vol.Required("type"): "energy_hub/snapshot"})
 @callback
 def ws_snapshot(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -180,6 +192,7 @@ def ws_snapshot(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     if coordinator is None or coordinator.data is None:
         connection.send_error(msg["id"], "not_loaded", "Energy Hub is not loaded")
         return
+    _check_read(connection, coordinator)
     connection.send_result(msg["id"], coordinator.data)
 
 
@@ -191,6 +204,7 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     if coordinator is None:
         connection.send_error(msg["id"], "not_loaded", "Energy Hub is not loaded")
         return
+    _check_read(connection, coordinator)
 
     @callback
     def forward() -> None:
@@ -210,6 +224,7 @@ def ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     if coordinator is None:
         connection.send_error(msg["id"], "not_loaded", "Energy Hub is not loaded")
         return
+    _check_read(connection, coordinator)
     connection.send_result(
         msg["id"],
         {
