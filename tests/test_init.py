@@ -724,3 +724,18 @@ async def test_fronius_split_battery_power(hass: HomeAssistant) -> None:
     hass.states.async_set("sensor.ladeleistung", "0", {"unit_of_measurement": "W"})
     hass.states.async_set("sensor.entladeleistung", "400", {"unit_of_measurement": "W"})
     assert entry.runtime_data._read(dt_util.now())[0].batteries[0].power_kw == -0.4
+
+
+async def test_a_user_kept_from_an_entity_is_refused(hass, hass_ws_client, hass_admin_user):
+    entry = await _setup_demo(hass)
+    entry.runtime_data.installation.roles["pv_power"] = "sensor.private_power"
+    client = await hass_ws_client(hass)
+    hass_admin_user.groups = []
+    for allowed in (True, False):
+        hass_admin_user.mock_policy({"entities": allowed or {"entity_ids": {"light.kitchen": True}}})
+        for command in ("snapshot", "subscribe", "settings"):
+            await client.send_json_auto_id({"type": f"energy_hub/{command}"})
+            answer = await client.receive_json()
+            assert answer["success"] is allowed, command
+            if command == "subscribe" and allowed:
+                assert (await client.receive_json())["type"] == "event"
