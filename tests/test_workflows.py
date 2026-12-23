@@ -20,8 +20,18 @@ def test_screenshots_workflow_runs_when_it_changes():
 
 
 def test_release_publishes_from_main_only():
-    release = _load("release.yml")["jobs"]["release"]
-    assert release.get("if") == "github.ref == 'refs/heads/main'"
+    jobs = _load("release.yml")["jobs"]
+    assert jobs["build"].get("if") == "github.ref == 'refs/heads/main'"
+    assert jobs["release"]["needs"] == "build"
+
+
+def test_only_the_publishing_job_can_write():
+    release = _load("release.yml")
+    assert release["permissions"] == {"contents": "read"}
+    assert [
+        name for name, job in release["jobs"].items() if (job.get("permissions") or {}).get("contents") == "write"
+    ] == ["release"]
+    assert not [step for step in release["jobs"]["release"]["steps"] if "run" in step]
 
 
 def _hook_rev(repo):
