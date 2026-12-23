@@ -420,7 +420,7 @@ python scripts/screenshots.py   # renders every tab, light and dark, into screen
 
 1. Bump the version in `custom_components/energy_hub/manifest.json`, `VERSION` in `const.py` and `ENERGY_HUB_PANEL_VERSION` in `src/energy-hub-panel/core.js`
 2. Add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-energy-hub/blob/main/CHANGELOG.md)
-3. Merge a `feat` or `fix` to `main`: the **Release** workflow creates the tag and the GitHub release
+3. Merge to `main`, then run the **Release** workflow by hand (`gh workflow run release.yml`): it creates the tag and the GitHub release
 
 ## Translations
 
