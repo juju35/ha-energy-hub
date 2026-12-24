@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.24.1 - 2026-12-24
 
 ### Fixes
 - A user who may not read one of the entities behind the figures no longer gets them. Nothing changes for the usual users and administrators.
