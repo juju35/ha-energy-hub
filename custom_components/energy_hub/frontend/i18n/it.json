@@ -311,6 +311,8 @@
     "soiling": "Sporcizia",
     "cell_drift": "{battery}: cella {cell} in deriva"
   },
+  "modules_auto": "Ripristina selezione automatica",
+  "modules_hint": "Scegli le schede per tutti. Nascondere una scheda non disattiva le misurazioni né gli avvisi.",
   "subtabs": {
     "sources": "Fonti",
     "installation": "Impianto",

@@ -32,7 +32,7 @@ export const EH_CSS = `
 .round{width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:1px solid color-mix(in srgb, var(--txt, #16263a) 12%, transparent);background:var(--btn);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-left:auto}
 .round.menu{display:none;margin-left:0}
 .narrow .round.menu{display:flex}
-.tabpills{display:none;gap:6px;margin-left:auto}
+.tabpills{display:none;gap:6px;margin-left:auto;min-width:0;overflow-x:auto}
 /* Folded-bar tab pills: the reference of the ha-* panels (ha-ent-one fold-css, as in ha-system-hub). */
 .tabpill{all:unset;position:relative;flex:none;width:48px;height:36px;box-sizing:border-box;border-radius:999px;cursor:pointer;display:grid;place-items:center;color:var(--primary-text-color);border:1px solid var(--divider-color, rgba(0,0,0,.12))}
 .tabpill:hover{background:color-mix(in srgb, currentColor 6%, transparent)}
@@ -237,6 +237,8 @@ pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 
 .billrow{padding:6px 0;border-top:1px solid var(--divider-color)}
 .billrow:first-child{border-top:0}
 .subtabs{display:flex;gap:18px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--divider-color)}
+.module-choice{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--secondary-background-color);cursor:pointer}
+.module-choice input{margin-left:auto;accent-color:var(--primary-color);width:18px;height:18px}
 /* Sub-tabs follow the main tabs: grey text at rest, no face nor outline; the active one underlined in the accent. */
 .subtabs button:not(.round){font:inherit;font-size:13px;padding:6px 0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--secondary-text-color);cursor:pointer;white-space:nowrap}
 .subtabs button.on:not(.round){color:var(--primary-text-color);font-weight:500;border-bottom-color:${EH_AMBER}}

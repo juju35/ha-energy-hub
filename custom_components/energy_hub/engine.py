@@ -180,6 +180,7 @@ def build_snapshot(
     demo: bool = False,
     latitude: float | None = None,
     longitude: float | None = None,
+    panel_modules: list[str] | None = None,
 ) -> dict[str, Any]:
     today = now.date()
     day_start = now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
@@ -515,7 +516,14 @@ def build_snapshot(
 
     comparator = views.cached_comparator(history, cfg, inst, today)
     home = home_view.is_home_view(cfg, inst)
+    # Keep `home` as the overview selector, even when a solar household opts into the other view's tabs.
+    extra = {}
+    if panel_modules is not None:
+        extra["panel_modules"] = panel_modules
+        if not home and {"consumption", "budget", "meters"}.intersection(panel_modules):
+            extra["household"] = home_view.build(history, inst, cfg, reading, now, comparator, ages or {})
     return {
+        **extra,
         "demo": demo,
         # The view of the panel: None with solar panels, else what a home without them shows (home_view.py).
         "home": (home_view.build(history, inst, cfg, reading, now, comparator, ages or {}) if home else None),

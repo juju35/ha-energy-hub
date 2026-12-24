@@ -311,6 +311,8 @@
     "soiling": "Murdărie",
     "cell_drift": "{battery}: celula {cell} în derivă"
   },
+  "modules_auto": "Restabilește selecția automată",
+  "modules_hint": "Alege filele pentru toți. Ascunderea unei file nu dezactivează măsurătorile sau alertele.",
   "subtabs": {
     "sources": "Surse",
     "installation": "Instalație",

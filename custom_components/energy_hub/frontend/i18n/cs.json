@@ -311,6 +311,8 @@
     "soiling": "Znečištění",
     "cell_drift": "{battery}: článek {cell} se odchyluje"
   },
+  "modules_auto": "Obnovit automatický výběr",
+  "modules_hint": "Vyberte karty pro všechny. Skrytím karty se měření ani upozornění nevypnou.",
   "subtabs": {
     "sources": "Zdroje",
     "installation": "Instalace",

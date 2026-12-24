@@ -81,6 +81,31 @@ test('the tabs follow the view, and Batteries needs a battery', () => {
   assert.equal(p._tab, 'overview');
 });
 
+test('solar households can add meters and hide losses without losing alerts', () => {
+  const p = panel('solar', (d) => {
+    d.panel_modules = ['production', 'meters', 'consumption', 'budget'];
+    d.household = structuredClone(fixtures.home.snapshot.home);
+  });
+  for (const key of p._data.panel_modules) {
+    const html = render(p, key);
+    assert.equal(p._tab, key);
+    clean(html, key);
+    assert.match(html, /data-tab="settings" data-alerts/);
+    assert.doesNotMatch(html, /data-tab="losses"/);
+  }
+  assert.doesNotMatch(render(p, 'settings'), /data-sub="modules"/);
+  p._hass.user = { is_admin: true };
+  p._sub = 'modules';
+  const form = render(p, 'settings');
+  assert.equal(form.match(/data-module="/g).length, 7);
+  assert.match(form, /data-module="meters" checked/);
+  p._data.panel_modules = [];
+  assert.doesNotMatch(render(p, 'meters'), /data-tab="meters"/);
+  assert.equal(p._tab, 'overview');
+  delete p._data.panel_modules;
+  assert.match(render(p, 'overview'), /data-tab="losses"/);
+});
+
 const unknown = (d) => {
   Object.assign(d.home.tariff, { known: false, price: null, off: null, color: null, bands: [], next: null, next_off: null, tomorrow: null });
   Object.assign(d.home, { month: null, offer: null, advice: null, ecowatt: null, eur_per_hour: null, savings: [] });
