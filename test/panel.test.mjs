@@ -952,3 +952,20 @@ test('roof: shared readings reserve the left column once, even with a colliding 
   assert.equal(new Set(cells.map(({ row, c }) => row + ',' + c)).size, 7);
   assert.equal(cells.filter(({ c, u }) => c === 0 && u.name === 'Shelly').length, 2);
 });
+
+test('light / dark: the page is drawn again at once, or once the field being typed in is left', () => {
+  const p = panel();
+  let renders = 0;
+  p._render = () => renders++;
+  p.classList = { toggle() {} };
+  p.shadowRoot = { activeElement: null };
+  const hass = (darkMode) => ({ locale: { language: 'en' }, themes: { darkMode } });
+  p.hass = hass(false);
+  assert.equal(renders, 0);
+  p.hass = hass(true);
+  assert.equal(renders, 1);
+  p.shadowRoot.activeElement = { classList: { contains: (c) => c === 'entin' } };
+  p.hass = hass(false);
+  assert.equal(renders, 1);
+  assert.equal(p._renderLater, true);
+});
