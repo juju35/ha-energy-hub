@@ -119,6 +119,12 @@ test('the tabs: what was detected, else the choice of the household in its order
   home.panel_modules = ['production', 'meters'];
   assert.equal(tabsOf(home), 'overview meters settings');
   assert.deepEqual([...E.ehModuleLayout(home)].map((g) => g.key), ['home']);
+  // Nothing left of a choice made with panels: the tabs detected, not an empty panel; an empty choice stays empty
+  home.panel_modules = ['production', 'losses'];
+  assert.equal(tabsOf(home), 'overview consumption budget meters settings');
+  home.panel_modules = [];
+  assert.equal(tabsOf(home), 'overview settings');
+  delete home.panel_modules;
   for (const [, icon] of [...E.ehTabs(solar), ...E.ehTabs(home)]) assert.ok(E.EH_ICONS[icon], icon);
   for (const icon of ['arrow-up', 'arrow-down', 'drag-horizontal']) assert.ok(E.EH_ICONS[icon], icon);
 });
@@ -152,7 +158,18 @@ test('Settings > Modules: administrators only, a draft until Save, in every lang
   await p._saveModules(['production']);
   assert.ok(p._moduleDraft);
   assert.match(p.shadowRoot.innerHTML, /refused &lt;b&gt;/);
+  // Only the tabs shown have an order: no arrows once a group shows none, no handle for a module turned off
+  p._moduleDraft = null;
+  html = main(render(p, 'settings'));
+  assert.doesNotMatch(html, /data-group=/);
+  assert.match(html, /class="grip none" data-grip="budget"/);
+  assert.match(html, /class="grip" data-grip="production"/);
+  // Drawn again during a drag (the tab left from the keyboard): the drag is over, the next data are drawn
+  p._moduleDrag = true;
+  p._render();
+  assert.equal(p._moduleDrag, false);
   // Left, the page forgets what was not saved
+  p._editModules((layout) => { layout[0].modules[1].on = true; }, 'none');
   p._setTab('overview');
   assert.equal(p._moduleDraft, null);
   for (const lang of Object.keys(E.EH_I18N)) {

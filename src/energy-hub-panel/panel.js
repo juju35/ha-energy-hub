@@ -1257,11 +1257,13 @@ export class EnergyHubPanel extends HTMLElement {
     const layout = this._moduleDraft ?? saved;
     const busy = this._savingModules ? ' disabled' : '';
     const order = (layouts) => JSON.stringify(ehModuleChoice(layouts));
+    // Only the tabs shown have an order: no handle for a module turned off, no arrows while a group shows none.
+    const ordered = layout.length > 1 && layout.every((g) => g.modules.some((m) => m.on));
     const row = ({ key, on }) => {
       const name = this._t(`tabs.${key}`);
       const found = key === 'meters' && this._data.utility_meters ? `<span class="cap">${ehEsc(this._t('module.found'))}</span>` : '';
       return `<div class="mod ${on ? '' : 'off'}" data-row="${key}">
-        <button class="grip" data-grip="${key}" title="${ehEsc(this._t('module.order', { name }))}" aria-label="${ehEsc(this._t('module.order', { name }))}"${busy}>${ehIcon('drag-horizontal', 20)}</button>
+        <button class="grip${on ? '' : ' none'}" data-grip="${key}" title="${ehEsc(this._t('module.order', { name }))}" aria-label="${ehEsc(this._t('module.order', { name }))}"${busy}>${ehIcon('drag-horizontal', 20)}</button>
         <div class="tt"><div class="a1">${ehEsc(name)}${found}</div><div class="t3">${ehEsc(this._t(`module.${key}`))}</div></div>
         <button class="switch" role="switch" aria-checked="${on}" aria-label="${ehEsc(name)}" data-module="${key}"${busy}></button></div>`;
     };
@@ -1269,7 +1271,7 @@ export class EnergyHubPanel extends HTMLElement {
       const label = ehEsc(this._t(`module.${icon}`, { name: this._t(g.key) }));
       return `<button class="grip" data-group="${g.key}" data-step="${step}" title="${label}" aria-label="${label}"${edge ? ' disabled' : busy}>${ehIcon(`arrow-${icon}`, 20)}</button>`;
     };
-    const cards = layout.map((g, i) => `<section class="box modgroup"><div class="modhead"><i>${ehIcon(g.icon, 22)}</i><h3>${ehEsc(this._t(g.key))}</h3>${layout.length > 1 ? arrow(g, -1, 'up', i === 0) + arrow(g, 1, 'down', i === layout.length - 1) : ''}</div>${g.modules.map(row).join('')}</section>`);
+    const cards = layout.map((g, i) => `<section class="box modgroup"><div class="modhead"><i>${ehIcon(g.icon, 22)}</i><h3>${ehEsc(this._t(g.key))}</h3>${ordered ? arrow(g, -1, 'up', i === 0) + arrow(g, 1, 'down', i === layout.length - 1) : ''}</div>${g.modules.map(row).join('')}</section>`);
     const dirty = order(layout) !== order(saved);
     const button = (action, label, main) => `<button class="copy ${main ? 'on' : ''}" data-modules="${action}"${busy}>${ehEsc(label)}</button>`;
     const actions = dirty
@@ -1745,6 +1747,8 @@ export class EnergyHubPanel extends HTMLElement {
 
   // ---------- render
   _render() {
+    // Whatever draws the page again ends the drag of a module: its row is gone.
+    this._moduleDrag = false;
     if (!this.shadowRoot) return;
     // The chart's drawing is replaced, with the pointer it had captured: a drag (or a touch) in progress ends here, or
     // every later push would wait for a release that never comes (#81).

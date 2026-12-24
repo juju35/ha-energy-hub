@@ -252,6 +252,7 @@ pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 
 .mod.off .tt{opacity:.6}
 .grip{all:unset;box-sizing:border-box;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--secondary-text-color);cursor:pointer}
 .mod .grip{margin-inline-start:-8px;cursor:grab;touch-action:none}
+.grip.none{visibility:hidden}
 .grip:disabled{opacity:.35;cursor:default}
 .switch{all:unset;box-sizing:border-box;flex:none;position:relative;width:38px;height:22px;border-radius:11px;cursor:pointer;background:color-mix(in srgb, var(--primary-text-color) 26%, transparent);transition:background .15s}
 .switch::after{content:'';position:absolute;top:2px;inset-inline-start:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:inset-inline-start .15s}

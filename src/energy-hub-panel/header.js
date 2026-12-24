@@ -25,7 +25,11 @@ const ehModuleGroups = (d) => {
 /** The modules turned on, in the order of their tabs: the household's choice, else what was detected. */
 const ehModulesOn = (d) => {
   const groups = ehModuleGroups(d);
-  if (Array.isArray(d.panel_modules)) return d.panel_modules.filter((key) => groups.some((g) => g.modules.includes(key)));
+  if (Array.isArray(d.panel_modules)) {
+    const chosen = d.panel_modules.filter((key) => groups.some((g) => g.modules.includes(key)));
+    // Nothing of a choice made for the other view (panels added or removed since) applies here: what was detected.
+    if (chosen.length || !d.panel_modules.length) return chosen;
+  }
   return d.home ? groups[0].modules : [...EH_MODULE_GROUPS[0].modules, ...(d.utility_meters ? ['meters'] : [])];
 };
 
