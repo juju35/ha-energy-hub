@@ -11,5 +11,9 @@
     "@mdi/js": "^7.4.47",
     "astro": "^7.4.7",
     "marked": "^17.0.1"
+  },
+  "overrides": {
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0"
   }
 }
