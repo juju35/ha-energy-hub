@@ -311,6 +311,23 @@
     "soiling": "Murdărie",
     "cell_drift": "{battery}: celula {cell} în derivă"
   },
+  "modules_auto": "Restabilește selecția automată",
+  "modules_hint": "Alege filele pentru toți. Ascunderea unei file nu dezactivează măsurătorile sau alertele.",
+  "module": {
+    "production": "Curbe, prognoză și randament pentru fiecare versant",
+    "batteries": "Încărcarea, starea și celulele fiecărei baterii",
+    "losses": "Limitare, umbrire, murdărie și alerte",
+    "finances": "Economii, vânzare și amortizare",
+    "meters": "Indexul și costul electricității, apei și gazului",
+    "consumption": "Ce consumă și consumul în așteptare, din energia luată din rețea",
+    "budget": "Factura lunii, din energia luată din rețea",
+    "order": "Ordine: {name}",
+    "up": "Mută în sus {name}",
+    "down": "Mută în jos {name}",
+    "unsaved": "Modificări nesalvate",
+    "discard": "Renunță",
+    "found": "detectate"
+  },
   "subtabs": {
     "sources": "Surse",
     "installation": "Instalație",

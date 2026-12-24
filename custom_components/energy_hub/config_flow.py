@@ -20,7 +20,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig, TextSelector, TextSelectorConfig
 
 from .config import INSTALLATION_ITEMS, ROLES, entity_ids
-from .const import CONF_DEMO, CONF_ENTITIES, CONF_PHONE_HEADER, CONF_SHOW_PANEL, DOMAIN
+from .const import CONF_DEMO, CONF_ENTITIES, CONF_PANEL_MODULES, CONF_PHONE_HEADER, CONF_SHOW_PANEL, DOMAIN
 
 
 def _schema(defaults: dict[str, Any]) -> vol.Schema:
@@ -90,8 +90,8 @@ class EnergyHubOptionsFlow(OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            # The header chosen in the panel stays
-            kept = {k: v for k, v in self.config_entry.options.items() if k == CONF_PHONE_HEADER}
+            # Keep presentation preferences set in the panel.
+            kept = {k: v for k, v in self.config_entry.options.items() if k in (CONF_PHONE_HEADER, CONF_PANEL_MODULES)}
             self._options = {**kept, **user_input}
             return await self.async_step_entities()
         return self.async_show_form(step_id="init", data_schema=_schema(dict(self.config_entry.options)))

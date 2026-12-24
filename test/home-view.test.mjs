@@ -13,7 +13,7 @@ const fixtures = { home: JSON.parse(read('./fixtures/demo-home.json')), solar: J
 const context = {
   HTMLElement: class {
     attachShadow() {
-      const scroll = { scrollTop: 0, addEventListener() {} };
+      const scroll = { scrollTop: 0, addEventListener() {}, scrollTo() {} };
       this.shadowRoot = { innerHTML: '', querySelector: (q) => (q === '.scroll' ? scroll : null), querySelectorAll: () => [] };
       return this.shadowRoot;
     }
@@ -24,7 +24,7 @@ const context = {
   URL, URLSearchParams, console, Date, Intl, setTimeout,
 };
 vm.createContext(context);
-vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehSceneModel, ehSceneDrawing };`, context);
+vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs };`, context);
 const E = context.e;
 const I18N = new URL('../custom_components/energy_hub/frontend/i18n/', import.meta.url);
 for (const f of readdirSync(I18N)) E.EH_I18N[f.slice(0, -5)] = JSON.parse(readFileSync(new URL(f, I18N), 'utf8'));
@@ -79,6 +79,118 @@ test('the tabs follow the view, and Batteries needs a battery', () => {
   const p = panel('home');
   render(p, 'losses');
   assert.equal(p._tab, 'overview');
+});
+
+test('solar households can add meters and hide losses without losing alerts', () => {
+  const p = panel('solar', (d) => {
+    d.panel_modules = ['production', 'meters', 'consumption', 'budget'];
+    d.household = structuredClone(fixtures.home.snapshot.home);
+  });
+  for (const key of p._data.panel_modules) {
+    const html = render(p, key);
+    assert.equal(p._tab, key);
+    clean(html, key);
+    assert.match(html, /data-tab="settings" data-alerts/);
+    assert.doesNotMatch(html, /data-tab="losses"/);
+  }
+  p._data.panel_modules = [];
+  assert.doesNotMatch(render(p, 'meters'), /data-tab="meters"/);
+  assert.equal(p._tab, 'overview');
+  delete p._data.panel_modules;
+  assert.match(render(p, 'overview'), /data-tab="losses"/);
+});
+
+const tabsOf = (d) => E.ehTabs(d).map(([key]) => key).join(' ');
+test('the tabs: what was detected, else the choice of the household in its order', () => {
+  const { _data: solar } = panel('solar');
+  assert.equal(tabsOf(solar), 'overview production batteries losses finances settings');
+  // A water or a gas meter found: Meters by itself
+  solar.utility_meters = true;
+  assert.equal(tabsOf(solar), 'overview production batteries losses finances meters settings');
+  solar.panel_modules = ['meters', 'losses', 'production'];
+  assert.equal(tabsOf(solar), 'overview meters losses production settings');
+  const layout = E.ehModuleLayout(solar);
+  assert.deepEqual([...layout].map((g) => g.key), ['home', 'solar']);
+  assert.deepEqual([...layout[1].modules].map((m) => `${m.key}:${m.on}`), ['losses:true', 'production:true', 'batteries:false', 'finances:false']);
+  assert.deepEqual([...E.ehModuleChoice(layout)], solar.panel_modules);
+  // Without solar panels: its own tabs only, whatever was chosen before
+  const { _data: home } = panel('home', (d) => { d.batteries.items = []; });
+  assert.equal(tabsOf(home), 'overview consumption budget meters settings');
+  home.panel_modules = ['production', 'meters'];
+  assert.equal(tabsOf(home), 'overview meters settings');
+  assert.deepEqual([...E.ehModuleLayout(home)].map((g) => g.key), ['home']);
+  // Nothing left of a choice made with panels: the tabs detected, not an empty panel; an empty choice stays empty
+  home.panel_modules = ['production', 'losses'];
+  assert.equal(tabsOf(home), 'overview consumption budget meters settings');
+  home.panel_modules = [];
+  assert.equal(tabsOf(home), 'overview settings');
+  delete home.panel_modules;
+  for (const [, icon] of [...E.ehTabs(solar), ...E.ehTabs(home)]) assert.ok(E.EH_ICONS[icon], icon);
+  for (const icon of ['arrow-up', 'arrow-down', 'drag-horizontal']) assert.ok(E.EH_ICONS[icon], icon);
+});
+
+test('Settings > Modules: administrators only, a draft until Save, in every language', async () => {
+  const p = panel('solar', (d) => { d.utility_meters = true; });
+  const main = (html) => html.slice(html.indexOf('<main'));
+  assert.doesNotMatch(render(p, 'settings'), /data-sub="modules"/);
+  const calls = [];
+  Object.assign(p._hass, { user: { is_admin: true }, callWS: async (msg) => { calls.push(msg); } });
+  let html = main(render(p, 'settings'));
+  assert.equal(html.match(/role="switch"/g).length, 7);
+  assert.match(html, /aria-checked="true" aria-label="Meters"/);
+  assert.match(html, /aria-checked="false" aria-label="Budget"/);
+  assert.match(html, /Meters<span class="cap">detected/);
+  assert.doesNotMatch(html, /data-modules=/);
+  // Nothing is sent before Save, and Meters turned off stays detected
+  p._editModules((layout) => { layout[1].modules[0].on = false; layout.reverse(); layout[1].modules.reverse(); }, 'none');
+  html = main(p.shadowRoot.innerHTML);
+  assert.match(html, /Unsaved changes/);
+  assert.match(html, /data-modules="discard"[\s\S]*data-modules="save"/);
+  assert.equal(calls.length, 0);
+  await p._saveModules(E.ehModuleChoice(p._moduleDraft));
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ type: 'energy_hub/set_panel_modules', panel_modules: ['finances', 'losses', 'batteries', 'production'] }]);
+  assert.equal(p._moduleDraft, null);
+  // A choice saved can be undone; a refusal keeps the draft and says why
+  p._data.panel_modules = ['production'];
+  assert.match(main(render(p, 'settings')), /data-modules="auto"/);
+  p._hass.callWS = async () => { throw new Error('refused <b>'); };
+  p._editModules((layout) => { layout[0].modules[1].on = true; }, 'none');
+  await p._saveModules(['production']);
+  assert.ok(p._moduleDraft);
+  assert.match(p.shadowRoot.innerHTML, /refused &lt;b&gt;/);
+  // Only the tabs shown have an order: no arrows once a group shows none, no handle for a module turned off
+  p._moduleDraft = null;
+  html = main(render(p, 'settings'));
+  assert.doesNotMatch(html, /data-group=/);
+  assert.match(html, /class="grip none" data-grip="budget"/);
+  assert.match(html, /class="grip" data-grip="production"/);
+  // Drawn again during a drag (the tab left from the keyboard): the drag is over, the next data are drawn
+  p._moduleDrag = true;
+  p._render();
+  assert.equal(p._moduleDrag, false);
+  // Left, the page forgets what was not saved
+  p._editModules((layout) => { layout[0].modules[1].on = true; }, 'none');
+  p._setTab('overview');
+  assert.equal(p._moduleDraft, null);
+  for (const lang of Object.keys(E.EH_I18N)) {
+    const q = panel('solar', undefined, lang);
+    q._hass.user = { is_admin: true };
+    const out = render(q, 'settings');
+    clean(out, lang);
+    assert.doesNotMatch(out, />module\.|\{name\}/, lang);
+  }
+});
+
+test('Meters shows the power fed into the grid, not a negative draw', () => {
+  const p = panel('solar', (d) => {
+    d.utility_meters = true;
+    d.household = { ...structuredClone(fixtures.home.snapshot.home), unit: 'VA' };
+    d.live.grid_kw = -3.859;
+  });
+  assert.match(render(p, 'meters'), /Exporting[\s\S]{0,80}3,859 VA/);
+  assert.doesNotMatch(p.shadowRoot.innerHTML, /-3,859/);
+  p._data.live.grid_kw = 1.2;
+  assert.match(render(p, 'meters'), /Apparent power[\s\S]{0,80}1,200 VA/);
 });
 
 const unknown = (d) => {

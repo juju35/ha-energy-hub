@@ -311,6 +311,23 @@
     "soiling": "Snavs",
     "cell_drift": "{battery}: celle {cell} driver"
   },
+  "modules_auto": "Gendan automatisk valg",
+  "modules_hint": "Vælg faner for alle. Målinger og advarsler fortsætter, når du skjuler en fane.",
+  "module": {
+    "production": "Kurver, prognose og udbytte for hver tagflade",
+    "batteries": "Opladning, tilstand og celler for hvert batteri",
+    "losses": "Begrænsning, skygge, snavs og advarsler",
+    "finances": "Besparelse, salg og tilbagebetaling",
+    "meters": "Målerstand og pris for el, vand og gas",
+    "consumption": "Hvad der bruger strøm og standby, ud fra strøm købt fra nettet",
+    "budget": "Månedens regning, ud fra strøm købt fra nettet",
+    "order": "Rækkefølge: {name}",
+    "up": "Flyt {name} op",
+    "down": "Flyt {name} ned",
+    "unsaved": "Ikke-gemte ændringer",
+    "discard": "Kassér",
+    "found": "fundet"
+  },
   "subtabs": {
     "sources": "Kilder",
     "installation": "Anlæg",

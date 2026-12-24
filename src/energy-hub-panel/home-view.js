@@ -278,9 +278,12 @@ export const ehHomeOverview = (p) => {
   return `${ehHomeFlow(p)}${ehHomeTiles(p)}${ehAdvice(p)}${ehDaySection(p)}${ehRankingBox(p, p._t('hv.draws'), rows, `${p._t(`periods.${p._period}`)} · ${p._kwh(kwh)}`)}${p._alertTiles()}`;
 };
 
+// Shared tabs also work alongside the solar overview without changing the type of home.
+const ehHousehold = (p) => p._data.home ?? p._data.household;
+
 // ---------- Consumption
 const ehHeatmap = (p) => {
-  const heat = p._data.home.heat;
+  const heat = ehHousehold(p).heat;
   const max = Math.max(0.1, ...heat.flatMap(([, h]) => h.map((v) => v || 0)));
   const cell = (day, h, v) => (v == null ? '<i class="none"></i>' : `<i style="background:color-mix(in srgb, ${EH_PEAK} ${Math.round(8 + (v / max) * 92)}%, var(--card-background-color))" title="${ehEsc(`${day} ${ehHour(p, h)} · ${p._num(v, 2)} kWh`)}"></i>`);
   const rows = heat.map(([d, hours]) => {
@@ -291,7 +294,7 @@ const ehHeatmap = (p) => {
 };
 
 const ehStandbyBoxes = (p) => {
-  const s = p._data.home.standby;
+  const s = ehHousehold(p).standby;
   if (!s) return p._box(p._t('hv.standby'), '', `<div class="hint">${ehEsc(p._t('hv.standby_learning'))}</div>`);
   const max = Math.max(s.rest_w, ...s.items.map((i) => i.w), 1);
   const rows = s.items.map((i) => ehBar(i.name, p._w(i.w), i.w / max, EH_VIOLET)).join('') + (s.rest_w >= 1 ? ehBar(p._t('hv.unmeasured'), p._w(s.rest_w), s.rest_w / max, EH_UNMEASURED) : '');
@@ -305,7 +308,7 @@ const ehStandbyBoxes = (p) => {
 };
 
 export const ehHomeConsumption = (p) => {
-  const H = p._data.home;
+  const H = ehHousehold(p);
   const { today, standby } = H;
   return `<div class="kpis">${ehStat(p._t('periods.today'), p._kwh(today.kwh), today.eur != null ? p._eur(today.eur) : '')}${ehStat(p._t('hv.average_30'), p._kwh(H.avg_day_kwh), p._t('hv.a_day'))}${ehStat(p._t('hv.max_power'), today.peak_kw != null ? `${p._num(today.peak_kw, 1)} k${H.unit}` : '–', today.peak_at ? `${p._time(Date.parse(today.peak_at) / 1000)} · ${p._t('hv.of_kva', { v: H.kva })}` : '')}${ehStat(p._t('hv.standby'), standby ? p._w(standby.w) : '–', standby?.share != null ? p._t('hv.of_a_day', { v: p._pct(standby.share) }) : '')}</div>
     ${ehRankingBox(p, p._t('hv.draws'), H.ranking.today, p._t('today'))}
@@ -344,7 +347,7 @@ const ehMonthCurve = (p, m) => {
 };
 
 const ehSavingsBox = (p) => {
-  const rows = p._data.home.savings.filter((s) => s.eur >= 0.01).map((s) => {
+  const rows = ehHousehold(p).savings.filter((s) => s.eur >= 0.01).map((s) => {
     const [title, hint] = p._t(`hv.save.${s.kind}`);
     const fill = (text) => ehEsc(text.replaceAll('{name}', s.name || '').replaceAll('{d}', s.since ? ehDate(p, s.since, { day: 'numeric', month: 'long' }) : ''));
     return `<div class="event"><div class="tt"><div class="a1">${fill(title)}</div><div class="t3">${fill(hint)}</div></div><b style="color:color-mix(in srgb, ${EH_OK} 75%, var(--primary-text-color))">${ehEsc(p._eur(s.eur))}</b></div>`;
@@ -353,7 +356,7 @@ const ehSavingsBox = (p) => {
 };
 
 const ehYearBox = (p) => {
-  const H = p._data.home;
+  const H = ehHousehold(p);
   const rows = H.periods['12m'];
   const sub = H.month.subscription || 0;
   const months = rows.map((r, i) => {
@@ -367,7 +370,7 @@ const ehYearBox = (p) => {
 };
 
 export const ehHomeBudget = (p) => {
-  const H = p._data.home;
+  const H = ehHousehold(p);
   const m = H.month;
   if (!m) return `${p._box(p._t('tabs.budget'), '', `<div class="hint">${ehEsc(p._t('hv.no_tariff'))}</div>${p._snip('energy_hub:\n  budget: 120\n  tariff:\n    contract: hphc\n    kva: 6\n    offpeak: "22:00-06:00"\n')}`)}${p._comparator()}`;
   const [gap, colour] = ehBudgetGap(p, m);
@@ -394,12 +397,19 @@ const ehMeterBox = (p, m) => {
 
 export const ehHomeMeters = (p) => {
   const d = p._data;
-  const H = d.home;
+  const H = ehHousehold(p);
   const t = H.tariff;
   const { today } = H;
   const grid = d.live.grid_kw;
   const period = t.off == null ? '–' : [p._t(t.off ? 'hv.offpeak_short' : 'hv.peak_short'), t.color ? p._t(`hv.colour.${t.color}`) : ''].filter(Boolean).join(', ');
-  const tiles = `<div class="kpis">${ehStat(p._t(H.unit === 'VA' ? 'hv.apparent' : 'power'), grid != null ? `${p._num(grid * 1000, 0)} ${H.unit}` : '–', p._t('hv.of_kva', { v: H.kva }))}${ehStat(p._t('hv.max_power'), today.peak_kw != null ? `${p._num(today.peak_kw, 1)} k${H.unit}` : '–', today.peak_at ? p._time(Date.parse(today.peak_at) / 1000) : '')}${ehStat(p._t('hv.period'), period, t.next ? p._t('hv.until', { v: p._time(Date.parse(t.next.at) / 1000) }) : '')}${ehStat(p._t('contract'), H.offer ? H.offer.name.split(' · ').pop() : '–', `${H.kva} kVA${H.kva_assumed ? ` · ${p._t('assumed')}` : ''}`)}</div>`;
+  // Fed into the grid: its power, not a negative draw against the subscription.
+  const out = grid != null && Math.round(grid * 1000) < 0;
+  const power = ehStat(
+    p._t(out ? 'exporting' : H.unit === 'VA' ? 'hv.apparent' : 'power'),
+    grid != null ? `${p._num(Math.abs(grid) * 1000, 0)} ${H.unit}` : '–',
+    out ? '' : p._t('hv.of_kva', { v: H.kva }),
+  );
+  const tiles = `<div class="kpis">${power}${ehStat(p._t('hv.max_power'), today.peak_kw != null ? `${p._num(today.peak_kw, 1)} k${H.unit}` : '–', today.peak_at ? p._time(Date.parse(today.peak_at) / 1000) : '')}${ehStat(p._t('hv.period'), period, t.next ? p._t('hv.until', { v: p._time(Date.parse(t.next.at) / 1000) }) : '')}${ehStat(p._t('contract'), H.offer ? H.offer.name.split(' · ').pop() : '–', `${H.kva} kVA${H.kva_assumed ? ` · ${p._t('assumed')}` : ''}`)}</div>`;
   const name = d.layout.meter || p._t('grid');
   return `${p._box(name, H.meter_age != null ? p._t('last_seen', { v: H.meter_age < 60 ? `${H.meter_age} s` : ehDelay(p, Math.round(H.meter_age / 60)) }) : '', tiles)}<div class="meters">${H.meters.map((m) => ehMeterBox(p, m)).join('')}</div>`;
 };

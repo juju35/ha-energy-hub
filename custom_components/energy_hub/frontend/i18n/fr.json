@@ -311,6 +311,23 @@
     "soiling": "Encrassement",
     "cell_drift": "{battery} : cellule {cell} en dérive"
   },
+  "modules_auto": "Revenir au mode automatique",
+  "modules_hint": "Choisissez les onglets pour toute la maison. Masquer un onglet ne désactive ni les mesures ni les alertes.",
+  "module": {
+    "production": "Courbes, prévision et rendement de chaque pan",
+    "batteries": "Charge, santé et cellules de chaque batterie",
+    "losses": "Écrêtage, ombres, salissure et alertes",
+    "finances": "Économies, vente et retour sur investissement",
+    "meters": "Index et coût de l'électricité, de l'eau et du gaz",
+    "consumption": "Ce qui consomme et la veille, sur l'énergie soutirée au réseau",
+    "budget": "Facture du mois, sur l'énergie soutirée au réseau",
+    "order": "Ordre : {name}",
+    "up": "Monter {name}",
+    "down": "Descendre {name}",
+    "unsaved": "Modifications non enregistrées",
+    "discard": "Annuler",
+    "found": "détectés"
+  },
   "subtabs": {
     "sources": "Sources",
     "installation": "Installation",

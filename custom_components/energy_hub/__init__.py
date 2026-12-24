@@ -26,6 +26,7 @@ from .const import (
     BADGE_FILENAME,
     CONF_ENTITIES,
     CONF_IGNORE,
+    CONF_PANEL_MODULES,
     CONF_PANELS,
     CONF_PHONE_HEADER,
     CONF_PLANES,
@@ -36,6 +37,7 @@ from .const import (
     PANEL_FILENAME,
     PANEL_ICON,
     PANEL_ICON_HOME,
+    PANEL_MODULES,
     PANEL_TITLE,
     PANEL_URL_PATH,
     PHONE_HEADERS,
@@ -64,6 +66,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket_api.async_register_command(hass, ws_settings)
     websocket_api.async_register_command(hass, ws_set_entities)
     websocket_api.async_register_command(hass, ws_set_phone_header)
+    websocket_api.async_register_command(hass, ws_set_panel_modules)
     websocket_api.async_register_command(hass, ws_set_installation)
     websocket_api.async_register_command(hass, ws_rebuild_history)
     if DOMAIN in config:
@@ -114,7 +117,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -
 
 def _applied(entry: EnergyHubConfigEntry) -> dict[str, Any]:
     """The options the integration runs on: all of them but the panel's look."""
-    return {k: v for k, v in entry.options.items() if k != CONF_PHONE_HEADER}
+    return {k: v for k, v in entry.options.items() if k not in (CONF_PHONE_HEADER, CONF_PANEL_MODULES)}
 
 
 async def _async_reload(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> None:
@@ -254,6 +257,35 @@ def ws_set_phone_header(hass: HomeAssistant, connection: websocket_api.ActiveCon
     choice = {CONF_PHONE_HEADER: msg[CONF_PHONE_HEADER]}
     hass.config_entries.async_update_entry(entries[0], options={**entries[0].options, **choice})
     connection.send_result(msg["id"], choice)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "energy_hub/set_panel_modules",
+        vol.Required(CONF_PANEL_MODULES): vol.Any(None, vol.All([vol.In(PANEL_MODULES)], vol.Unique())),
+    }
+)
+@websocket_api.async_response
+async def ws_set_panel_modules(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Choose the tabs of the household, in their order. An empty list keeps only Overview and Settings; null restores
+    the detection."""
+    entries = _loaded_entries(hass)
+    if not entries:
+        connection.send_error(msg["id"], "not_loaded", "Energy Hub is not loaded")
+        return
+    entry = entries[0]
+    options = dict(entry.options)
+    if msg[CONF_PANEL_MODULES] is None:
+        options.pop(CONF_PANEL_MODULES, None)
+    else:
+        options[CONF_PANEL_MODULES] = msg[CONF_PANEL_MODULES]
+    if hass.config_entries.async_update_entry(entry, options=options):
+        # At once, not debounced: the panel gets its new tabs before the answer
+        await entry.runtime_data.async_refresh()
+    connection.send_result(msg["id"], {CONF_PANEL_MODULES: options.get(CONF_PANEL_MODULES)})
 
 
 @websocket_api.require_admin

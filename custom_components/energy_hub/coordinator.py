@@ -28,6 +28,7 @@ from .analytics.tariffs import normalize_color
 from .config import ANNOUNCED_ROLES, HOME_ROLES, MULTI_ROLES, HubConfig
 from .const import (
     CONF_ENTITIES,
+    CONF_PANEL_MODULES,
     DOMAIN,
     EVENT_ALERT,
     NOTIFY_HUB,
@@ -373,6 +374,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.demo,
                 latitude=self.hass.config.latitude,
                 longitude=self.hass.config.longitude,
+                panel_modules=self.config_entry.options.get(CONF_PANEL_MODULES),
             )
         )
         snapshot["entities"]["configured"] = self._configured_entities()

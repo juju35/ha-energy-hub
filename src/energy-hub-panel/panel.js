@@ -3,7 +3,7 @@ import { EH_ICONS, ENERGY_HUB_PANEL_VERSION, ehCopyText } from "./core.js";
 import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehTicks, ehTint } from "./colours-helpers.js";
 import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
-import { ehHeader, ehTabs } from "./header.js";
+import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
 import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHomeOverview } from "./home-view.js";
 import { EH_CSS } from "./styles.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
@@ -49,7 +49,7 @@ export class EnergyHubPanel extends HTMLElement {
     this._cell = null;
     this._rate = 3;
     this._period = 'today';
-    this._sub = 'sources';
+    this._sub = null;
     this._node = null;
     this._snips = [];
     this._collapsed = false;
@@ -108,6 +108,8 @@ export class EnergyHubPanel extends HTMLElement {
           this._data = data;
           // Typing in the Entities form: wait for the field to lose focus, or the 30-second push would wipe it.
           // Dragging across today's chart: wait for the drag to end, or the render would drop the pointer (#81).
+          // Dragging a module: the release draws the new data anyway.
+          if (this._moduleDrag) return;
           if (this._chartPointer != null || this._chartTouch || this.shadowRoot.activeElement?.classList?.contains('entin')) this._renderLater = true;
           else this._render();
         },
@@ -239,6 +241,8 @@ export class EnergyHubPanel extends HTMLElement {
 
   _setTab(tab) {
     this._tab = tab;
+    this._moduleDraft = null;
+    this._modulesMessage = '';
     this._chartHover = null;
     const url = new URL(location.href);
     url.searchParams.set('tab', tab);
@@ -295,7 +299,7 @@ export class EnergyHubPanel extends HTMLElement {
       const color = a.severity === 'error' ? EH_RED : a.severity === 'info' ? EH_BLUE : EH_AMBER;
       const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline' }[a.kind];
       const fill = (s) => Object.entries(p).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), s);
-      return `<button class="alert" ${this._data.home ? 'data-tab="settings" data-alerts' : 'data-tab="losses"'}><div class="pa" style="${ehTint(color)}">${ehIcon(icon, 18)}</div><div class="tt"><div class="a1">${ehEsc(fill(tpl[0]))}</div><div class="a2" style="color:${ehInk(color)}">${ehEsc(fill(tpl[1]))}</div></div>${ehIcon('chevron-right', 18)}</button>`;
+      return `<button class="alert" ${ehAlertsTab(this._data) === 'settings' ? 'data-tab="settings" data-alerts' : 'data-tab="losses"'}><div class="pa" style="${ehTint(color)}">${ehIcon(icon, 18)}</div><div class="tt"><div class="a1">${ehEsc(fill(tpl[0]))}</div><div class="a2" style="color:${ehInk(color)}">${ehEsc(fill(tpl[1]))}</div></div>${ehIcon('chevron-right', 18)}</button>`;
     });
     return `<div class="grid-auto">${tiles.join('')}</div>`;
   }
@@ -1238,12 +1242,71 @@ export class EnergyHubPanel extends HTMLElement {
 
   // ---------- Settings
   _settingsTab() {
-    const subs = ['sources', 'installation', 'tariffs', 'alerts', 'yaml'];
-    const sub = subs.includes(this._sub) ? this._sub : 'sources';
-    const nav = `<div class="subtabs">${subs.map((k) => `<button class="${sub === k ? 'on' : ''}" data-sub="${k}">${ehEsc(this._t(`subtabs.${k}`))}</button>`).join('')}<button class="round refresh-inline" data-action="refresh" aria-label="Refresh">${ehIcon('refresh', 16)}</button></div>`;
+    const subs = [...(this._hass?.user?.is_admin ? ['modules'] : []), 'sources', 'installation', 'tariffs', 'alerts', 'yaml'];
+    const sub = subs.includes(this._sub) ? this._sub : subs[0];
+    const nav = `<div class="subtabs">${subs.map((k) => `<button class="${sub === k ? 'on' : ''}" data-sub="${k}">${ehEsc(this._t(k === 'modules' ? k : `subtabs.${k}`))}</button>`).join('')}<button class="round refresh-inline" data-action="refresh" aria-label="Refresh">${ehIcon('refresh', 16)}</button></div>`;
     this._snips = [];
-    const body = { sources: this._setSources, installation: this._setInstallation, tariffs: this._setTariffs, alerts: this._setAlerts, yaml: this._setYaml }[sub].call(this);
+    const body = { sources: this._setSources, modules: this._setModules, installation: this._setInstallation, tariffs: this._setTariffs, alerts: this._setAlerts, yaml: this._setYaml }[sub].call(this);
     return nav + body;
+  }
+
+  // A card per group of tabs, as in System Hub: a switch per module, the order by its handle and the arrows. What is
+  // changed waits in `_moduleDraft` until Save.
+  _setModules() {
+    const saved = ehModuleLayout(this._data);
+    const layout = this._moduleDraft ?? saved;
+    const busy = this._savingModules ? ' disabled' : '';
+    const order = (layouts) => JSON.stringify(ehModuleChoice(layouts));
+    // Only the tabs shown have an order: no handle for a module turned off, no arrows while a group shows none.
+    const ordered = layout.length > 1 && layout.every((g) => g.modules.some((m) => m.on));
+    const row = ({ key, on }) => {
+      const name = this._t(`tabs.${key}`);
+      const found = key === 'meters' && this._data.utility_meters ? `<span class="cap">${ehEsc(this._t('module.found'))}</span>` : '';
+      return `<div class="mod ${on ? '' : 'off'}" data-row="${key}">
+        <button class="grip${on ? '' : ' none'}" data-grip="${key}" title="${ehEsc(this._t('module.order', { name }))}" aria-label="${ehEsc(this._t('module.order', { name }))}"${busy}>${ehIcon('drag-horizontal', 20)}</button>
+        <div class="tt"><div class="a1">${ehEsc(name)}${found}</div><div class="t3">${ehEsc(this._t(`module.${key}`))}</div></div>
+        <button class="switch" role="switch" aria-checked="${on}" aria-label="${ehEsc(name)}" data-module="${key}"${busy}></button></div>`;
+    };
+    const arrow = (g, step, icon, edge) => {
+      const label = ehEsc(this._t(`module.${icon}`, { name: this._t(g.key) }));
+      return `<button class="grip" data-group="${g.key}" data-step="${step}" title="${label}" aria-label="${label}"${edge ? ' disabled' : busy}>${ehIcon(`arrow-${icon}`, 20)}</button>`;
+    };
+    const cards = layout.map((g, i) => `<section class="box modgroup"><div class="modhead"><i>${ehIcon(g.icon, 22)}</i><h3>${ehEsc(this._t(g.key))}</h3>${ordered ? arrow(g, -1, 'up', i === 0) + arrow(g, 1, 'down', i === layout.length - 1) : ''}</div>${g.modules.map(row).join('')}</section>`);
+    const dirty = order(layout) !== order(saved);
+    const button = (action, label, main) => `<button class="copy ${main ? 'on' : ''}" data-modules="${action}"${busy}>${ehEsc(label)}</button>`;
+    const actions = dirty
+      ? button('discard', this._t('module.discard')) + button('save', this._t('entities_save'), true)
+      : Array.isArray(this._data.panel_modules) ? button('auto', this._t('modules_auto')) : '';
+    const status = this._modulesMessage || (dirty ? this._t('module.unsaved') : '');
+    const bar = actions || status ? `<div class="box modbar"><span role="status">${ehEsc(status)}</span>${actions}</div>` : '';
+    return `<div class="hint">${ehEsc(this._t('modules_hint'))}</div><div class="modgrid">${cards.join('')}</div>${bar}`;
+  }
+
+  /** Changes the draft of the modules, then redraws; `focus` is the control to give the focus back to. */
+  _editModules(change, focus) {
+    this._moduleDraft ??= ehModuleLayout(this._data);
+    this._modulesMessage = '';
+    change(this._moduleDraft);
+    this._render();
+    this.shadowRoot.querySelector(focus)?.focus({ preventScroll: true });
+  }
+
+  async _saveModules(choice) {
+    if (this._savingModules || !this._hass?.user?.is_admin) return;
+    this._savingModules = true;
+    this._modulesMessage = '';
+    this._render();
+    try {
+      await this._hass.callWS({ type: 'energy_hub/set_panel_modules', panel_modules: choice });
+      // The integration pushed the snapshot with the new tabs before it answered.
+      this._moduleDraft = null;
+      this._modulesMessage = this._t('entities_saved');
+    } catch (err) {
+      this._modulesMessage = [this._t('entities_failed'), err?.message].filter(Boolean).join(' · ');
+    } finally {
+      this._savingModules = false;
+      this._render();
+    }
   }
 
   _snip(yaml) {
@@ -1684,6 +1747,8 @@ export class EnergyHubPanel extends HTMLElement {
 
   // ---------- render
   _render() {
+    // Whatever draws the page again ends the drag of a module: its row is gone.
+    this._moduleDrag = false;
     if (!this.shadowRoot) return;
     // The chart's drawing is replaced, with the pointer it had captured: a drag (or a touch) in progress ends here, or
     // every later push would wait for a release that never comes (#81).
@@ -1697,11 +1762,15 @@ export class EnergyHubPanel extends HTMLElement {
       // A tab of the other view (an old link, a home whose panels were just found) shows the Overview.
       if (!ehTabs(this._data).some(([k]) => k === this._tab)) this._tab = 'overview';
       this._snips = [];
-      const content = this._data.home
-        ? { overview: ehHomeOverview, consumption: ehHomeConsumption, budget: ehHomeBudget, meters: ehHomeMeters }[this._tab]
-        : { overview: this._overview, production: this._production, losses: this._losses, finances: this._finances }[this._tab];
-      const shared = { batteries: this._batteries, settings: this._settingsTab }[this._tab];
-      body = `${this._header()}<main class="${this._data.home ? 'home' : ''}">${(shared || content).call(this, this)}</main>`;
+      const content = {
+        overview: this._data.home ? ehHomeOverview : this._overview,
+        consumption: ehHomeConsumption, budget: ehHomeBudget, meters: ehHomeMeters,
+        production: this._production, losses: this._losses, finances: this._finances,
+        batteries: this._batteries, settings: this._settingsTab,
+      }[this._tab];
+      const imports = this._data.household && ['consumption', 'budget'].includes(this._tab)
+        ? `<div class="hint">${ehEsc(this._t('role.grid_import_energy'))}</div>` : '';
+      body = `${this._header()}<main class="${this._data.home ? 'home' : ''}">${imports}${content.call(this, this)}</main>`;
     }
     const scroll = this.shadowRoot.querySelector('.scroll');
     const top = scroll?.scrollTop || 0;
@@ -1718,11 +1787,85 @@ export class EnergyHubPanel extends HTMLElement {
       }
     }, { passive: true });
     this._bind();
+    for (const active of this.shadowRoot.querySelectorAll('.tab.on, .tabpill.on')) {
+      const strip = active.parentElement;
+      if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft = active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
+    }
     if (chartFocus) this.shadowRoot.querySelector('svg.curve .hit')?.focus({ preventScroll: true });
+  }
+
+  _bindModules(root) {
+    const move = (list, from, to) => {
+      if (to >= 0 && to < list.length) list.splice(to, 0, ...list.splice(from, 1));
+    };
+    const find = (layout, key) => layout.find((g) => g.modules.some((m) => m.key === key)).modules;
+    const place = (key, to) => this._editModules((layout) => {
+      const list = find(layout, key);
+      move(list, list.findIndex((m) => m.key === key), to(list));
+    }, `[data-grip="${key}"]`);
+    for (const el of root.querySelectorAll('[data-module]')) {
+      const key = el.dataset.module;
+      el.addEventListener('click', () => this._editModules((layout) => {
+        const module = find(layout, key).find((m) => m.key === key);
+        module.on = !module.on;
+      }, `[data-module="${key}"]`));
+    }
+    for (const el of root.querySelectorAll('[data-group]')) {
+      el.addEventListener('click', () => this._editModules((layout) => {
+        const from = layout.findIndex((g) => g.key === el.dataset.group);
+        move(layout, from, from + Number(el.dataset.step));
+      }, `[data-group="${el.dataset.group}"][data-step="${el.dataset.step}"]`));
+    }
+    for (const el of root.querySelectorAll('[data-grip]')) {
+      const key = el.dataset.grip;
+      el.addEventListener('keydown', (e) => {
+        const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        place(key, (list) => list.findIndex((m) => m.key === key) + step);
+      });
+      // Dragged by its handle, mouse or finger: the row follows, and takes the place it is over once released.
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button) return;
+        const row = el.closest('.mod');
+        const rows = [...row.parentElement.querySelectorAll('.mod')];
+        const middles = rows.map((o) => o.getBoundingClientRect()).map((b) => b.top + b.height / 2);
+        const from = rows.indexOf(row);
+        let to = from;
+        el.setPointerCapture(e.pointerId);
+        this._moduleDrag = true;
+        row.classList.add('dragged');
+        const onMove = (ev) => {
+          const y = middles[from] + ev.clientY - e.clientY;
+          row.style.transform = `translateY(${ev.clientY - e.clientY}px)`;
+          to = middles.filter((m, i) => i !== from && m < y).length;
+        };
+        const end = (ev) => {
+          el.removeEventListener('pointermove', onMove);
+          el.removeEventListener('pointerup', end);
+          el.removeEventListener('pointercancel', end);
+          this._moduleDrag = false;
+          if (ev.type === 'pointerup' && to !== from) place(key, () => to);
+          else this._render();
+        };
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointercancel', end);
+      });
+    }
+    for (const el of root.querySelectorAll('[data-modules]')) {
+      el.addEventListener('click', () => {
+        const { modules: action } = el.dataset;
+        if (action !== 'discard') return this._saveModules(action === 'auto' ? null : ehModuleChoice(this._moduleDraft));
+        this._moduleDraft = null;
+        return this._render();
+      });
+    }
   }
 
   _bind() {
     const root = this.shadowRoot;
+    this._bindModules(root);
     for (const el of root.querySelectorAll('[data-tab]')) {
       el.addEventListener('click', () => {
         // The bell and the alerts of a home without solar open the alerts of the settings.
@@ -1767,6 +1910,8 @@ export class EnergyHubPanel extends HTMLElement {
     for (const el of root.querySelectorAll('[data-sub]')) {
       el.addEventListener('click', () => {
         this._sub = el.dataset.sub;
+        this._moduleDraft = null;
+        this._modulesMessage = '';
         this._render();
       });
     }

@@ -213,6 +213,9 @@ async def test_websocket_set_installation_needs_an_admin(hass: HomeAssistant, ha
     assert reply["success"] is False
     assert reply["error"]["code"] == "unauthorized"
     assert CONF_PLANES not in hass.config_entries.async_get_entry(entry.entry_id).options
+    await client.send_json_auto_id({"type": "energy_hub/set_panel_modules", "panel_modules": []})
+    assert (await client.receive_json())["error"]["code"] == "unauthorized"
+    assert "panel_modules" not in entry.options
 
 
 async def test_websocket_set_entities_saves_the_substitution(hass: HomeAssistant, hass_ws_client) -> None:
@@ -239,6 +242,23 @@ async def test_websocket_set_phone_header_keeps_running(hass: HomeAssistant, has
     assert (await client.receive_json())["result"]["phone_header"] == "tall"
     await client.send_json_auto_id({"type": "energy_hub/set_phone_header", "phone_header": "huge"})
     assert (await client.receive_json())["success"] is False
+
+
+async def test_panel_modules_and_automatic_reset(hass: HomeAssistant, hass_ws_client) -> None:
+    entry = await _setup_demo(hass)
+    coordinator = entry.runtime_data
+    client = await hass_ws_client(hass)
+    for choice in (["meters", "production"], [], None):
+        await client.send_json_auto_id({"type": "energy_hub/set_panel_modules", "panel_modules": choice})
+        assert (await client.receive_json())["result"] == {"panel_modules": choice}
+        assert entry.options.get("panel_modules") == choice
+        # The snapshot follows at once, in the order chosen
+        assert coordinator.data.get("panel_modules") == choice
+    assert "panel_modules" not in entry.options
+    assert entry.runtime_data is coordinator
+    for invalid in (["settings"], ["budget", "budget"], "meters"):
+        await client.send_json_auto_id({"type": "energy_hub/set_panel_modules", "panel_modules": invalid})
+        assert (await client.receive_json())["error"]["code"] == "invalid_format"
 
 
 async def test_websocket_errors_when_not_loaded(hass: HomeAssistant, hass_ws_client) -> None:

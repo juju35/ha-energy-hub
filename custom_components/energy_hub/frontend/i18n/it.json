@@ -311,6 +311,23 @@
     "soiling": "Sporcizia",
     "cell_drift": "{battery}: cella {cell} in deriva"
   },
+  "modules_auto": "Ripristina selezione automatica",
+  "modules_hint": "Scegli le schede per tutti. Nascondere una scheda non disattiva le misurazioni né gli avvisi.",
+  "module": {
+    "production": "Curve, previsione e resa di ogni falda",
+    "batteries": "Carica, salute e celle di ogni batteria",
+    "losses": "Limitazione, ombre, sporco e avvisi",
+    "finances": "Risparmio, vendita e rientro dell'investimento",
+    "meters": "Lettura e costo di elettricità, acqua e gas",
+    "consumption": "Cosa consuma e lo standby, sull'energia prelevata dalla rete",
+    "budget": "Bolletta del mese, sull'energia prelevata dalla rete",
+    "order": "Ordine: {name}",
+    "up": "Sposta su {name}",
+    "down": "Sposta giù {name}",
+    "unsaved": "Modifiche non salvate",
+    "discard": "Annulla",
+    "found": "rilevati"
+  },
   "subtabs": {
     "sources": "Fonti",
     "installation": "Impianto",

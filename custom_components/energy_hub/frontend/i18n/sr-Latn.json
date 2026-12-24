@@ -311,6 +311,23 @@
     "soiling": "Prljavština",
     "cell_drift": "{battery}: ćelija {cell} odstupa"
   },
+  "modules_auto": "Vrati automatski izbor",
+  "modules_hint": "Izaberite kartice za sve. Skrivanje kartice ne isključuje merenja ni upozorenja.",
+  "module": {
+    "production": "Krive, prognoza i prinos svake ravni krova",
+    "batteries": "Napunjenost, zdravlje i ćelije svake baterije",
+    "losses": "Odsecanje, senke, prljavština i upozorenja",
+    "finances": "Ušteda, prodaja i povraćaj ulaganja",
+    "meters": "Stanje i trošak struje, vode i gasa",
+    "consumption": "Šta troši i potrošnja u pripravnosti, prema energiji iz mreže",
+    "budget": "Račun za mesec, prema energiji iz mreže",
+    "order": "Redosled: {name}",
+    "up": "Pomeri nagore: {name}",
+    "down": "Pomeri nadole: {name}",
+    "unsaved": "Nesačuvane izmene",
+    "discard": "Odbaci",
+    "found": "otkriveno"
+  },
   "subtabs": {
     "sources": "Izvori",
     "installation": "Instalacija",

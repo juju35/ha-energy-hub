@@ -32,7 +32,7 @@ export const EH_CSS = `
 .round{width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:1px solid color-mix(in srgb, var(--txt, #16263a) 12%, transparent);background:var(--btn);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-left:auto}
 .round.menu{display:none;margin-left:0}
 .narrow .round.menu{display:flex}
-.tabpills{display:none;gap:6px;margin-left:auto}
+.tabpills{display:none;gap:6px;margin-left:auto;min-width:0;overflow-x:auto}
 /* Folded-bar tab pills: the reference of the ha-* panels (ha-ent-one fold-css, as in ha-system-hub). */
 .tabpill{all:unset;position:relative;flex:none;width:48px;height:36px;box-sizing:border-box;border-radius:999px;cursor:pointer;display:grid;place-items:center;color:var(--primary-text-color);border:1px solid var(--divider-color, rgba(0,0,0,.12))}
 .tabpill:hover{background:color-mix(in srgb, currentColor 6%, transparent)}
@@ -237,6 +237,31 @@ pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 
 .billrow{padding:6px 0;border-top:1px solid var(--divider-color)}
 .billrow:first-child{border-top:0}
 .subtabs{display:flex;gap:18px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--divider-color)}
+/* Settings > Modules: a card per group, as in System Hub */
+.modgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
+.box.modgroup{padding:14px 16px}
+.modhead{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.modhead i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb, ${EH_AMBER} 16%, transparent);color:${EH_AMBER}}
+.modhead h3{flex:1;font-size:16px}
+.mod{display:flex;align-items:center;gap:8px;padding:10px 0;background:var(--card-background-color)}
+.mod + .mod{border-top:1px solid var(--divider-color)}
+.mod.dragged{position:relative;z-index:1;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.mod .tt{flex:1;min-width:0}
+.mod .a1{font-weight:500}
+.mod .cap{margin:0;margin-inline-start:8px;background:var(--secondary-background-color);color:var(--secondary-text-color);font-weight:400}
+.mod.off .tt{opacity:.6}
+.grip{all:unset;box-sizing:border-box;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--secondary-text-color);cursor:pointer}
+.mod .grip{margin-inline-start:-8px;cursor:grab;touch-action:none}
+.grip.none{visibility:hidden}
+.grip:disabled{opacity:.35;cursor:default}
+.switch{all:unset;box-sizing:border-box;flex:none;position:relative;width:38px;height:22px;border-radius:11px;cursor:pointer;background:color-mix(in srgb, var(--primary-text-color) 26%, transparent);transition:background .15s}
+.switch::after{content:'';position:absolute;top:2px;inset-inline-start:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:inset-inline-start .15s}
+.switch[aria-checked=true]{background:var(--primary-color,#03a9f4)}
+.switch[aria-checked=true]::after{inset-inline-start:18px}
+.grip:focus-visible,.switch:focus-visible{outline:2px solid ${EH_AMBER};outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.switch,.switch::after{transition:none}}
+.modbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.modbar span{margin-inline-end:auto;font-size:13px}
 /* Sub-tabs follow the main tabs: grey text at rest, no face nor outline; the active one underlined in the accent. */
 .subtabs button:not(.round){font:inherit;font-size:13px;padding:6px 0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--secondary-text-color);cursor:pointer;white-space:nowrap}
 .subtabs button.on:not(.round){color:var(--primary-text-color);font-weight:500;border-bottom-color:${EH_AMBER}}

@@ -252,6 +252,16 @@ def main() -> None:
                     page.set_viewport_size({"width": width, "height": min(max(height, 400), cap)})
                     page.wait_for_timeout(120)
                     _save(page, out / f"{theme}-{name}.png")
+                if tab == "settings":
+                    # Settings > Modules: administrators only, in a home that also has a water meter
+                    page.evaluate(
+                        "() => { const p = document.querySelector('energy-hub-panel');"
+                        " p._hass.user = {is_admin: true}; p._data = {...p._data, utility_meters: true};"
+                        " p._sub = 'modules'; p._render(); }"
+                    )
+                    page.set_viewport_size({"width": WIDTH, "height": 560})
+                    page.wait_for_timeout(250)
+                    _save(page, out / f"{theme}-settings-modules.png")
                 if tab == "batteries":
                     page.evaluate(
                         "() => document.querySelector('energy-hub-panel').shadowRoot"

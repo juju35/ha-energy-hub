@@ -48,7 +48,7 @@ Open **Energy** in the sidebar. With solar panels, it has six tabs:
 | **Finances** | What you save and when the installation pays for itself |
 | **Settings** | What was detected, and what you can complete |
 
-Without solar panels, it has five:
+A water or gas meter adds the **Meters** tab. Without solar panels, the panel has five tabs:
 
 | Tab | Shows |
 |---|---|
@@ -58,7 +58,7 @@ Without solar panels, it has five:
 | **Meters** | Your electricity, water and gas meters |
 | **Settings** | What was detected, and what you can complete |
 
-Energy Hub chooses by itself: as soon as it finds a solar source, the solar tabs come back. See [Without solar panels](panel-tour.md#without-solar-panels).
+Energy Hub chooses by itself: as soon as it finds a solar source, the solar tabs come back. See [Without solar panels](panel-tour.md#without-solar-panels). To choose the tabs yourself, see [Modules](panel-tour.md#modules).
 
 > [!NOTE]
 > Some figures need time. Right after installing, charts are short and some boxes say **learning**: Energy Hub collects data as it goes. Loss detection needs from 3 days (a string lagging) to 90 days (soiling); see [How long before…?](troubleshooting.md#how-long-before-i-see-everything).

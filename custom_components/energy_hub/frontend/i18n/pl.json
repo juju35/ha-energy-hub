@@ -311,6 +311,23 @@
     "soiling": "Zabrudzenie",
     "cell_drift": "{battery}: ogniwo {cell} dryfuje"
   },
+  "modules_auto": "Przywróć automatyczny wybór",
+  "modules_hint": "Wybierz karty dla wszystkich. Ukrycie karty nie wyłącza pomiarów ani alertów.",
+  "module": {
+    "production": "Wykresy, prognoza i uzysk każdej połaci",
+    "batteries": "Naładowanie, kondycja i ogniwa każdej baterii",
+    "losses": "Obcinanie mocy, zacienienie, zabrudzenie i alerty",
+    "finances": "Oszczędności, sprzedaż i zwrot inwestycji",
+    "meters": "Stan i koszt prądu, wody i gazu",
+    "consumption": "Co zużywa prąd i czuwanie, według energii pobranej z sieci",
+    "budget": "Rachunek za miesiąc, według energii pobranej z sieci",
+    "order": "Kolejność: {name}",
+    "up": "Przesuń w górę: {name}",
+    "down": "Przesuń w dół: {name}",
+    "unsaved": "Niezapisane zmiany",
+    "discard": "Odrzuć",
+    "found": "wykryto"
+  },
   "subtabs": {
     "sources": "Źródła",
     "installation": "Instalacja",

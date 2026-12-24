@@ -11,8 +11,43 @@ const EH_STATE = {
 };
 const EH_LED = { off: '#1fa862', peak: '#f2a516', red: '#e03b3b', none: '#8b9a2b' };
 
-/** The tabs of the view: with solar panels, or without (Batteries only when there is one). */
-export const ehTabs = (d) => (d.home ? EH_HOME_TABS.filter(([k]) => k !== 'batteries' || d.batteries.items.length) : EH_TABS);
+/** The modules (tabs that can be turned off) by group: the household ones only for a home without solar panels. */
+const EH_MODULE_GROUPS = [
+  { key: 'solar', icon: 'solar-power-variant', modules: ['production', 'batteries', 'losses', 'finances'] },
+  { key: 'home', icon: 'home-lightning-bolt-outline', modules: ['meters', 'consumption', 'budget'] },
+];
+const ehModuleGroups = (d) => {
+  if (!d.home) return EH_MODULE_GROUPS;
+  const modules = EH_HOME_TABS.slice(1, -1).map(([key]) => key).filter((key) => key !== 'batteries' || d.batteries.items.length);
+  return [{ ...EH_MODULE_GROUPS[1], modules }];
+};
+
+/** The modules turned on, in the order of their tabs: the household's choice, else what was detected. */
+const ehModulesOn = (d) => {
+  const groups = ehModuleGroups(d);
+  if (Array.isArray(d.panel_modules)) {
+    const chosen = d.panel_modules.filter((key) => groups.some((g) => g.modules.includes(key)));
+    // Nothing of a choice made for the other view (panels added or removed since) applies here: what was detected.
+    if (chosen.length || !d.panel_modules.length) return chosen;
+  }
+  return d.home ? groups[0].modules : [...EH_MODULE_GROUPS[0].modules, ...(d.utility_meters ? ['meters'] : [])];
+};
+
+/** What Settings > Modules shows: the groups and their modules in the order of the tabs, those turned off last. */
+export const ehModuleLayout = (d) => {
+  const on = ehModulesOn(d);
+  const rank = (key) => (on.includes(key) ? on.indexOf(key) : on.length);
+  return ehModuleGroups(d)
+    .map((g) => ({ ...g, modules: [...g.modules].sort((a, b) => rank(a) - rank(b)).map((key) => ({ key, on: on.includes(key) })) }))
+    .sort((a, b) => rank(a.modules[0].key) - rank(b.modules[0].key));
+};
+/** The choice a layout stands for: the modules turned on, group by group. */
+export const ehModuleChoice = (layout) => layout.flatMap((g) => g.modules.filter((m) => m.on).map((m) => m.key));
+
+const EH_TAB_ICONS = Object.fromEntries([...EH_HOME_TABS, ...EH_TABS]);
+export const ehTabs = (d) => ['overview', ...ehModuleChoice(ehModuleLayout(d)), 'settings'].map((key) => [key, EH_TAB_ICONS[key]]);
+
+export const ehAlertsTab = (d) => ehTabs(d).some(([key]) => key === 'losses') ? 'losses' : 'settings';
 
 /** The hour of a level of EcoWatt that ends the tense stretch going on now, or null. */
 const ehTenseEnd = (p, home) => {
@@ -117,8 +152,7 @@ export const ehHeader = (p) => {
   const [top, bottom] = ehSceneSky(scene);
   const dark = p._dark ? 1 : 0;
   const tabs = ehTabs(d);
-  // The alerts live in the Losses tab, or in the settings of a home without solar.
-  const alertsTab = d.home ? 'settings' : 'losses';
+  const alertsTab = ehAlertsTab(d);
   const mark = (key) => key === alertsTab && d.alerts.length;
   const pills = tabs.map(([key, icon]) => `<button class="tabpill ${p._tab === key ? 'on' : ''}" data-tab="${key}" title="${ehEsc(p._t(`tabs.${key}`))}" aria-label="${ehEsc(p._t(`tabs.${key}`))}">${ehIcon(icon, 20)}${mark(key) && p._tab !== key ? '<span class="dot"></span>' : ''}</button>`).join('');
   const join = (parts) => ehEsc(parts.filter(Boolean).join(' · '));
@@ -134,7 +168,7 @@ export const ehHeader = (p) => {
             <div class="sub"><span class="long">${join(state.sub)}</span><span class="short">${join(state.brief)}</span></div>
           </div>
           <div class="tabpills">${pills}</div>
-          <button class="round bell" data-tab="${alertsTab}"${d.home ? ' data-alerts' : ''} aria-label="${ehEsc(p._t('alerts_label'))}">${ehIcon('bell-outline', 18)}${d.alerts.length ? `<span class="count" style="background:${EH_RED}">${d.alerts.length}</span>` : ''}</button>
+          <button class="round bell" data-tab="${alertsTab}"${alertsTab === 'settings' ? ' data-alerts' : ''} aria-label="${ehEsc(p._t('alerts_label'))}">${ehIcon('bell-outline', 18)}${d.alerts.length ? `<span class="count" style="background:${EH_RED}">${d.alerts.length}</span>` : ''}</button>
           <button class="round refresh" data-action="refresh" aria-label="Refresh">${ehIcon('refresh', 18)}</button>
         </div>
       </header>

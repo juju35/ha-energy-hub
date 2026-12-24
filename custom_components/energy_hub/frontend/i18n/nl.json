@@ -311,6 +311,23 @@
     "soiling": "Vervuiling",
     "cell_drift": "{battery}: cel {cell} drijft af"
   },
+  "modules_auto": "Automatische selectie herstellen",
+  "modules_hint": "Kies tabbladen voor iedereen. Metingen en meldingen blijven actief als je een tabblad verbergt.",
+  "module": {
+    "production": "Grafieken, verwachting en opbrengst van elk dakvlak",
+    "batteries": "Lading, gezondheid en cellen van elke batterij",
+    "losses": "Aftopping, schaduw, vervuiling en meldingen",
+    "finances": "Besparing, teruglevering en terugverdientijd",
+    "meters": "Stand en kosten van elektriciteit, water en gas",
+    "consumption": "Wat verbruikt en het sluipverbruik, op basis van netafname",
+    "budget": "Rekening van de maand, op basis van netafname",
+    "order": "Volgorde: {name}",
+    "up": "{name} omhoog",
+    "down": "{name} omlaag",
+    "unsaved": "Niet-opgeslagen wijzigingen",
+    "discard": "Annuleren",
+    "found": "gedetecteerd"
+  },
   "subtabs": {
     "sources": "Bronnen",
     "installation": "Installatie",

@@ -311,6 +311,23 @@
     "soiling": "Sujidade",
     "cell_drift": "{battery}: célula {cell} em deriva"
   },
+  "modules_auto": "Restaurar seleção automática",
+  "modules_hint": "Escolha os separadores para todos. Ocultar um separador não desativa as medições nem os alertas.",
+  "module": {
+    "production": "Curvas, previsão e rendimento de cada água do telhado",
+    "batteries": "Carga, saúde e células de cada bateria",
+    "losses": "Corte, sombras, sujidade e alertas",
+    "finances": "Poupança, venda e retorno do investimento",
+    "meters": "Leitura e custo da eletricidade, da água e do gás",
+    "consumption": "O que consome e o consumo em espera, na energia comprada à rede",
+    "budget": "Fatura do mês, na energia comprada à rede",
+    "order": "Ordem: {name}",
+    "up": "Subir {name}",
+    "down": "Descer {name}",
+    "unsaved": "Alterações não guardadas",
+    "discard": "Descartar",
+    "found": "detetados"
+  },
   "subtabs": {
     "sources": "Fontes",
     "installation": "Instalação",

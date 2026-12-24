@@ -60,6 +60,31 @@ def test_solar_home_has_no_home_section():
     inst = Installation(roles={"grid_power": "sensor.a", "pv_power": "sensor.b"})
     snap = build_snapshot(History(), inst, parse({}), None, NOW)
     assert snap["home"] is None
+    assert "household" not in snap
+
+
+def test_solar_meters_keep_the_solar_overview():
+    inst = Installation(roles={"pv_power": "sensor.pv", "water_meter": "sensor.water"})
+    reading = Reading(t=NOW.timestamp(), meters={"water": (123.45, "m³")})
+    snap = build_snapshot(History(), inst, parse({}), reading, NOW, panel_modules=["production", "meters"])
+    assert snap["home"] is None
+    assert snap["panel_modules"] == ["production", "meters"]
+    meter = snap["household"]["meters"][0]
+    assert (meter["kind"], meter["index"]) == ("water", 123.45)
+
+
+def test_solar_meters_show_by_themselves_once_found():
+    inst = Installation(roles={"pv_power": "sensor.pv", "gas_meter": "sensor.gas"})
+    snap = build_snapshot(History(), inst, parse({}), None, NOW)
+    assert snap["utility_meters"] is True
+    assert [m["kind"] for m in snap["household"]["meters"]] == ["gas"]
+    # Turned off: still detected, nothing computed for it
+    snap = build_snapshot(History(), inst, parse({}), None, NOW, panel_modules=["production"])
+    assert snap["utility_meters"] is True
+    assert "household" not in snap
+    # A home without solar panels has its own tabs
+    home = build_snapshot(History(), _home(), parse({}), None, NOW)
+    assert "utility_meters" not in home and "household" not in home
 
 
 def test_today_offpeak_share_and_next_change():
