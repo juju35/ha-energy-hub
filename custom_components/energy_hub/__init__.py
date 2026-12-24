@@ -270,7 +270,8 @@ def ws_set_phone_header(hass: HomeAssistant, connection: websocket_api.ActiveCon
 async def ws_set_panel_modules(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Choose tabs for the household. An empty list keeps only Overview and Settings; null restores detection."""
+    """Choose the tabs of the household, in their order. An empty list keeps only Overview and Settings; null restores
+    the detection."""
     entries = _loaded_entries(hass)
     if not entries:
         connection.send_error(msg["id"], "not_loaded", "Energy Hub is not loaded")
@@ -282,7 +283,8 @@ async def ws_set_panel_modules(
     else:
         options[CONF_PANEL_MODULES] = msg[CONF_PANEL_MODULES]
     if hass.config_entries.async_update_entry(entry, options=options):
-        await entry.runtime_data.async_request_refresh()
+        # At once, not debounced: the panel gets its new tabs before the answer
+        await entry.runtime_data.async_refresh()
     connection.send_result(msg["id"], {CONF_PANEL_MODULES: options.get(CONF_PANEL_MODULES)})
 
 

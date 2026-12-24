@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Settings → Modules**: an administrator chooses the tabs of the panel for the whole household and their order — a card per group (Solar, Home), a switch per tab, a handle and arrows to order them. With solar panels, the water and gas meters get their **Meters** tab by themselves once they are detected, and **Consumption** and **Budget** (on the energy bought from the grid) can be turned on. Overview and Settings always stay; hiding a tab stops neither its measurements nor its alerts, and the bell opens Settings → Alerts when Losses is hidden.
+- **Meters**: while the home feeds the grid, the power tile shows what it feeds in rather than a negative draw.
+
 ## 1.25.0 - 2026-12-24
 
 ### Features

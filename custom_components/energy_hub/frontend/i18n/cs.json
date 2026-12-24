@@ -313,6 +313,21 @@
   },
   "modules_auto": "Obnovit automatický výběr",
   "modules_hint": "Vyberte karty pro všechny. Skrytím karty se měření ani upozornění nevypnou.",
+  "module": {
+    "production": "Křivky, předpověď a výnos každé střešní plochy",
+    "batteries": "Nabití, stav a články každé baterie",
+    "losses": "Ořezávání, stínění, znečištění a upozornění",
+    "finances": "Úspory, prodej a návratnost",
+    "meters": "Stav a cena elektřiny, vody a plynu",
+    "consumption": "Co spotřebovává a pohotovostní režim, podle energie ze sítě",
+    "budget": "Účet za měsíc, podle energie ze sítě",
+    "order": "Pořadí: {name}",
+    "up": "Posunout výš: {name}",
+    "down": "Posunout níž: {name}",
+    "unsaved": "Neuložené změny",
+    "discard": "Zahodit",
+    "found": "zjištěno"
+  },
   "subtabs": {
     "sources": "Zdroje",
     "installation": "Instalace",

@@ -313,6 +313,21 @@
   },
   "modules_auto": "Atjaunot automātisko atlasi",
   "modules_hint": "Izvēlieties cilnes visiem. Paslēpjot cilni, mērījumi un brīdinājumi paliek aktīvi.",
+  "module": {
+    "production": "Līknes, prognoze un ražība katrai jumta plaknei",
+    "batteries": "Katras baterijas uzlāde, stāvoklis un šūnas",
+    "losses": "Ierobežošana, ēnojums, netīrumi un brīdinājumi",
+    "finances": "Ietaupījums, pārdošana un atmaksāšanās",
+    "meters": "Elektrības, ūdens un gāzes rādījumi un izmaksas",
+    "consumption": "Kas patērē un gaidstāve, pēc no tīkla ņemtās enerģijas",
+    "budget": "Mēneša rēķins, pēc no tīkla ņemtās enerģijas",
+    "order": "Secība: {name}",
+    "up": "Pārvietot augšup: {name}",
+    "down": "Pārvietot lejup: {name}",
+    "unsaved": "Nesaglabātas izmaiņas",
+    "discard": "Atmest",
+    "found": "atrasti"
+  },
   "subtabs": {
     "sources": "Avoti",
     "installation": "Iekārta",

@@ -516,11 +516,16 @@ def build_snapshot(
 
     comparator = views.cached_comparator(history, cfg, inst, today)
     home = home_view.is_home_view(cfg, inst)
-    # Keep `home` as the overview selector, even when a solar household opts into the other view's tabs.
-    extra = {}
+    # Keep `home` as the overview selector, even when a solar household shows the other view's tabs. Without a choice,
+    # its Meters tab shows once a water or gas meter was found.
+    extra: dict[str, Any] = {}
     if panel_modules is not None:
         extra["panel_modules"] = panel_modules
-        if not home and {"consumption", "budget", "meters"}.intersection(panel_modules):
+    if not home:
+        if home_view.has_utility_meters(inst):
+            extra["utility_meters"] = True
+        wanted = panel_modules if panel_modules is not None else ["meters"] if "utility_meters" in extra else []
+        if {"consumption", "budget", "meters"}.intersection(wanted):
             extra["household"] = home_view.build(history, inst, cfg, reading, now, comparator, ages or {})
     return {
         **extra,

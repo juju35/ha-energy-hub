@@ -313,6 +313,21 @@
   },
   "modules_auto": "Automatische Auswahl wiederherstellen",
   "modules_hint": "Wähle die Tabs für alle aus. Messungen und Warnungen bleiben auch bei ausgeblendeten Tabs aktiv.",
+  "module": {
+    "production": "Kurven, Prognose und Ertrag jeder Dachfläche",
+    "batteries": "Ladung, Zustand und Zellen jeder Batterie",
+    "losses": "Abregelung, Verschattung, Verschmutzung und Warnungen",
+    "finances": "Ersparnis, Einspeisung und Amortisation",
+    "meters": "Zählerstand und Kosten von Strom, Wasser und Gas",
+    "consumption": "Was Strom verbraucht und Standby, aus dem Netzbezug",
+    "budget": "Rechnung des Monats, aus dem Netzbezug",
+    "order": "Reihenfolge: {name}",
+    "up": "{name} nach oben",
+    "down": "{name} nach unten",
+    "unsaved": "Nicht gespeicherte Änderungen",
+    "discard": "Verwerfen",
+    "found": "erkannt"
+  },
   "subtabs": {
     "sources": "Quellen",
     "installation": "Anlage",

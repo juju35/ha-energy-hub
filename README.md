@@ -39,7 +39,7 @@ A ready-made sidebar panel (no dashboard to build), with six tabs in a home with
 | **Batteries** | All your batteries, any brand: charge, autonomy, health over time, and the cells as a heat map |
 | **Losses** | Where the production goes: clipping, shading, soiling, export limitation, with their causes and events |
 | **Finances** | Payback date, gains so far, bill with and without solar, and a comparison of the EDF offers on your real usage |
-| **Settings** | Detected sources, installation layout, configuration checks, tariffs, alert rules, the YAML to copy, and **Header on phones** (Normal, or Tall: 118 px, with the scene under the title) |
+| **Settings** | [Modules](#choosing-the-tabs), detected sources, installation layout, configuration checks, tariffs, alert rules, the YAML to copy, and **Header on phones** (Normal, or Tall: 118 px, with the scene under the title) |
 
 And also:
 
@@ -54,6 +54,14 @@ And also:
 - **Demo mode** with a simulated installation and more than a year of history
 - Available in 22 languages
 
+### Choosing the tabs
+
+With solar panels and a water or gas meter, the **Meters** tab (below) shows by itself. In **Settings → Modules**, an administrator chooses the tabs of the panel for everyone: a switch per tab, and their order by the handle (dragged, or ↑ ↓ from the keyboard) and the arrows of each group.
+
+- With solar panels, **Consumption** and **Budget** can be added: they count the energy bought from the grid, not all the home uses.
+- Overview and Settings always stay. Hiding a tab stops neither its measurements nor its alerts; when Losses is hidden, the bell opens **Settings → Alerts**.
+- **Restore automatic tabs** goes back to the tabs of what was detected.
+
 ### Without solar panels
 
 When no solar source is found, the panel shows what matters in a home that only buys its electricity. Production, Losses and Finances leave their place to:
@@ -63,7 +71,7 @@ When no solar source is found, the panel shows what matters in a home that only 
 | **Overview** | Live flow from the grid to what draws the most, with the price of the kWh and the next off-peak hours; cost of the day, forecast of the month, standby use, Tempo colour of tomorrow; advice when waiting saves money; the day hour by hour under its tariff and EcoWatt periods |
 | **Consumption** | What uses electricity, 7 days hour by hour, the standby use of each night and since when it went up |
 | **Budget** | The month against your budget, where the money goes, where to save, 12 months, and the comparison of the EDF offers |
-| **Meters** | Apparent power, tariff period and contract, then the index, use and cost of the electricity, water and gas meters |
+| **Meters** | Apparent power, tariff period and contract, then the index, use and cost of the electricity, water and gas meters (also in a home with solar panels, with the power fed into the grid) |
 
 Each part shows only when its entities exist, and everything stays in kWh until a price is known. `view: home` or `view: solar` in YAML forces one view or the other. Batteries keeps its tab when there is a battery without panels.
 
@@ -374,6 +382,7 @@ The same alerts are sent as notifications in Home Assistant's language: to `noti
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-losses.png" alt="losses" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-losses.png" alt="losses dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-finances.png" alt="finances" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-finances.png" alt="finances dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-settings.png" alt="settings" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-settings.png" alt="settings dark" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-settings-modules.png" alt="settings modules" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-settings-modules.png" alt="settings modules dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-settings-installation.png" alt="settings installation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-settings-installation.png" alt="settings installation dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-settings-alerts.png" alt="settings alerts" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-settings-alerts.png" alt="settings alerts dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-settings-tariffs.png" alt="settings tariffs" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-settings-tariffs.png" alt="settings tariffs dark" width="480"> |

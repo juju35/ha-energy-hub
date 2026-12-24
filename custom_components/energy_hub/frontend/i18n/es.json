@@ -313,6 +313,21 @@
   },
   "modules_auto": "Restaurar selección automática",
   "modules_hint": "Elige las pestañas para todos. Ocultar una pestaña no desactiva las mediciones ni las alertas.",
+  "module": {
+    "production": "Curvas, previsión y rendimiento de cada faldón",
+    "batteries": "Carga, salud y celdas de cada batería",
+    "losses": "Recorte, sombras, suciedad y alertas",
+    "finances": "Ahorro, venta y amortización",
+    "meters": "Lectura y coste de la electricidad, el agua y el gas",
+    "consumption": "Qué consume y el consumo en espera, según la energía tomada de la red",
+    "budget": "Factura del mes, según la energía tomada de la red",
+    "order": "Orden: {name}",
+    "up": "Subir {name}",
+    "down": "Bajar {name}",
+    "unsaved": "Cambios sin guardar",
+    "discard": "Descartar",
+    "found": "detectados"
+  },
   "subtabs": {
     "sources": "Fuentes",
     "installation": "Instalación",

@@ -402,7 +402,14 @@ export const ehHomeMeters = (p) => {
   const { today } = H;
   const grid = d.live.grid_kw;
   const period = t.off == null ? '–' : [p._t(t.off ? 'hv.offpeak_short' : 'hv.peak_short'), t.color ? p._t(`hv.colour.${t.color}`) : ''].filter(Boolean).join(', ');
-  const tiles = `<div class="kpis">${ehStat(p._t(H.unit === 'VA' ? 'hv.apparent' : 'power'), grid != null ? `${p._num(grid * 1000, 0)} ${H.unit}` : '–', p._t('hv.of_kva', { v: H.kva }))}${ehStat(p._t('hv.max_power'), today.peak_kw != null ? `${p._num(today.peak_kw, 1)} k${H.unit}` : '–', today.peak_at ? p._time(Date.parse(today.peak_at) / 1000) : '')}${ehStat(p._t('hv.period'), period, t.next ? p._t('hv.until', { v: p._time(Date.parse(t.next.at) / 1000) }) : '')}${ehStat(p._t('contract'), H.offer ? H.offer.name.split(' · ').pop() : '–', `${H.kva} kVA${H.kva_assumed ? ` · ${p._t('assumed')}` : ''}`)}</div>`;
+  // Fed into the grid: its power, not a negative draw against the subscription.
+  const out = grid != null && Math.round(grid * 1000) < 0;
+  const power = ehStat(
+    p._t(out ? 'exporting' : H.unit === 'VA' ? 'hv.apparent' : 'power'),
+    grid != null ? `${p._num(Math.abs(grid) * 1000, 0)} ${H.unit}` : '–',
+    out ? '' : p._t('hv.of_kva', { v: H.kva }),
+  );
+  const tiles = `<div class="kpis">${power}${ehStat(p._t('hv.max_power'), today.peak_kw != null ? `${p._num(today.peak_kw, 1)} k${H.unit}` : '–', today.peak_at ? p._time(Date.parse(today.peak_at) / 1000) : '')}${ehStat(p._t('hv.period'), period, t.next ? p._t('hv.until', { v: p._time(Date.parse(t.next.at) / 1000) }) : '')}${ehStat(p._t('contract'), H.offer ? H.offer.name.split(' · ').pop() : '–', `${H.kva} kVA${H.kva_assumed ? ` · ${p._t('assumed')}` : ''}`)}</div>`;
   const name = d.layout.meter || p._t('grid');
   return `${p._box(name, H.meter_age != null ? p._t('last_seen', { v: H.meter_age < 60 ? `${H.meter_age} s` : ehDelay(p, Math.round(H.meter_age / 60)) }) : '', tiles)}<div class="meters">${H.meters.map((m) => ehMeterBox(p, m)).join('')}</div>`;
 };

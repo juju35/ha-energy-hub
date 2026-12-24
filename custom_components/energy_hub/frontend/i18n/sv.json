@@ -313,6 +313,21 @@
   },
   "modules_auto": "Återställ automatiskt val",
   "modules_hint": "Välj flikar för alla. Mätningar och varningar fortsätter när du döljer en flik.",
+  "module": {
+    "production": "Kurvor, prognos och utbyte för varje takfall",
+    "batteries": "Laddning, hälsa och celler för varje batteri",
+    "losses": "Klippning, skuggor, smuts och varningar",
+    "finances": "Besparing, försäljning och återbetalning",
+    "meters": "Mätarställning och kostnad för el, vatten och gas",
+    "consumption": "Vad som drar ström och standby, från el köpt från nätet",
+    "budget": "Månadens räkning, från el köpt från nätet",
+    "order": "Ordning: {name}",
+    "up": "Flytta upp {name}",
+    "down": "Flytta ned {name}",
+    "unsaved": "Osparade ändringar",
+    "discard": "Ångra",
+    "found": "hittade"
+  },
   "subtabs": {
     "sources": "Källor",
     "installation": "Anläggning",

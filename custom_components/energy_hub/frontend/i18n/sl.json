@@ -313,6 +313,21 @@
   },
   "modules_auto": "Obnovi samodejno izbiro",
   "modules_hint": "Izberite zavihke za vse. Če skrijete zavihek, meritve in opozorila ostanejo aktivni.",
+  "module": {
+    "production": "Krivulje, napoved in donos vsake strešine",
+    "batteries": "Napolnjenost, stanje in celice vsake baterije",
+    "losses": "Rezanje, senčenje, umazanija in opozorila",
+    "finances": "Prihranki, prodaja in povračilo naložbe",
+    "meters": "Stanje in strošek elektrike, vode in plina",
+    "consumption": "Kaj porablja in poraba v pripravljenosti, glede na energijo iz omrežja",
+    "budget": "Račun za mesec, glede na energijo iz omrežja",
+    "order": "Vrstni red: {name}",
+    "up": "Premakni navzgor: {name}",
+    "down": "Premakni navzdol: {name}",
+    "unsaved": "Neshranjene spremembe",
+    "discard": "Zavrzi",
+    "found": "zaznani"
+  },
   "subtabs": {
     "sources": "Viri",
     "installation": "Naprava",

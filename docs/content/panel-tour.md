@@ -138,17 +138,29 @@ Without a known price, this tab gives the YAML to add.
 
 ![Meters tab](shot:home-meters|760)
 
-The power drawn now against your subscription, the day's highest power, the tariff period and the contract; then each meter with its index, the day, the month, its cost and the last 14 days. Water and gas show only when their meters were found.
+The power drawn now against your subscription, the day's highest power, the tariff period and the contract; then each meter with its index, the day, the month, its cost and the last 14 days. Water and gas show only when their meters were found. With solar panels, the first figure becomes the power you feed into the grid while you sell.
 
 > [!NOTE]
 > The use of water and gas is counted from the day their meters are read. Press **Rebuild from the recorder** in **Settings → Tariffs → History** to add the days before.
 
 ## Settings
 
+What Energy Hub detected and what you can change: see [Check what was detected](check-detection.md) and [Alerts and notifications](alerts.md).
+
 ### Modules
 
-An administrator can choose which tabs everyone sees. For example, keep **Production** and **Batteries**, check **Meters** and press **Save** to see configured water and gas meters alongside solar. **Consumption** and **Budget** use the existing household view: daily electricity purchases and their cost refer to grid imports, not total solar-powered demand.
+The tabs of the panel, for the whole household. Only administrators see this page.
 
-**Overview** and **Settings** always remain available. Hiding tabs does not stop measurements or alerts. If you hide **Losses**, the bell opens **Settings → Alerts**. Choose **Restore automatic tabs** to follow the detected installation again.
+![Settings, Modules](shot:settings-modules|760)
 
-What Energy Hub detected and what you can change: see [Check what was detected](check-detection.md) and [Alerts and notifications](alerts.md).
+- **Turn a tab on or off** with its switch, then press **Save**. **Overview** and **Settings** always stay.
+- **Change the order**: drag a tab by its handle (or press ↑ ↓ on it), and move a whole group with its arrows.
+- **Restore automatic tabs** shows again the tabs of what Energy Hub detected.
+
+With solar panels, **Meters** turns on by itself when a water or gas meter was detected. **Consumption** and **Budget** are off: they count the energy you buy from the grid, not everything your home uses.
+
+> [!EXAMPLE]
+> You never look at Finances but want your water index at hand: turn **Finances** off, drag **Meters** first in its group, press the ↑ of **Home**, then **Save**. Meters is now the tab right after Overview.
+
+> [!NOTE]
+> Hiding a tab stops neither its measurements nor its alerts. When **Losses** is hidden, the bell opens **Settings → Alerts**.

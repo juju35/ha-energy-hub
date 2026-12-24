@@ -436,6 +436,11 @@ def _savings(
 
 
 # ---- meters
+def has_utility_meters(inst: Installation) -> bool:
+    """Whether a water or a gas meter was found."""
+    return any(inst.roles.get(role) for kind, role in METERS.items() if kind != "electricity")
+
+
 def _meters(
     history: History,
     inst: Installation,

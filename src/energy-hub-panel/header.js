@@ -11,17 +11,37 @@ const EH_STATE = {
 };
 const EH_LED = { off: '#1fa862', peak: '#f2a516', red: '#e03b3b', none: '#8b9a2b' };
 
-/** Keep the current view's order and append the other view's modules before Settings. */
-export const ehModuleTabs = (d) => {
-  const [base, extra] = d.home ? [EH_HOME_TABS, EH_TABS] : [EH_TABS, EH_HOME_TABS];
-  return [...base.slice(1, -1), ...extra.filter(([key]) => !base.some(([k]) => k === key))];
+/** The modules (tabs that can be turned off) by group: the household ones only for a home without solar panels. */
+const EH_MODULE_GROUPS = [
+  { key: 'solar', icon: 'solar-power-variant', modules: ['production', 'batteries', 'losses', 'finances'] },
+  { key: 'home', icon: 'home-lightning-bolt-outline', modules: ['meters', 'consumption', 'budget'] },
+];
+const ehModuleGroups = (d) => {
+  if (!d.home) return EH_MODULE_GROUPS;
+  const modules = EH_HOME_TABS.slice(1, -1).map(([key]) => key).filter((key) => key !== 'batteries' || d.batteries.items.length);
+  return [{ ...EH_MODULE_GROUPS[1], modules }];
 };
 
-export const ehTabs = (d) => {
-  if (!Array.isArray(d.panel_modules)) return d.home ? EH_HOME_TABS.filter(([k]) => k !== 'batteries' || d.batteries.items.length) : EH_TABS;
-  const chosen = ehModuleTabs(d).filter(([key]) => d.panel_modules.includes(key));
-  return [EH_TABS[0], ...chosen, EH_TABS.at(-1)];
+/** The modules turned on, in the order of their tabs: the household's choice, else what was detected. */
+const ehModulesOn = (d) => {
+  const groups = ehModuleGroups(d);
+  if (Array.isArray(d.panel_modules)) return d.panel_modules.filter((key) => groups.some((g) => g.modules.includes(key)));
+  return d.home ? groups[0].modules : [...EH_MODULE_GROUPS[0].modules, ...(d.utility_meters ? ['meters'] : [])];
 };
+
+/** What Settings > Modules shows: the groups and their modules in the order of the tabs, those turned off last. */
+export const ehModuleLayout = (d) => {
+  const on = ehModulesOn(d);
+  const rank = (key) => (on.includes(key) ? on.indexOf(key) : on.length);
+  return ehModuleGroups(d)
+    .map((g) => ({ ...g, modules: [...g.modules].sort((a, b) => rank(a) - rank(b)).map((key) => ({ key, on: on.includes(key) })) }))
+    .sort((a, b) => rank(a.modules[0].key) - rank(b.modules[0].key));
+};
+/** The choice a layout stands for: the modules turned on, group by group. */
+export const ehModuleChoice = (layout) => layout.flatMap((g) => g.modules.filter((m) => m.on).map((m) => m.key));
+
+const EH_TAB_ICONS = Object.fromEntries([...EH_HOME_TABS, ...EH_TABS]);
+export const ehTabs = (d) => ['overview', ...ehModuleChoice(ehModuleLayout(d)), 'settings'].map((key) => [key, EH_TAB_ICONS[key]]);
 
 export const ehAlertsTab = (d) => ehTabs(d).some(([key]) => key === 'losses') ? 'losses' : 'settings';
 

@@ -252,6 +252,8 @@ async def test_panel_modules_and_automatic_reset(hass: HomeAssistant, hass_ws_cl
         await client.send_json_auto_id({"type": "energy_hub/set_panel_modules", "panel_modules": choice})
         assert (await client.receive_json())["result"] == {"panel_modules": choice}
         assert entry.options.get("panel_modules") == choice
+        # The snapshot follows at once, in the order chosen
+        assert coordinator.data.get("panel_modules") == choice
     assert "panel_modules" not in entry.options
     assert entry.runtime_data is coordinator
     for invalid in (["settings"], ["budget", "budget"], "meters"):

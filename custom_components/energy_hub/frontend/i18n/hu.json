@@ -313,6 +313,21 @@
   },
   "modules_auto": "Automatikus kiválasztás visszaállítása",
   "modules_hint": "Válassz lapokat mindenki számára. A lap elrejtése nem állítja le a méréseket és a riasztásokat.",
+  "module": {
+    "production": "Görbék, előrejelzés és hozam tetősíkonként",
+    "batteries": "Töltöttség, állapot és cellák akkumulátoronként",
+    "losses": "Levágás, árnyék, szennyeződés és riasztások",
+    "finances": "Megtakarítás, betáplálás és megtérülés",
+    "meters": "Az áram, a víz és a gáz mérőállása és költsége",
+    "consumption": "Mi fogyaszt, és a készenléti fogyasztás, a hálózatból vett energia alapján",
+    "budget": "A havi számla, a hálózatból vett energia alapján",
+    "order": "Sorrend: {name}",
+    "up": "Feljebb: {name}",
+    "down": "Lejjebb: {name}",
+    "unsaved": "Nem mentett módosítások",
+    "discard": "Elvetés",
+    "found": "észlelve"
+  },
   "subtabs": {
     "sources": "Források",
     "installation": "Rendszer",
