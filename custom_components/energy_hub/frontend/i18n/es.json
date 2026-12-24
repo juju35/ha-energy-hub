@@ -311,6 +311,8 @@
     "soiling": "Suciedad",
     "cell_drift": "{battery}: celda {cell} en deriva"
   },
+  "modules_auto": "Restaurar selección automática",
+  "modules_hint": "Elige las pestañas para todos. Ocultar una pestaña no desactiva las mediciones ni las alertas.",
   "subtabs": {
     "sources": "Fuentes",
     "installation": "Instalación",

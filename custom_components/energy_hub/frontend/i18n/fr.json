@@ -311,6 +311,8 @@
     "soiling": "Encrassement",
     "cell_drift": "{battery} : cellule {cell} en dérive"
   },
+  "modules_auto": "Revenir au mode automatique",
+  "modules_hint": "Choisissez les onglets pour toute la maison. Masquer un onglet ne désactive ni les mesures ni les alertes.",
   "subtabs": {
     "sources": "Sources",
     "installation": "Installation",

@@ -140,4 +140,10 @@ The power drawn now against your subscription, the day's highest power, the tari
 
 ## Settings
 
+### Modules
+
+An administrator can choose which tabs everyone sees. For example, keep **Production** and **Batteries**, check **Meters** and press **Save** to see configured water and gas meters alongside solar. **Consumption** and **Budget** use the existing household view: daily electricity purchases and their cost refer to grid imports, not total solar-powered demand.
+
+**Overview** and **Settings** always remain available. Hiding tabs does not stop measurements or alerts. If you hide **Losses**, the bell opens **Settings → Alerts**. Choose **Restore automatic tabs** to follow the detected installation again.
+
 What Energy Hub detected and what you can change: see [Check what was detected](check-detection.md) and [Alerts and notifications](alerts.md).

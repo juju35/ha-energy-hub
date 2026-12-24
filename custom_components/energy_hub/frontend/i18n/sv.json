@@ -311,6 +311,8 @@
     "soiling": "Smuts",
     "cell_drift": "{battery}: cell {cell} driver"
   },
+  "modules_auto": "Återställ automatiskt val",
+  "modules_hint": "Välj flikar för alla. Mätningar och varningar fortsätter när du döljer en flik.",
   "subtabs": {
     "sources": "Källor",
     "installation": "Anläggning",

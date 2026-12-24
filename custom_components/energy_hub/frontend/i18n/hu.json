@@ -311,6 +311,8 @@
     "soiling": "Szennyeződés",
     "cell_drift": "{battery}: a(z) {cell}. cella sodródik"
   },
+  "modules_auto": "Automatikus kiválasztás visszaállítása",
+  "modules_hint": "Válassz lapokat mindenki számára. A lap elrejtése nem állítja le a méréseket és a riasztásokat.",
   "subtabs": {
     "sources": "Források",
     "installation": "Rendszer",

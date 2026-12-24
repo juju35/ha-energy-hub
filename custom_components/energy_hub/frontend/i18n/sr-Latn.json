@@ -311,6 +311,8 @@
     "soiling": "Prljavština",
     "cell_drift": "{battery}: ćelija {cell} odstupa"
   },
+  "modules_auto": "Vrati automatski izbor",
+  "modules_hint": "Izaberite kartice za sve. Skrivanje kartice ne isključuje merenja ni upozorenja.",
   "subtabs": {
     "sources": "Izvori",
     "installation": "Instalacija",

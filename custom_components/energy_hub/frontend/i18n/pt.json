@@ -311,6 +311,8 @@
     "soiling": "Sujidade",
     "cell_drift": "{battery}: célula {cell} em deriva"
   },
+  "modules_auto": "Restaurar seleção automática",
+  "modules_hint": "Escolha os separadores para todos. Ocultar um separador não desativa as medições nem os alertas.",
   "subtabs": {
     "sources": "Fontes",
     "installation": "Instalação",

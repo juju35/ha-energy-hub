@@ -311,6 +311,8 @@
     "soiling": "Umazanija",
     "cell_drift": "{battery}: celica {cell} odstopa"
   },
+  "modules_auto": "Obnovi samodejno izbiro",
+  "modules_hint": "Izberite zavihke za vse. Če skrijete zavihek, meritve in opozorila ostanejo aktivni.",
   "subtabs": {
     "sources": "Viri",
     "installation": "Naprava",

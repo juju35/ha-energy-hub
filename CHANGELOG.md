@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.25.0 - 2026-12-24
+
+### Features
+- Administrators can choose tabs for the household in Settings → Modules, including water and gas meters alongside solar production.
+
 ## 1.24.1 - 2026-12-24
 
 ### Fixes

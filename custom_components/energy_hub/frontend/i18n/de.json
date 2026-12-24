@@ -311,6 +311,8 @@
     "soiling": "Verschmutzung",
     "cell_drift": "{battery}: Zelle {cell} driftet"
   },
+  "modules_auto": "Automatische Auswahl wiederherstellen",
+  "modules_hint": "Wähle die Tabs für alle aus. Messungen und Warnungen bleiben auch bei ausgeblendeten Tabs aktiv.",
   "subtabs": {
     "sources": "Quellen",
     "installation": "Anlage",

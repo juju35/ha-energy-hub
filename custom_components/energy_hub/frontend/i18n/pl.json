@@ -311,6 +311,8 @@
     "soiling": "Zabrudzenie",
     "cell_drift": "{battery}: ogniwo {cell} dryfuje"
   },
+  "modules_auto": "Przywróć automatyczny wybór",
+  "modules_hint": "Wybierz karty dla wszystkich. Ukrycie karty nie wyłącza pomiarów ani alertów.",
   "subtabs": {
     "sources": "Źródła",
     "installation": "Instalacja",

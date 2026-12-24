@@ -311,6 +311,8 @@
     "soiling": "Netīrumi",
     "cell_drift": "{battery}: šūna {cell} novirzās"
   },
+  "modules_auto": "Atjaunot automātisko atlasi",
+  "modules_hint": "Izvēlieties cilnes visiem. Paslēpjot cilni, mērījumi un brīdinājumi paliek aktīvi.",
   "subtabs": {
     "sources": "Avoti",
     "installation": "Iekārta",

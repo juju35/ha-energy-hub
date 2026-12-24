@@ -3,7 +3,7 @@ import { EH_ICONS, ENERGY_HUB_PANEL_VERSION, ehCopyText } from "./core.js";
 import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehTicks, ehTint } from "./colours-helpers.js";
 import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
-import { ehHeader, ehTabs } from "./header.js";
+import { ehAlertsTab, ehHeader, ehModuleTabs, ehTabs } from "./header.js";
 import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHomeOverview } from "./home-view.js";
 import { EH_CSS } from "./styles.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
@@ -295,7 +295,7 @@ export class EnergyHubPanel extends HTMLElement {
       const color = a.severity === 'error' ? EH_RED : a.severity === 'info' ? EH_BLUE : EH_AMBER;
       const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline' }[a.kind];
       const fill = (s) => Object.entries(p).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), s);
-      return `<button class="alert" ${this._data.home ? 'data-tab="settings" data-alerts' : 'data-tab="losses"'}><div class="pa" style="${ehTint(color)}">${ehIcon(icon, 18)}</div><div class="tt"><div class="a1">${ehEsc(fill(tpl[0]))}</div><div class="a2" style="color:${ehInk(color)}">${ehEsc(fill(tpl[1]))}</div></div>${ehIcon('chevron-right', 18)}</button>`;
+      return `<button class="alert" ${ehAlertsTab(this._data) === 'settings' ? 'data-tab="settings" data-alerts' : 'data-tab="losses"'}><div class="pa" style="${ehTint(color)}">${ehIcon(icon, 18)}</div><div class="tt"><div class="a1">${ehEsc(fill(tpl[0]))}</div><div class="a2" style="color:${ehInk(color)}">${ehEsc(fill(tpl[1]))}</div></div>${ehIcon('chevron-right', 18)}</button>`;
     });
     return `<div class="grid-auto">${tiles.join('')}</div>`;
   }
@@ -1213,12 +1213,42 @@ export class EnergyHubPanel extends HTMLElement {
 
   // ---------- Settings
   _settingsTab() {
-    const subs = ['sources', 'installation', 'tariffs', 'alerts', 'yaml'];
+    const subs = ['sources', ...(this._hass?.user?.is_admin ? ['modules'] : []), 'installation', 'tariffs', 'alerts', 'yaml'];
     const sub = subs.includes(this._sub) ? this._sub : 'sources';
-    const nav = `<div class="subtabs">${subs.map((k) => `<button class="${sub === k ? 'on' : ''}" data-sub="${k}">${ehEsc(this._t(`subtabs.${k}`))}</button>`).join('')}<button class="round refresh-inline" data-action="refresh" aria-label="Refresh">${ehIcon('refresh', 16)}</button></div>`;
+    const nav = `<div class="subtabs">${subs.map((k) => `<button class="${sub === k ? 'on' : ''}" data-sub="${k}">${ehEsc(this._t(k === 'modules' ? k : `subtabs.${k}`))}</button>`).join('')}<button class="round refresh-inline" data-action="refresh" aria-label="Refresh">${ehIcon('refresh', 16)}</button></div>`;
     this._snips = [];
-    const body = { sources: this._setSources, installation: this._setInstallation, tariffs: this._setTariffs, alerts: this._setAlerts, yaml: this._setYaml }[sub].call(this);
+    const body = { sources: this._setSources, modules: this._setModules, installation: this._setInstallation, tariffs: this._setTariffs, alerts: this._setAlerts, yaml: this._setYaml }[sub].call(this);
     return nav + body;
+  }
+
+  _setModules() {
+    const selected = this._moduleDraft ?? ehTabs(this._data).map(([key]) => key);
+    const disabled = this._savingModules ? ' disabled' : '';
+    const rows = ehModuleTabs(this._data).map(([key, icon]) =>
+      `<label class="module-choice">${ehIcon(icon, 20)}${ehEsc(this._t(`tabs.${key}`))}<input type="checkbox" data-module="${key}"${selected.includes(key) ? ' checked' : ''}${disabled}></label>`,
+    ).join('');
+    const controls = `<div class="entbar">
+      <button class="copy" data-modules="save"${disabled}>${ehIcon('check', 14)} ${ehEsc(this._t('entities_save'))}</button>
+      <button class="copy ghost" data-modules="auto"${disabled}>${ehEsc(this._t('modules_auto'))}</button>
+      <span class="hint" role="status">${ehEsc(this._modulesMessage || '')}</span></div>`;
+    return this._box(this._t('modules'), '', `<p class="hint">${ehEsc(this._t('modules_hint'))}</p><div class="grid-auto">${rows}</div>${controls}`);
+  }
+
+  async _saveModules(choice) {
+    if (this._savingModules || !this._hass?.user?.is_admin) return;
+    this._savingModules = true;
+    this._modulesMessage = '';
+    this._render();
+    try {
+      await this._hass.callWS({ type: 'energy_hub/set_panel_modules', panel_modules: choice });
+      this._moduleDraft = null;
+      this._modulesMessage = this._t('entities_saved');
+    } catch (err) {
+      this._modulesMessage = [this._t('entities_failed'), err?.message].filter(Boolean).join(' · ');
+    } finally {
+      this._savingModules = false;
+      this._render();
+    }
   }
 
   _snip(yaml) {
@@ -1672,11 +1702,15 @@ export class EnergyHubPanel extends HTMLElement {
       // A tab of the other view (an old link, a home whose panels were just found) shows the Overview.
       if (!ehTabs(this._data).some(([k]) => k === this._tab)) this._tab = 'overview';
       this._snips = [];
-      const content = this._data.home
-        ? { overview: ehHomeOverview, consumption: ehHomeConsumption, budget: ehHomeBudget, meters: ehHomeMeters }[this._tab]
-        : { overview: this._overview, production: this._production, losses: this._losses, finances: this._finances }[this._tab];
-      const shared = { batteries: this._batteries, settings: this._settingsTab }[this._tab];
-      body = `${this._header()}<main class="${this._data.home ? 'home' : ''}">${(shared || content).call(this, this)}</main>`;
+      const content = {
+        overview: this._data.home ? ehHomeOverview : this._overview,
+        consumption: ehHomeConsumption, budget: ehHomeBudget, meters: ehHomeMeters,
+        production: this._production, losses: this._losses, finances: this._finances,
+        batteries: this._batteries, settings: this._settingsTab,
+      }[this._tab];
+      const imports = this._data.household && ['consumption', 'budget'].includes(this._tab)
+        ? `<div class="hint">${ehEsc(this._t('role.grid_import_energy'))}</div>` : '';
+      body = `${this._header()}<main class="${this._data.home ? 'home' : ''}">${imports}${content.call(this, this)}</main>`;
     }
     const scroll = this.shadowRoot.querySelector('.scroll');
     const top = scroll?.scrollTop || 0;
@@ -1693,11 +1727,28 @@ export class EnergyHubPanel extends HTMLElement {
       }
     }, { passive: true });
     this._bind();
+    for (const active of this.shadowRoot.querySelectorAll('.tab.on, .tabpill.on')) {
+      const strip = active.parentElement;
+      if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft = active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
+    }
     if (chartFocus) this.shadowRoot.querySelector('svg.curve .hit')?.focus({ preventScroll: true });
   }
 
   _bind() {
     const root = this.shadowRoot;
+    const choices = [...root.querySelectorAll('[data-module]')];
+    const selected = () => choices.filter((el) => el.checked).map((el) => el.dataset.module);
+    for (const el of choices) {
+      el.addEventListener('change', () => {
+        this._moduleDraft = selected();
+        this._modulesMessage = '';
+        const status = root.querySelector('.entbar [role="status"]');
+        if (status) status.textContent = '';
+      });
+    }
+    for (const el of root.querySelectorAll('[data-modules]')) {
+      el.addEventListener('click', () => this._saveModules(el.dataset.modules === 'auto' ? null : selected()));
+    }
     for (const el of root.querySelectorAll('[data-tab]')) {
       el.addEventListener('click', () => {
         // The bell and the alerts of a home without solar open the alerts of the settings.

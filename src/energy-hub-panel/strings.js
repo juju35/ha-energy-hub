@@ -196,6 +196,8 @@ export const EH_I18N = {
     low: 'low',
     measured_short: 'measured',
     modules: 'Modules',
+    modules_auto: 'Restore automatic tabs',
+    modules_hint: 'Choose tabs for everyone. Hiding a tab keeps its measurements and alerts active.',
     modules_x_cells: '{m} modules × {c} cells',
     n_cells: '{n} cells',
     n_days: '{n} days',

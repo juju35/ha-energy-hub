@@ -11,8 +11,19 @@ const EH_STATE = {
 };
 const EH_LED = { off: '#1fa862', peak: '#f2a516', red: '#e03b3b', none: '#8b9a2b' };
 
-/** The tabs of the view: with solar panels, or without (Batteries only when there is one). */
-export const ehTabs = (d) => (d.home ? EH_HOME_TABS.filter(([k]) => k !== 'batteries' || d.batteries.items.length) : EH_TABS);
+/** Keep the current view's order and append the other view's modules before Settings. */
+export const ehModuleTabs = (d) => {
+  const [base, extra] = d.home ? [EH_HOME_TABS, EH_TABS] : [EH_TABS, EH_HOME_TABS];
+  return [...base.slice(1, -1), ...extra.filter(([key]) => !base.some(([k]) => k === key))];
+};
+
+export const ehTabs = (d) => {
+  if (!Array.isArray(d.panel_modules)) return d.home ? EH_HOME_TABS.filter(([k]) => k !== 'batteries' || d.batteries.items.length) : EH_TABS;
+  const chosen = ehModuleTabs(d).filter(([key]) => d.panel_modules.includes(key));
+  return [EH_TABS[0], ...chosen, EH_TABS.at(-1)];
+};
+
+export const ehAlertsTab = (d) => ehTabs(d).some(([key]) => key === 'losses') ? 'losses' : 'settings';
 
 /** The hour of a level of EcoWatt that ends the tense stretch going on now, or null. */
 const ehTenseEnd = (p, home) => {
@@ -117,8 +128,7 @@ export const ehHeader = (p) => {
   const [top, bottom] = ehSceneSky(scene);
   const dark = p._dark ? 1 : 0;
   const tabs = ehTabs(d);
-  // The alerts live in the Losses tab, or in the settings of a home without solar.
-  const alertsTab = d.home ? 'settings' : 'losses';
+  const alertsTab = ehAlertsTab(d);
   const mark = (key) => key === alertsTab && d.alerts.length;
   const pills = tabs.map(([key, icon]) => `<button class="tabpill ${p._tab === key ? 'on' : ''}" data-tab="${key}" title="${ehEsc(p._t(`tabs.${key}`))}" aria-label="${ehEsc(p._t(`tabs.${key}`))}">${ehIcon(icon, 20)}${mark(key) && p._tab !== key ? '<span class="dot"></span>' : ''}</button>`).join('');
   const join = (parts) => ehEsc(parts.filter(Boolean).join(' · '));
@@ -134,7 +144,7 @@ export const ehHeader = (p) => {
             <div class="sub"><span class="long">${join(state.sub)}</span><span class="short">${join(state.brief)}</span></div>
           </div>
           <div class="tabpills">${pills}</div>
-          <button class="round bell" data-tab="${alertsTab}"${d.home ? ' data-alerts' : ''} aria-label="${ehEsc(p._t('alerts_label'))}">${ehIcon('bell-outline', 18)}${d.alerts.length ? `<span class="count" style="background:${EH_RED}">${d.alerts.length}</span>` : ''}</button>
+          <button class="round bell" data-tab="${alertsTab}"${alertsTab === 'settings' ? ' data-alerts' : ''} aria-label="${ehEsc(p._t('alerts_label'))}">${ehIcon('bell-outline', 18)}${d.alerts.length ? `<span class="count" style="background:${EH_RED}">${d.alerts.length}</span>` : ''}</button>
           <button class="round refresh" data-action="refresh" aria-label="Refresh">${ehIcon('refresh', 18)}</button>
         </div>
       </header>

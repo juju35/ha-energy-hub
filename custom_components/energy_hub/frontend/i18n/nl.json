@@ -311,6 +311,8 @@
     "soiling": "Vervuiling",
     "cell_drift": "{battery}: cel {cell} drijft af"
   },
+  "modules_auto": "Automatische selectie herstellen",
+  "modules_hint": "Kies tabbladen voor iedereen. Metingen en meldingen blijven actief als je een tabblad verbergt.",
   "subtabs": {
     "sources": "Bronnen",
     "installation": "Installatie",
