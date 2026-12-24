@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.25.1 - 2026-12-24
+
+### Fixes
+- The panel's header and charts follow a switch between the light and dark modes at once, without waiting for the next reading.
+
 ## 1.25.0 - 2026-12-24
 
 ### Features

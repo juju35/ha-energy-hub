@@ -69,9 +69,12 @@ export class EnergyHubPanel extends HTMLElement {
   set hass(hass) {
     haPanelContrast(this, hass);
     const first = !this._hass;
+    const dark = this._dark;
     this._hass = hass;
     this._loadLang();
     if (first) this._connect();
+    // Switched between light and dark: the header's scene and the charts' colours follow.
+    else if (dark !== this._dark) this._softRender();
   }
 
   get hass() {
@@ -101,17 +104,22 @@ export class EnergyHubPanel extends HTMLElement {
     this._unsub = null;
   }
 
+  /** Draws the page again without interrupting what is being done on it. */
+  _softRender() {
+    // Typing in the Entities form: wait for the field to lose focus, or the 30-second push would wipe it.
+    // Dragging across today's chart: wait for the drag to end, or the render would drop the pointer (#81).
+    // Dragging a module: the release draws the new data anyway.
+    if (this._moduleDrag) return;
+    if (this._chartPointer != null || this._chartTouch || this.shadowRoot.activeElement?.classList?.contains('entin')) this._renderLater = true;
+    else this._render();
+  }
+
   async _connect(quiet = false) {
     try {
       this._unsub = this._hass.connection.subscribeMessage(
         (data) => {
           this._data = data;
-          // Typing in the Entities form: wait for the field to lose focus, or the 30-second push would wipe it.
-          // Dragging across today's chart: wait for the drag to end, or the render would drop the pointer (#81).
-          // Dragging a module: the release draws the new data anyway.
-          if (this._moduleDrag) return;
-          if (this._chartPointer != null || this._chartTouch || this.shadowRoot.activeElement?.classList?.contains('entin')) this._renderLater = true;
-          else this._render();
+          this._softRender();
         },
         { type: 'energy_hub/subscribe' },
       );
