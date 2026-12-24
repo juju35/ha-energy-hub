@@ -123,6 +123,12 @@ class UnitSource:
 
 
 @dataclass(slots=True)
+class ModuleSource:
+    name: str
+    sensors: dict[str, str]
+
+
+@dataclass(slots=True)
 class BatterySource:
     key: str
     name: str
@@ -153,6 +159,7 @@ class BatterySource:
     cells_per_module: int | None = None
     # "dc" or "ac" when the YAML says so; None: guessed from the platform.
     coupling: str | None = None
+    modules: list[ModuleSource] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -268,6 +275,8 @@ class Installation:
                 if e
             }
             ids |= set(b.cells) | set(b.cell_temperatures)
+            for module in b.modules:
+                ids.update(module.sensors.values())
         for c in self.consumers:
             ids |= {e for e in (c.power, c.energy) if e}
         return ids
@@ -824,6 +833,31 @@ def _fronius_power(inst: Installation, entries: list[er.RegistryEntry]) -> None:
                     battery.discharge_power = discharge
 
 
+def _zendure_modules(inst: Installation, entries: list[er.RegistryEntry], devices: dr.DeviceRegistry) -> None:
+    """Attach child packs to their controller, never to the fleet as extra batteries."""
+    by_soc = {b.soc: b for b in inst.batteries if b.soc and b.platform == "zendure_ha"}
+    parents: dict[str, BatterySource] = {}
+    packs: dict[str, dict[str, str]] = {}
+    metrics = {"soc_level", "power", "total_vol", "max_temp", "min_vol", "max_vol", "delta_voltage"}
+    for entry in entries:
+        if not entry.device_id or entry.domain != "sensor":
+            continue
+        if entry.entity_id in by_soc:
+            parents[entry.device_id] = by_soc[entry.entity_id]
+        # Zendure's translation keys survive entity renames and translated object IDs.
+        if entry.translation_key in metrics:
+            packs.setdefault(entry.device_id, {})[entry.translation_key] = entry.entity_id
+    for device_id, sensors in packs.items():
+        device = devices.async_get(device_id)
+        if not device or device.via_device_id not in parents or "soc_level" not in sensors:
+            continue
+        parent = parents[device.via_device_id]
+        name = device.name_by_user or device.name or device.model or f"M{len(parent.modules) + 1}"
+        parent.modules.append(ModuleSource(name, sensors))
+    for battery in parents.values():
+        battery.modules.sort(key=lambda module: _natural(module.name))
+
+
 def discover(
     hass: HomeAssistant, cfg: HubConfig, prefs: dict[str, Any] | None, profiles: list[Profile]
 ) -> Installation:
@@ -849,6 +883,7 @@ def discover(
     all_ids = [e.entity_id for e in entries] + [s.entity_id for s in hass.states.async_all("sensor")]
     _apply_yaml(cfg, inst, sorted(set(all_ids)), {e.entity_id: e.platform for e in entries})
     _fronius_power(inst, by_platform.get("fronius", []))
+    _zendure_modules(inst, by_platform.get("zendure_ha", []), dev_reg)
     _weather(hass, cfg, inst, entries)
     _tariff(inst)
     _ecowatt(inst, entries)

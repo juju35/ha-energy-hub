@@ -840,11 +840,36 @@ export class EnergyHubPanel extends HTMLElement {
     </div></div>`;
     let o = this._box(b.name, b.platform, head);
     o += `<div class="grid2">${this._box(this._t('soc_today'), b.soc_projection?.length ? this._t('projection_dashed') : '', this._socChart(b))}${this._box(this._t('soh_3y'), b.soh_trend ? this._t('per_year', { v: `${this._num(b.soh_trend.per_year, 2)} %` }) : '', this._sohChart(b))}</div>`;
-    if (b.modules?.length) {
-      const mods = b.modules.map((m) => `<div class="tile">${this._miniBattery(m.soc, b.state)}<div class="tt"><div class="a1">${ehEsc(m.name)}</div><div class="t3">${m.soc != null ? this._pct(m.soc / 100) : '–'}${m.voltage != null ? ` · ${this._num(m.voltage, 1)} V` : ''}${m.temperature != null ? ` · ${this._num(m.temperature, 1)} °C` : ''}</div></div></div>`).join('');
-      o += this._box(this._t('modules'), `${b.modules.length}`, `<div class="grid-auto">${mods}</div>`);
-    }
+    if (b.modules?.length) o += this._modules(b);
     return o + this._cells(b);
+  }
+
+  _modules(b) {
+    const modules = b.modules;
+    // Compare only reported values; ties are not outliers when every pack reads the same.
+    const highest = (key) => {
+      const values = modules.map((m) => m[key]).filter(Number.isFinite);
+      return Math.max(...values) > Math.min(...values) ? Math.max(...values) : null;
+    };
+    const hottest = highest('temperature');
+    const widest = highest('spread_mv');
+    const max = ehEsc(this._t('max'));
+    const tiles = modules.map((m) => {
+      const stats = [m.soc != null ? this._pct(m.soc / 100) : '–'];
+      if (m.voltage != null) stats.push(`${this._num(m.voltage, 1)} V`);
+      if (m.power_kw != null) stats.push(`${this._num(m.power_kw * 1000, 0)} W`);
+      if (m.temperature != null) stats.push(`${this._num(m.temperature, 1)} °C${m.temperature === hottest ? ` (${max})` : ''}`);
+      const limits = [];
+      if (m.min_v != null) limits.push(`${ehEsc(this._t('min'))} ${this._num(m.min_v, 3)} V`);
+      if (m.max_v != null) limits.push(`${max} ${this._num(m.max_v, 3)} V`);
+      let detail = limits.length ? `<div class="t3">${ehEsc(this._t('cells'))} · ${limits.join(' · ')}</div>` : '';
+      if (m.spread_mv != null) {
+        const top = m.spread_mv === widest;
+        detail += `<div class="t3"><span class="sw" style="background:${top ? EH_AMBER : EH_TEAL}"></span> ${ehEsc(this._t('spread'))} ${this._num(m.spread_mv, 0)} mV${top ? ` (${max})` : ''}</div>`;
+      }
+      return `<div class="tile">${m.soc != null ? this._miniBattery(m.soc, b.state) : ''}<div class="tt" style="overflow-wrap:anywhere"><div class="a1">${ehEsc(m.name)}</div><div class="t3">${stats.join(' · ')}</div>${detail}</div></div>`;
+    });
+    return this._box(this._t('modules'), `${modules.length}`, `<div class="grid-auto">${tiles.join('')}</div>`);
   }
 
   _socChart(b) {

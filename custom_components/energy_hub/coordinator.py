@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import time
 from datetime import timedelta
 from functools import partial
@@ -44,6 +45,7 @@ from .sources import (
     PROFILES_DIR,
     BatterySource,
     Installation,
+    ModuleSource,
     discover,
     drop_unused_units,
     has_solar,
@@ -151,6 +153,37 @@ def energy_kwh(state: State | None) -> float | None:
         _NO_UNIT_WARNED.add(state.entity_id)
         _LOGGER.warning("%s has no energy unit (Wh, kWh, MWh): its value is read as kWh", state.entity_id)
     return value * ENERGY_FACTORS.get(unit, 1.0)
+
+
+def _module_reading(hass: HomeAssistant, module: ModuleSource) -> dict[str, Any]:
+    """Live telemetry only: cell extrema are not a list of individual cells."""
+    values = {}
+    for key, entity_id in module.sensors.items():
+        state = hass.states.get(entity_id)
+        value = power_kw(state) if key == "power" else _number(state)
+        if state is None or value is None or not math.isfinite(value):
+            continue
+        unit = state.attributes.get("unit_of_measurement")
+        if key == "max_temp" and unit == "°F":
+            value = (value - 32) / 1.8
+        elif key in ("total_vol", "min_vol", "max_vol", "delta_voltage") and unit == "mV":
+            value /= 1000
+        values[key] = value
+    low, high = values.get("min_vol"), values.get("max_vol")
+    spread = values.get("delta_voltage")
+    if low is not None and high is not None:
+        spread = high - low if high >= low > 0 else None
+    soc = values.get("soc_level")
+    return {
+        "name": module.name,
+        "soc": soc if soc is not None and 0 <= soc <= 100 else None,
+        "voltage": values.get("total_vol"),
+        "temperature": values.get("max_temp"),
+        "power_kw": values.get("power"),
+        "min_v": low,
+        "max_v": high,
+        "spread_mv": round(spread * 1000) if spread is not None and spread >= 0 else None,
+    }
 
 
 class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -460,6 +493,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     cells=cells,
                     cell_temps=[v for v in (_number(get(e)) for e in b.cell_temperatures) if v is not None],
                     cells_per_module=b.cells_per_module,
+                    modules=[_module_reading(self.hass, module) for module in b.modules],
                 )
             )
         batt = sum(b.power_kw or 0.0 for b in batteries)
