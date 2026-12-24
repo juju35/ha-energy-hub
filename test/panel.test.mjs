@@ -45,6 +45,23 @@ function panel(lang = 'en', data = snapshot) {
   return p;
 }
 
+test('module cards compare live readings without inventing cell data or missing values', () => {
+  const p = panel();
+  const modules = [
+    { name: '<one>', soc: 0, power_kw: -0.125, temperature: 22, min_v: 3.32, max_v: 3.34, spread_mv: 20 },
+    { name: 'two', temperature: 24, spread_mv: 10 },
+    { name: 'offline', temperature: null, spread_mv: null },
+  ];
+  const html = p._modules({ modules });
+  assert.match(html, /&lt;one&gt;/);
+  assert.match(html, /-125 W/);
+  assert.match(html, /3\.320 V.*3\.340 V/);
+  assert.match(html, /20 mV \(Max\)/);
+  assert.match(html, /24\.0 °C \(Max\)/);
+  assert.doesNotMatch(html, /10 mV \(Max\)|22\.0 °C \(Max\)|null|NaN|undefined/);
+  assert.doesNotMatch(p._modules({ modules: [modules[0], modules[0]] }), /\(Max\)/);
+});
+
 test('the version matches the manifest', () => {
   const manifest = JSON.parse(readFileSync(new URL('../custom_components/energy_hub/manifest.json', import.meta.url), 'utf8'));
   assert.equal(E.ENERGY_HUB_PANEL_VERSION, manifest.version);

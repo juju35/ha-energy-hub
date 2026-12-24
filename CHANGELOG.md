@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.25.0 - 2026-12-24
+
+### Features
+- Batteries shows the modules connected to each Zendure controller, including charge, power, temperature and cell voltage spread when available.
+
 ## 1.24.1 - 2026-12-24
 
 ### Fixes

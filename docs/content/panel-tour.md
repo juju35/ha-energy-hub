@@ -55,6 +55,11 @@ Are your panels doing their job?
 
 - **Fleet**: all your batteries together, whatever the brand: charge, net power, **autonomy** (how long they last at the current consumption, reserves kept) and the **internal exchange** (one battery charging another: energy lost for nothing, to avoid).
 - **Each battery**: level, **state of health** over 3 years, charge of the day, cycles, round-trip efficiency, temperature. A value marked **estimated** is computed by Energy Hub because the battery does not report it.
+- **Modules**: select a Zendure battery to compare the packs linked to its controller. Each card shows the readings available for that pack: charge, power, voltage, maximum temperature and the lowest and highest cell voltages. The packs are already part of the battery, so their power is not added again.
+
+> [!EXAMPLE]
+> A pack with cells between 3.32 V and 3.34 V has a spread of 20 mV. If another pack reads 10 mV, the 20 mV reading gets an amber marker and a **Max** label. This compares the packs, not a fault threshold. **Max** beside a temperature identifies the warmest pack. These summaries do not tell you which cell is highest or lowest.
+
 - **Cells** (with a BMS): a map of modules × cells. A cell that **drifts** away from the others is flagged, with the days left before the spread reaches the threshold (50 mV). *Follows the other cells: nothing to do* is the message you want.
 
 ![Battery cells](shot:cells|760)
