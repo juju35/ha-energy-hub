@@ -35,9 +35,9 @@ async def test_zendure_children(hass: HomeAssistant) -> None:
         pack = devices.async_get_or_create(
             config_entry_id=entry.entry_id,
             identifiers={(PLATFORM, f"pack_{name}")},
-            via_device=(PLATFORM, name),
             name=f"pack_{name}",
         )
+        devices.async_update_device(pack.id, via_device_id=parent.id)
         sensor(pack, "soc_level", 0, "%", "renamed")
         sensor(pack, "power", -125, "W")
         sensor(pack, "max_temp", 68, "°F")
