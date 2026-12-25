@@ -240,6 +240,12 @@
     },
     "alert_appliance_drift": {
       "message": "{name} jau divas nedēļas tērē par {ratio} % vairāk nekā parasti."
+    },
+    "energy_electricity": {
+      "message": "Elektrība"
+    },
+    "energy_gas": {
+      "message": "Gāze"
     }
   },
   "services": {

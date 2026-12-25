@@ -20,6 +20,28 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+def _store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, float]]:
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.surplus.{entry_id}")
+
+
+async def _switch(hass: HomeAssistant, entity: str, *, on: bool) -> bool:
+    service = SERVICE_TURN_ON if on else SERVICE_TURN_OFF
+    try:
+        await hass.services.async_call(entity.partition(".")[0], service, {"entity_id": entity}, blocking=True)
+    except HomeAssistantError as err:
+        _LOGGER.warning("Energy Hub: %s could not be switched with the surplus: %s", entity, err)
+        return False
+    return True
+
+
+async def async_forget(hass: HomeAssistant, entry_id: str) -> None:
+    """The integration is removed: what it had started is stopped."""
+    store = _store(hass, entry_id)
+    for entity in await store.async_load() or {}:
+        await _switch(hass, entity, on=False)
+    await store.async_remove()
+
+
 class SurplusSharing:
     def __init__(self, hass: HomeAssistant, coordinator: EnergyHubCoordinator) -> None:
         self.hass = hass
@@ -29,27 +51,23 @@ class SurplusSharing:
         self.sharing = Sharing([Device(d["entity"], d.get("name") or "", d["power"], d["minutes"]) for d in wanted])
         entry_id = coordinator.config_entry.entry_id
         # What was started here, so that a restart does not forget to stop it.
-        self.store: Store[dict[str, float]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.surplus.{entry_id}")
+        self.store = _store(hass, entry_id)
 
     async def async_load(self) -> None:
-        if not self.sharing.devices:
-            return
         known = {d.entity for d in self.sharing.devices}
-        started = await self.store.async_load() or {}
-        self.sharing.started = {e: t for e, t in started.items() if e in known}
-        # One taken off the list while it ran is stopped all the same.
-        for entity in set(started) - known:
-            await self._switch(entity, on=False)
+        self.sharing.started = dict(await self.store.async_load() or {})
+        # One taken off the list while it ran is stopped all the same, once its switch answers.
+        self.sharing.stopping = dict.fromkeys(set(self.sharing.started) - known, 0.0)
 
     def _on(self, entity: str) -> bool | None:
         state = self.hass.states.get(entity)
         return {STATE_ON: True, STATE_OFF: False}.get(state.state) if state else None
 
     async def async_update(self, t: float, reading: Reading | None) -> None:
-        if not self.sharing.devices:
+        if not self.sharing.devices and not self.sharing.started:
             return
         before = dict(self.sharing.started)
-        on = {d.entity: self._on(d.entity) for d in self.sharing.devices}
+        on = {e: self._on(e) for e in {*(d.entity for d in self.sharing.devices), *self.sharing.started}}
         if move := self.sharing.decide(t, reading.grid_kw if reading else None, on):
             entity, wanted = move
             if not await self._switch(entity, on=wanted) and wanted:
@@ -58,7 +76,7 @@ class SurplusSharing:
             await self.store.async_save(self.sharing.started)
 
     async def async_stop(self) -> None:
-        """Unloaded: nobody would stop them any more."""
+        """Disabled: nobody would stop them any more."""
         for entity in list(self.sharing.started):
             await self._switch(entity, on=False)
         if self.sharing.started:
@@ -66,13 +84,7 @@ class SurplusSharing:
             await self.store.async_save({})
 
     async def _switch(self, entity: str, *, on: bool) -> bool:
-        service = SERVICE_TURN_ON if on else SERVICE_TURN_OFF
-        try:
-            await self.hass.services.async_call(entity.partition(".")[0], service, {"entity_id": entity}, blocking=True)
-        except HomeAssistantError as err:
-            _LOGGER.warning("Energy Hub: %s could not be switched with the surplus: %s", entity, err)
-            return False
-        return True
+        return await _switch(self.hass, entity, on=on)
 
     def state(self) -> dict[str, Any] | None:
         """What the panel shows: the surplus, and each appliance in its order."""

@@ -7,7 +7,7 @@ Like the engine, everything here reads the History and the Installation; nothing
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from statistics import mean
 from typing import Any
 
@@ -180,7 +180,9 @@ def _utility(
     month = [_iso(today.replace(day=n)) for n in range(1, today.day + 1)]
     used = sum(meter_used(history, kind, k) or 0.0 for k in month)
     past = [
-        v for n in range(1, PROJECTION_DAYS + 1) if (v := meter_used(history, kind, _iso(today - timedelta(days=n))))
+        v
+        for n in range(1, PROJECTION_DAYS + 1)
+        if (v := meter_used(history, kind, _iso(today - timedelta(days=n)))) is not None
     ]
     today_used = meter_used(history, kind, _iso(today))
     projected = None
@@ -336,7 +338,7 @@ def alerts(
                 }
             )
         if (item.get("drift") or 0) >= DRIFT_ALERT:
-            out.append({"kind": "heating_drift", "severity": "warning", "ratio": item["drift"]})
+            out.append({"kind": "heating_drift", "severity": "warning", "ratio": item["drift"], "energy": kind})
     # The projection of the first days follows last month's weather more than this one's.
     parts = (utilities_["total"], home["month"], utilities_["tank"], *utilities_["items"])
     budgets = parts if today.day >= BUDGET_ALERT_DAY else []
@@ -381,18 +383,17 @@ def planner(
         total = forecast.get(_iso(day))
         if not total or not planes or latitude is None or longitude is None:
             return {}
-        midnight = datetime(day.year, day.month, day.day, tzinfo=now.tzinfo)
-        starts = [midnight + planning.SLOT * i for i in range(SLOTS_AHEAD)]
+        starts = planning.half_hours(datetime(day.year, day.month, day.day, tzinfo=now.tzinfo), SLOTS_AHEAD + 2)
+        starts = [s for s in starts if s.date() == day]
         shape = [clearsky_power(s + planning.SLOT / 2, latitude, longitude, planes) for s in starts]
-        return dict(zip(starts, planning.share_out(total, shape), strict=True))
+        # By instant: twice the same hour, the night the clocks go back.
+        return dict(zip((s.astimezone(UTC) for s in starts), planning.share_out(total, shape), strict=True))
 
     tomorrow = today + timedelta(days=1)
     made = production(today) | production(tomorrow)
     rows = []
     kinds: list[str] = []
-    first = planning.slot_start(now)
-    for i in range(SLOTS_AHEAD):
-        start = first + planning.SLOT * i
+    for start in planning.half_hours(planning.slot_start(now), SLOTS_AHEAD):
         if ahead:
             price = planning.slot_price(ahead, start)
         elif offer:
@@ -402,7 +403,7 @@ def planner(
         if price is None:
             continue
         levels = (reading.ecowatt.get(_iso(start.date())) or {}).get("hours") if reading else None
-        surplus = max(made.get(start, 0.0) - load, 0.0)
+        surplus = max(made.get(start.astimezone(UTC), 0.0) - load, 0.0)
         if offer and not ahead:
             minute = start.hour * 60 + start.minute
             color = colors.get(offer.color_day(start.date(), minute).isoformat()) if offer.colored else None
@@ -410,7 +411,7 @@ def planner(
             kinds.append("cheap" if off else "dear" if color in SCARCE else "normal")
         rows.append([start.isoformat(), _r(price, 4), _r(surplus, 3), bool(levels and (levels[start.hour] or 0) >= 2)])
     pv = forecast.get(_iso(tomorrow))
-    spare = sum(max(kwh - load, 0.0) for start, kwh in made.items() if start.date() == tomorrow)
+    spare = sum(max(kwh - load, 0.0) for start, kwh in made.items() if start.astimezone(now.tzinfo).date() == tomorrow)
     return {
         "slots": rows,
         # cheap, normal or dear, for each slot: the contract's periods, else where its price stands among them.

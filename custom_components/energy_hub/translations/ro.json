@@ -240,6 +240,12 @@
     },
     "alert_appliance_drift": {
       "message": "{name} consumă cu {ratio} % mai mult decât de obicei de două săptămâni."
+    },
+    "energy_electricity": {
+      "message": "Electricitate"
+    },
+    "energy_gas": {
+      "message": "Gaz"
     }
   },
   "services": {

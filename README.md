@@ -405,6 +405,7 @@ Good to know:
 
 - An appliance starts once the surplus covers its `power` over the last four readings, and stops when the home draws from the grid instead, after at least `minutes`. The home battery is served first.
 - Only what was started here is stopped here. What you switch on by hand is left alone; what you switch off by hand is not started again for an hour.
+- After a restart, what was started is followed again, and a stop that did not get through is asked again until the switch is off.
 - Only `switch` and `input_boolean` entities. Do not list an appliance that must not lose its power in the middle of a cycle.
 
 ### Your own profiles
@@ -473,7 +474,7 @@ The answer gives `start`, `end`, `cost`, `cost_now`, `saving`, `solar_kwh` and `
 
 ### Events
 
-`energy_hub_alert` is fired once per alert and per day, with `kind` (`clipping`, `string_lagging`, `shading`, `soiling`, `cell_drift`, `battery_exchange`, `leak`, `refill`, `long_flow`, `unusual_water`, `unusual_gas`, `heating_drift`, `tank`, `budget`, `standby`, `scarce_day`, `power`, `laundry`, `appliance_drift`, `stale`), `severity` and the details.
+`energy_hub_alert` is fired when an alert appears, once a day at most (an error that lasts, again after a day), with `kind` (`clipping`, `string_lagging`, `shading`, `soiling`, `cell_drift`, `battery_exchange`, `leak`, `refill`, `long_flow`, `unusual_water`, `unusual_gas`, `heating_drift`, `tank`, `budget`, `standby`, `scarce_day`, `power`, `laundry`, `appliance_drift`, `stale`), `severity` and the details.
 
 The same alerts are sent as notifications in Home Assistant's language: to `notify:` when set, otherwise through [Notify Hub](https://github.com/juju35/ha-notify-hub) when installed. Nothing is sent in demo mode.
 

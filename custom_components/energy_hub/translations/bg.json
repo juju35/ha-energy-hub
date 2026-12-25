@@ -240,6 +240,12 @@
     },
     "alert_appliance_drift": {
       "message": "{name} от две седмици харчи {ratio} % повече от обичайното."
+    },
+    "energy_electricity": {
+      "message": "Електричество"
+    },
+    "energy_gas": {
+      "message": "Газ"
     }
   },
   "services": {

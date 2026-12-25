@@ -36,6 +36,8 @@
 - **Sensors**: electricity price, next off-peak hours, cost of the day, cost and forecast of the month, standby use, solar surplus, solar forecast of tomorrow, use, cost and forecast of the water and the gas, and an off-peak hours binary sensor. Each is added once the home has what it shows.
 
 ### Fixes
+- An alert that lasts is told once, when it appears, instead of every day at midnight; an error is told again after a day.
+- The forecast of the water and the gas counts the days without any use, and what was used while Home Assistant was off is shared between these days: no more unusual use when it comes back.
 - A gas meter that already counts in kWh is priced with `price_kwh` as it is, no longer multiplied by the kWh of a m³.
 - The heating drift is judged only when it is cold: hot water alone no longer raises it in summer.
 - Meters: the cost of the electricity says it leaves out the subscription.

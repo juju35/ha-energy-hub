@@ -240,6 +240,12 @@
     },
     "alert_appliance_drift": {
       "message": "{name} uses {ratio} % more than usual over two weeks."
+    },
+    "energy_electricity": {
+      "message": "Electricity"
+    },
+    "energy_gas": {
+      "message": "Gas"
     }
   },
   "services": {

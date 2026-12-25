@@ -240,6 +240,12 @@
     },
     "alert_appliance_drift": {
       "message": "{name}: καταναλώνει {ratio} % παραπάνω από το συνηθισμένο εδώ και δύο εβδομάδες."
+    },
+    "energy_electricity": {
+      "message": "Ηλεκτρισμός"
+    },
+    "energy_gas": {
+      "message": "Αέριο"
     }
   },
   "services": {
