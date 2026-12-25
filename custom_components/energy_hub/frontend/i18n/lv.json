@@ -97,6 +97,22 @@
       "Neparasts ūdens patēriņš",
       "{use} dienā, nevis {usual}"
     ],
+    "suspected_leak": [
+      "Aizdomas par noplūdi",
+      "Dienas pēc kārtas virs ierastā: {days}"
+    ],
+    "high_use": [
+      "Liels patēriņš",
+      "Vairāk nekā {usual} pēdējā nolasītajā dienā"
+    ],
+    "away_use": [
+      "Patēriņš jūsu prombūtnes laikā",
+      "Dienas virs {usual}: {days}"
+    ],
+    "late_reading": [
+      "Rādījums kavējas",
+      "Dienas bez jauna rādījuma: {days}"
+    ],
     "unusual_gas": [
       "Neparasts gāzes patēriņš",
       "{use} dienā, nevis {usual}"
@@ -500,6 +516,10 @@
     "stale": "Avots netiek atjaunināts",
     "leak": "Ūdens noplūde",
     "unusual_water": "Neparasts ūdens patēriņš",
+    "suspected_leak": "Aizdomas par noplūdi",
+    "high_use": "Liels patēriņš",
+    "away_use": "Patēriņš jūsu prombūtnes laikā",
+    "late_reading": "Rādījums kavējas",
     "unusual_gas": "Neparasts gāzes patēriņš",
     "heating_drift": "Apkure tērē vairāk",
     "appliance_drift": "Ledusskapis vai saldētava tērē vairāk",
@@ -522,6 +542,10 @@
     "stale": "izmantotā entītija nav pieejama 10 minūtes",
     "leak": "ūdens lietots katrā no pēdējām 24 stundām",
     "unusual_water": "diena ar vairāk nekā 2,5 reizes lielāku patēriņu nekā parasti un virs pēdējām 4 nedēļām",
+    "suspected_leak": "vairākas dienas pēc kārtas virs ierastā, iestatīts piegādātāja integrācijā",
+    "high_use": "pēdējā nolasītā diena virs ierastā, iestatīts piegādātāja integrācijā",
+    "away_use": "patēriņš prombūtnes laikā, kas iestatīta piegādātāja integrācijā",
+    "late_reading": "pēdējais rādījums vecāks, nekā iestatīts piegādātāja integrācijā",
     "unusual_gas": "diena ar vairāk nekā 2,5 reizes lielāku patēriņu nekā parasti un virs pēdējām 4 nedēļām",
     "heating_drift": "par 15 % vairāk 2 nedēļās nekā iepriekš tādos pašos laikapstākļos",
     "appliance_drift": "par 15 % vairāk 2 nedēļās, neskaitot sezonas siltumu",

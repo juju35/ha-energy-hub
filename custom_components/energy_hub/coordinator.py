@@ -467,7 +467,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         ignored = {e for role in unwatched for e in role_entities(inst, role)} | self._retired_devices()
         if not self.home_view:
             ignored |= {e for ids in inst.more_meters.values() for e in ids}
-        for entity_id in inst.entity_ids():
+        for entity_id in inst.entity_ids() - inst.supplier_ids():
             state = get(entity_id)
             if entity_id in ignored:
                 pass
@@ -610,6 +610,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 ecowatt=ecowatt_days([s for e in role_entities(inst, "ecowatt") if (s := get(e))], now),
                 meters=self._meters(),
                 more_meters=self._more_meters(),
+                suppliers=self._suppliers(),
                 price_ahead=ahead,
                 forecast_kwh=self._forecast_kwh(now),
                 outdoor_c=self._outdoor(),
@@ -719,6 +720,25 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     continue
                 unit = state.attributes.get("unit_of_measurement")
                 out[kind, entity_id] = value * ENERGY_FACTORS.get(unit, VOLUME_FACTORS.get(unit, 1.0))
+        return out
+
+    def _suppliers(self) -> dict[str, dict[str, Any]]:
+        """What the suppliers' integrations say of their meters: numbers (the volumes in m³), and for each alert the
+        attributes it gives when it is raised, False when it is not."""
+        out: dict[str, dict[str, Any]] = {}
+        for statistic_id, source in self.installation.suppliers.items():
+            values = out[statistic_id] = {}
+            for what, entity_id in source.entities.items():
+                state = self.hass.states.get(entity_id)
+                if entity_id.startswith("binary_sensor."):
+                    if state is not None and state.state in ("on", "off"):
+                        values[what] = state.state == "on" and {
+                            name: next((v for k in keys if (v := state.attributes.get(k)) is not None), None)
+                            for name, keys in source.attributes.items()
+                        }
+                elif (value := _number(state)) is not None:
+                    unit = state.attributes.get("unit_of_measurement")
+                    values[what] = value * VOLUME_FACTORS.get(unit, 1.0)
         return out
 
     def _meters(self) -> dict[str, tuple[float, str]]:
@@ -910,6 +930,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             try:
                 text = template.format(**alert_params(alert))
                 energy = texts.get(f"component.{DOMAIN}.exceptions.energy_{alert.get('energy')}.message")
+                # One of several meters goes by its own name.
+                energy = energy and (alert.get("name") or energy)
                 return f"{energy}: {text}" if energy else text
             except (KeyError, IndexError, ValueError):
                 pass
@@ -919,6 +941,10 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 HOUSEHOLD_TEXTS = {
     "leak": "Water may be leaking: at least {use} an hour, without a stop for {hours} hours.",
     "unusual_water": "Unusual water use: {use} in a day instead of {usual}.",
+    "suspected_leak": "Leak suspected. Days in a row above the usual: {days}.",
+    "high_use": "High use: over {usual} on the last day read.",
+    "away_use": "Use while you are away. Days over {usual}: {days}.",
+    "late_reading": "Reading overdue. Days without a new reading: {days}.",
     "unusual_gas": "Unusual gas use: {use} in a day instead of {usual}.",
     "heating_drift": "The heating uses {ratio} % more than usual for this weather.",
     "tank": "The heating tank reaches its reserve around {day}: time to order.",

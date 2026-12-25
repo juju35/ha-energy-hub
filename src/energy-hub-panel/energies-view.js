@@ -89,7 +89,7 @@ export const ehPowerBox = (p) => {
   return p._box(title, `${w.kva} kVA`, `<div class="mrow wide"><span>${ehEsc(p._t('mt.peak', { v: p._num(w.peak, 1) }))}</span>${ehStrip(w.peak / w.kva, colour)}<b>${ehEsc(p._pct(w.peak / w.kva))}</b></div><div class="t3" style="color:${ehInk(colour)}">${ehEsc(text)}</div>`);
 };
 
-export const ehWaterAlerts = (p) => p._alertTiles(['leak', 'refill', 'long_flow', 'unusual_water', 'unusual_gas', 'heating_drift']);
+export const ehWaterAlerts = (p) => p._alertTiles(['leak', 'refill', 'long_flow', 'unusual_water', 'unusual_gas', 'suspected_leak', 'high_use', 'away_use', 'late_reading', 'heating_drift']);
 
 // ---------- Budget: the month, all energies
 const ehLastYear = (p, kind) => {

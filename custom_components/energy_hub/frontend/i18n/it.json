@@ -97,6 +97,22 @@
       "Consumo d'acqua insolito",
       "{use} in un giorno invece di {usual}"
     ],
+    "suspected_leak": [
+      "Perdita sospetta",
+      "Giorni di fila sopra il solito: {days}"
+    ],
+    "high_use": [
+      "Consumo elevato",
+      "Oltre {usual} nell’ultimo giorno letto"
+    ],
+    "away_use": [
+      "Consumo durante la tua assenza",
+      "Giorni oltre {usual}: {days}"
+    ],
+    "late_reading": [
+      "Lettura in ritardo",
+      "Giorni senza una nuova lettura: {days}"
+    ],
     "unusual_gas": [
       "Consumo di gas insolito",
       "{use} in un giorno invece di {usual}"
@@ -500,6 +516,10 @@
     "stale": "Fonte non aggiornata",
     "leak": "Perdita d'acqua",
     "unusual_water": "Consumo d'acqua insolito",
+    "suspected_leak": "Perdita sospetta",
+    "high_use": "Consumo elevato",
+    "away_use": "Consumo durante la tua assenza",
+    "late_reading": "Lettura in ritardo",
     "unusual_gas": "Consumo di gas insolito",
     "heating_drift": "Riscaldamento in aumento",
     "appliance_drift": "Frigorifero o congelatore che consuma di più",
@@ -522,6 +542,10 @@
     "stale": "un'entità usata non disponibile da 10 minuti",
     "leak": "acqua prelevata in ognuna delle ultime 24 ore",
     "unusual_water": "un giorno a più di 2,5 volte il solito e sopra le ultime 4 settimane",
+    "suspected_leak": "più giorni di fila sopra il solito, secondo l’integrazione del fornitore",
+    "high_use": "l’ultimo giorno letto sopra il solito, secondo l’integrazione del fornitore",
+    "away_use": "un consumo durante l’assenza impostata nell’integrazione del fornitore",
+    "late_reading": "l’ultima lettura più vecchia del limite impostato nell’integrazione del fornitore",
     "unusual_gas": "un giorno a più di 2,5 volte il solito e sopra le ultime 4 settimane",
     "heating_drift": "15 % in più in 2 settimane rispetto a prima con lo stesso tempo",
     "appliance_drift": "15 % in più in 2 settimane, tolto il caldo della stagione",

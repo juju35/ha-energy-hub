@@ -1,0 +1,21 @@
+name: Veolia Compteur
+platform: veolia_compteur
+status: beta
+url: https://github.com/damien51/ha-veolia-compteur
+# Its water comes from the Energy dashboard, as statistics. These entities complete it: each is found by the end of its
+# unique id, after the subscription the statistic is named after.
+supplier:
+  statistic: '^veolia_compteur:eau_(.+)$'
+  entities:
+    index: index
+    forecast: forecast_month
+    forecast_cost: forecast_month_cost
+    delay: reading_delay
+    suspected_leak: suspected_leak
+    high_use: high_usage
+    away_use: away_usage
+    late_reading: reading_overdue
+  # What its alerts say of themselves: the litres over which a day counts, and how many days did.
+  attributes:
+    limit: [seuil_l]
+    days: [jours_depassement, jours_requis]

@@ -97,6 +97,22 @@
       "Neobičajna poraba vode",
       "{use} v dnevu namesto {usual}"
     ],
+    "suspected_leak": [
+      "Sum na puščanje",
+      "Dni zapored nad običajnim: {days}"
+    ],
+    "high_use": [
+      "Visoka poraba",
+      "Več kot {usual} zadnji odčitani dan"
+    ],
+    "away_use": [
+      "Poraba med vašo odsotnostjo",
+      "Dni nad {usual}: {days}"
+    ],
+    "late_reading": [
+      "Odčitek zamuja",
+      "Dni brez novega odčitka: {days}"
+    ],
     "unusual_gas": [
       "Neobičajna poraba plina",
       "{use} v dnevu namesto {usual}"
@@ -500,6 +516,10 @@
     "stale": "Vir se ne posodablja",
     "leak": "Puščanje vode",
     "unusual_water": "Neobičajna poraba vode",
+    "suspected_leak": "Sum na puščanje",
+    "high_use": "Visoka poraba",
+    "away_use": "Poraba med vašo odsotnostjo",
+    "late_reading": "Odčitek zamuja",
     "unusual_gas": "Neobičajna poraba plina",
     "heating_drift": "Ogrevanje porabi več",
     "appliance_drift": "Hladilnik ali zamrzovalnik porabi več",
@@ -522,6 +542,10 @@
     "stale": "uporabljena entiteta ni na voljo 10 minut",
     "leak": "voda porabljena v vsaki od zadnjih 24 ur",
     "unusual_water": "dan z več kot 2,5-kratnikom običajnega in nad zadnjimi 4 tedni",
+    "suspected_leak": "več dni zapored nad običajnim, nastavljeno v integraciji dobavitelja",
+    "high_use": "zadnji odčitani dan nad običajnim, nastavljeno v integraciji dobavitelja",
+    "away_use": "poraba med odsotnostjo, nastavljeno v integraciji dobavitelja",
+    "late_reading": "zadnji odčitek starejši, kot je nastavljeno v integraciji dobavitelja",
     "unusual_gas": "dan z več kot 2,5-kratnikom običajnega in nad zadnjimi 4 tedni",
     "heating_drift": "15 % več v 2 tednih kot prej ob enakem vremenu",
     "appliance_drift": "15 % več v 2 tednih, brez vpliva topline letnega časa",

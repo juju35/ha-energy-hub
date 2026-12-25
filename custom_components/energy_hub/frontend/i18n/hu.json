@@ -97,6 +97,22 @@
       "Szokatlan vízfogyasztás",
       "{use} egy nap alatt {usual} helyett"
     ],
+    "suspected_leak": [
+      "Szivárgás gyanúja",
+      "Egymást követő napok a szokásos felett: {days}"
+    ],
+    "high_use": [
+      "Magas fogyasztás",
+      "Több mint {usual} az utolsó leolvasott napon"
+    ],
+    "away_use": [
+      "Fogyasztás a távolléte alatt",
+      "Napok {usual} felett: {days}"
+    ],
+    "late_reading": [
+      "Késő leolvasás",
+      "Napok új leolvasás nélkül: {days}"
+    ],
     "unusual_gas": [
       "Szokatlan gázfogyasztás",
       "{use} egy nap alatt {usual} helyett"
@@ -500,6 +516,10 @@
     "stale": "A forrás nem frissül",
     "leak": "Vízszivárgás",
     "unusual_water": "Szokatlan vízfogyasztás",
+    "suspected_leak": "Szivárgás gyanúja",
+    "high_use": "Magas fogyasztás",
+    "away_use": "Fogyasztás a távolléte alatt",
+    "late_reading": "Késő leolvasás",
     "unusual_gas": "Szokatlan gázfogyasztás",
     "heating_drift": "A fűtés többet fogyaszt",
     "appliance_drift": "Többet fogyasztó hűtő vagy fagyasztó",
@@ -522,6 +542,10 @@
     "stale": "egy használt entitás 10 perce nem elérhető",
     "leak": "vízfogyasztás az elmúlt 24 óra mindegyikében",
     "unusual_water": "a szokásos 2,5-szeresénél többet fogyasztó nap, az elmúlt 4 hét fölött",
+    "suspected_leak": "több egymást követő nap a szokásos felett, a szolgáltató integrációjában beállítva",
+    "high_use": "az utolsó leolvasott nap a szokásos felett, a szolgáltató integrációjában beállítva",
+    "away_use": "fogyasztás a szolgáltató integrációjában beállított távollét alatt",
+    "late_reading": "az utolsó leolvasás régebbi, mint a szolgáltató integrációjában beállított határ",
     "unusual_gas": "a szokásos 2,5-szeresénél többet fogyasztó nap, az elmúlt 4 hét fölött",
     "heating_drift": "15 % többlet 2 hét alatt a korábbihoz képest azonos időben",
     "appliance_drift": "15 % többlet 2 hét alatt, az évszak melege nélkül",

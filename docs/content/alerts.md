@@ -24,6 +24,10 @@ Energy Hub watches your home and raises an alert when:
 | **Leaking cistern** | the same small volume taken 6 times at regular intervals | The toilet refills itself every half hour |
 | **Water running** | water running for 2 hours without a stop | The garden hose was forgotten |
 | **Unusual water or gas use** | the last day read at more than 2.5 times the usual, above the last 4 weeks (published up to 10 days late by a supplier) | 900 L in a day instead of 300 |
+| **Leak suspected** | several days in a row above the usual, as your water supplier's integration judges it | 3 days at 700 L instead of 300: a toilet that leaks |
+| **High use** | the last day read above the usual, as your water supplier's integration judges it | The pool was filled |
+| **Use while you are away** | water used during the absence set in your water supplier's integration | 40 L a day in an empty house |
+| **Reading overdue** | no new reading for longer than your water supplier's integration expects | The supplier's site has published nothing for 6 days |
 | **Heating drifting** | 15 % more over 2 weeks than the same weather used before | A window left ajar, a boiler to service |
 | **Heating tank** | the reserve reached within 3 weeks at the weather to come | Time to order pellets before the cold |
 | **Over the budget** | the forecast of the month above a budget, from the 5th | 210 € expected for a budget of 170 € |
@@ -36,7 +40,7 @@ Energy Hub watches your home and raises an alert when:
 
 Alerts show in the **Overview** tab and as a number on the **Energy** entry of the sidebar (red when one is an error). The rules are listed in **Settings → Alerts**, with the missing entities named under **Source not updating**. Only the rules that apply to your home show: none about panels without solar, none about batteries without a battery.
 
-**Leaking cistern** and **Water running** need a water meter that reports live, not once a day. **Laundry waiting** needs the machine on a metering plug and a door sensor on it. None of them needs the [journal of uses](panel-tour.md#uses).
+**Leaking cistern** and **Water running** need a water meter that reports live, not once a day. **Leak suspected**, **High use**, **Use while you are away** and **Reading overdue** come from [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur), with the thresholds and the absence set there; the first two replace **Unusual water use** for the same days. **Laundry waiting** needs the machine on a metering plug and a door sensor on it. None of them needs the [journal of uses](panel-tour.md#uses).
 
 ### Turn an alert off
 

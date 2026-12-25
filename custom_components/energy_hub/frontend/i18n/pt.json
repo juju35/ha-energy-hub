@@ -97,6 +97,22 @@
       "Consumo de água invulgar",
       "{use} num dia em vez de {usual}"
     ],
+    "suspected_leak": [
+      "Suspeita de fuga",
+      "Dias seguidos acima do habitual: {days}"
+    ],
+    "high_use": [
+      "Consumo elevado",
+      "Mais de {usual} no último dia lido"
+    ],
+    "away_use": [
+      "Consumo durante a sua ausência",
+      "Dias acima de {usual}: {days}"
+    ],
+    "late_reading": [
+      "Leitura em atraso",
+      "Dias sem nova leitura: {days}"
+    ],
     "unusual_gas": [
       "Consumo de gás invulgar",
       "{use} num dia em vez de {usual}"
@@ -500,6 +516,10 @@
     "stale": "Fonte sem atualização",
     "leak": "Fuga de água",
     "unusual_water": "Consumo de água invulgar",
+    "suspected_leak": "Suspeita de fuga",
+    "high_use": "Consumo elevado",
+    "away_use": "Consumo durante a sua ausência",
+    "late_reading": "Leitura em atraso",
     "unusual_gas": "Consumo de gás invulgar",
     "heating_drift": "Aquecimento a gastar mais",
     "appliance_drift": "Frigorífico ou congelador a gastar mais",
@@ -522,6 +542,10 @@
     "stale": "uma entidade usada indisponível há 10 minutos",
     "leak": "água consumida em cada uma das últimas 24 horas",
     "unusual_water": "um dia com mais de 2,5 vezes o habitual, e acima das últimas 4 semanas",
+    "suspected_leak": "vários dias seguidos acima do habitual, definido na integração do fornecedor",
+    "high_use": "o último dia lido acima do habitual, definido na integração do fornecedor",
+    "away_use": "um consumo durante a ausência definida na integração do fornecedor",
+    "late_reading": "a última leitura mais antiga do que o definido na integração do fornecedor",
     "unusual_gas": "um dia com mais de 2,5 vezes o habitual, e acima das últimas 4 semanas",
     "heating_drift": "15 % mais em 2 semanas do que antes com o mesmo tempo",
     "appliance_drift": "15 % mais em 2 semanas, descontado o calor da estação",

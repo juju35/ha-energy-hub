@@ -359,7 +359,12 @@ test('the alert rules listed are those that apply, with the missing entities nam
   const solar = rules('solar');
   // No water or gas meter in the solar demo, and no tank in either
   const utility = ['leak', 'refill', 'long_flow', 'laundry', 'unusual_water', 'unusual_gas', 'tank', 'appliance_drift'];
-  for (const k of Object.keys(K)) assert.equal(solar.includes(K[k]), !utility.includes(k), k);
+  // Raised by a supplier's integration, which the demo homes do not have.
+  const supplier = ['suspected_leak', 'high_use', 'away_use', 'late_reading'];
+  for (const k of Object.keys(K)) assert.equal(solar.includes(K[k]), ![...utility, ...supplier].includes(k), k);
+  for (const k of supplier) assert.ok(!home.includes(K[k]), k);
+  const supplied = rules('home', (d) => { d.utilities.items[0].supplier_rules = ['late_reading']; });
+  assert.ok(supplied.includes(K.late_reading) && !supplied.includes(K.high_use));
   for (const k of [...utility.filter((k) => !['laundry', 'tank'].includes(k)), 'heating_drift', 'budget', 'standby', 'scarce_day', 'power']) assert.ok(home.includes(K[k]), k);
 });
 
@@ -621,5 +626,22 @@ test('a meter the supplier reads shows its last reading, not an empty day and in
   assert.match(shown, /Read on Jun 11<\/div><b>0\.30 m³/);
   assert.doesNotMatch(shown, /class="index"|>Today</);
   assert.match(box(render(panel('home'), 'meters')), /class="index".*>Today</);
+  const indexed = (d) => Object.assign(late(d), { index: 412.5 });
+  const both = box(render(panel('home', indexed), 'meters'));
+  assert.match(both, /class="index"/);
+  assert.match(both, /Read on Jun 11/);
   for (const lang of Object.keys(E.EH_I18N)) clean(render(panel('home', late, lang), 'meters'), lang);
+});
+
+test("the alerts of the supplier's integration show with the water", () => {
+  const said = (d) => {
+    d.alerts = [
+      { kind: 'suspected_leak', severity: 'warning', energy: 'water', days: 3, usual: '450 L' },
+      { kind: 'late_reading', severity: 'info', energy: 'water', name: 'Garden', days: 6 },
+    ];
+  };
+  const html = render(panel('home', said), 'meters');
+  assert.match(html, /Leak suspected · Water<.*Days in a row above the usual: 3</);
+  assert.match(html, /Reading overdue · Garden<.*Days without a new reading: 6</);
+  for (const lang of Object.keys(E.EH_I18N)) clean(render(panel('home', said, lang), 'meters'), lang);
 });

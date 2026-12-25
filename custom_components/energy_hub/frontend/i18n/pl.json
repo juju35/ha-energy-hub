@@ -97,6 +97,22 @@
       "Nietypowe zużycie wody",
       "{use} w ciągu dnia zamiast {usual}"
     ],
+    "suspected_leak": [
+      "Podejrzenie wycieku",
+      "Dni z rzędu powyżej normy: {days}"
+    ],
+    "high_use": [
+      "Wysokie zużycie",
+      "Ponad {usual} w ostatnim odczytanym dniu"
+    ],
+    "away_use": [
+      "Zużycie podczas nieobecności",
+      "Dni powyżej {usual}: {days}"
+    ],
+    "late_reading": [
+      "Spóźniony odczyt",
+      "Dni bez nowego odczytu: {days}"
+    ],
     "unusual_gas": [
       "Nietypowe zużycie gazu",
       "{use} w ciągu dnia zamiast {usual}"
@@ -500,6 +516,10 @@
     "stale": "Źródło się nie aktualizuje",
     "leak": "Wyciek wody",
     "unusual_water": "Nietypowe zużycie wody",
+    "suspected_leak": "Podejrzenie wycieku",
+    "high_use": "Wysokie zużycie",
+    "away_use": "Zużycie podczas nieobecności",
+    "late_reading": "Spóźniony odczyt",
     "unusual_gas": "Nietypowe zużycie gazu",
     "heating_drift": "Ogrzewanie zużywa więcej",
     "appliance_drift": "Lodówka lub zamrażarka zużywa więcej",
@@ -522,6 +542,10 @@
     "stale": "używana encja niedostępna od 10 minut",
     "leak": "woda pobierana w każdej z ostatnich 24 godzin",
     "unusual_water": "dzień z ponad 2,5-krotnością zwykłego zużycia i powyżej ostatnich 4 tygodni",
+    "suspected_leak": "kilka dni z rzędu powyżej normy, ustawionej w integracji dostawcy",
+    "high_use": "ostatni odczytany dzień powyżej normy, ustawionej w integracji dostawcy",
+    "away_use": "zużycie podczas nieobecności ustawionej w integracji dostawcy",
+    "late_reading": "ostatni odczyt starszy niż ustawiono w integracji dostawcy",
     "unusual_gas": "dzień z ponad 2,5-krotnością zwykłego zużycia i powyżej ostatnich 4 tygodni",
     "heating_drift": "15 % więcej w 2 tygodnie niż wcześniej przy tej samej pogodzie",
     "appliance_drift": "15 % więcej w 2 tygodnie, bez wpływu ciepła pory roku",
