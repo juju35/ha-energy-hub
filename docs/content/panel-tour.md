@@ -204,7 +204,7 @@ When no solar source is found, the panel keeps **Settings** and replaces the sol
 
 - **The month**: electricity, water, gas and tank, each with what was spent so far (subscription included when it is known), the forecast, its budget and a year ago.
 - **This year and the last**: month by month, with **Export as CSV**.
-- **Monthly report**: the button at the top. The month that ended against its budget and a year ago, the gas at the same weather, what you gained by waiting for low prices, and the standby use.
+- **Monthly report**: the button at the top. The month that ended against its budget and a year ago, the gas at the same weather, what you gained by waiting for low prices, and the standby use. When your supplier publishes the water or the gas a few days late, that energy and the total come once the last day of the month is in.
 - **Where the money goes**: the subscription, each measured appliance, the standby and the rest.
 - **Where to save**: only what your readings can prove: the standby, moving 1 kWh a day to off-peak hours, a cheaper offer.
 - The **Offer comparator**, the same as in Finances, and the [simulator](#simulator).
