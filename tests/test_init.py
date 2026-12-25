@@ -50,7 +50,9 @@ async def test_demo_entry_sets_up_sensors_and_panel(hass: HomeAssistant) -> None
     assert entry.state is ConfigEntryState.LOADED
     assert PANEL_URL_PATH in hass.data[frontend.DATA_PANELS]
     states = {s.entity_id: s for s in hass.states.async_all("sensor")}
-    assert len(states) == 12
+    # The 12 of the solar home, then those of the electricity bought (the demo has a contract)
+    assert len(states) >= 12
+    assert "sensor.energy_hub_electricity_price" in states
     produced = next(s for s in states.values() if s.attributes.get("unit_of_measurement") == "kWh/kWp")
     assert float(produced.state) >= 0
     alerts = next(s for s in states.values() if "alerts" in s.attributes)

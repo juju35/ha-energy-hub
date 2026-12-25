@@ -309,5 +309,8 @@ test('the alert rules listed are those that apply, with the missing entities nam
   for (const k of ['clipping', 'string_lagging', 'shading', 'soiling', 'cell_drift', 'battery_exchange']) assert.ok(!home.includes(K[k]), k);
   assert.ok(home.includes(K.stale) && home.includes('<code>sensor.meter</code>'));
   const solar = rules('solar');
-  for (const k of Object.keys(K)) assert.ok(solar.includes(K[k]), k);
+  // No water or gas meter in the solar demo
+  const utility = ['leak', 'unusual_water', 'unusual_gas', 'heating_drift'];
+  for (const k of Object.keys(K)) assert.equal(solar.includes(K[k]), !utility.includes(k), k);
+  for (const k of [...utility, 'budget', 'standby', 'scarce_day', 'power']) assert.ok(home.includes(K[k]), k);
 });

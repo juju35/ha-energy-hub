@@ -21,6 +21,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.typing import ConfigType
 
+from .actions import async_setup_actions
 from .config import INSTALLATION_SCHEMA, ROLES, YAML_SCHEMA, entity_ids, parse
 from .const import (
     BADGE_FILENAME,
@@ -48,7 +49,7 @@ from .sources import role_entities
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 FRONTEND_DIR = Path(__file__).parent / "frontend"
 PANEL_REMOVE_DELAY = 10
 DATA_YAML = f"{DOMAIN}_yaml"
@@ -61,6 +62,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await hass.http.async_register_static_paths([StaticPathConfig(FRONTEND_URL, str(FRONTEND_DIR), True)])
     _base, badge_url = await _file_url(hass, BADGE_FILENAME)
     add_extra_js_url(hass, badge_url)
+    async_setup_actions(hass)
     websocket_api.async_register_command(hass, ws_snapshot)
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_settings)
@@ -385,6 +387,20 @@ async def ws_rebuild_history(
 UNIT_ENTITIES = ("power", "voltage", "current")
 
 
+def _meter_yaml(kind: str, price: float, contract: dict[str, Any]) -> list[str]:
+    """The price of the water or the gas, alone or with the rest of its contract."""
+    if not contract:
+        return [f"    {kind}: {price:g}"]
+    lines = [f"    {kind}:"]
+    if "price_kwh" not in contract:
+        lines.append(f"      price: {price:g}")
+    lines += [f"      {k}: {v:g}" for k, v in contract.items() if k != "tiers"]
+    if tiers := contract.get("tiers"):
+        lines.append("      tiers:")
+        lines += [f"        - {{up_to: {t['up_to']:g}, price: {t['price']:g}}}" for t in tiers]
+    return lines
+
+
 def _unit_payload(unit) -> dict[str, Any]:
     """A declared string or panel, as the Settings tab edits it."""
     return {
@@ -445,6 +461,8 @@ def settings_payload(
         "tariff": {"import": cfg.import_price, "export": cfg.export_price, "currency": cfg.currency},
         "view": cfg.view,
         "budget": cfg.budget,
+        "budgets": cfg.budgets,
+        "occupants": cfg.occupants,
         "installation": {
             "cost": cfg.cost,
             "subsidy": cfg.subsidy,
@@ -468,8 +486,13 @@ def settings_yaml(cfg, inst) -> str:
         lines.append(f"  export_limit_kw: {cfg.export_limit_kw:g}")
     if cfg.view != "auto":
         lines.append(f"  view: {cfg.view}")
-    if cfg.budget:
+    if cfg.budgets:
+        electricity = {"electricity": cfg.budget} if cfg.budget else {}
+        lines += ["  budget:", *(f"    {kind}: {v:g}" for kind, v in {**electricity, **cfg.budgets}.items())]
+    elif cfg.budget:
         lines.append(f"  budget: {cfg.budget:g}")
+    if cfg.occupants:
+        lines.append(f"  occupants: {cfg.occupants}")
     roles = {k: role_entities(inst, k) for k in inst.roles if not k.startswith("forecast") and k != "weather"}
     if roles:
         lines.append("  entities:")
@@ -552,7 +575,7 @@ def settings_yaml(cfg, inst) -> str:
     if cfg.offpeak:
         lines.append(f'    offpeak: "{cfg.offpeak}"')
     for kind, price in {**inst.meter_prices, **cfg.meter_prices}.items():
-        lines.append(f"    {kind}: {price:g}")
+        lines += _meter_yaml(kind, price, cfg.meter_contracts.get(kind) or {})
     if inst.roles.get("weather"):
         lines.append(f"  weather: {inst.roles['weather']}")
     if cfg.cost or cfg.systems:

@@ -384,6 +384,20 @@ export const ehHomeBudget = (p) => {
 };
 
 // ---------- Meters
+/** The alert rules of the electricity bought, the water and the gas that can apply to this home. */
+export const ehHouseholdRules = (d) => {
+  const kinds = new Set((d.utilities?.items || []).map((i) => i.kind));
+  const priced = d.outlook?.month_cost != null;
+  return [
+    ...(kinds.has('water') ? ['leak', 'unusual_water'] : []),
+    ...(kinds.has('gas') ? ['unusual_gas', 'heating_drift'] : []),
+    ...(priced ? ['budget'] : []),
+    ...(d.outlook?.standby != null ? ['standby'] : []),
+    ...(d.planner?.source === 'contract' ? ['scarce_day'] : []),
+    ...(d.utilities?.power ? ['power'] : []),
+  ];
+};
+
 const ehMeterBox = (p, m) => {
   const [colour, icon] = EH_METER_COLOURS[m.kind];
   const max = Math.max(...m.days.map(([, v]) => v || 0), 0.001);

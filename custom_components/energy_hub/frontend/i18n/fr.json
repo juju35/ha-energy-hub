@@ -85,6 +85,38 @@
     "stale": [
       "Source figée",
       "{entities}"
+    ],
+    "leak": [
+      "Fuite d’eau ?",
+      "Au moins {use} par heure, sans arrêt depuis {hours} heures"
+    ],
+    "unusual_water": [
+      "Eau : jour inhabituel",
+      "{use} en une journée au lieu de {usual}"
+    ],
+    "unusual_gas": [
+      "Gaz : jour inhabituel",
+      "{use} en une journée au lieu de {usual}"
+    ],
+    "heating_drift": [
+      "Chauffage en dérive",
+      "{ratio} de plus que d’habitude pour cette météo"
+    ],
+    "budget": [
+      "Budget",
+      "Dépassement prévu de {eur} ce mois-ci"
+    ],
+    "standby": [
+      "Veille en hausse",
+      "De {before} W à {after} W"
+    ],
+    "scarce_day": [
+      "Prix fort demain",
+      "{price} par kWh en heures pleines"
+    ],
+    "power": [
+      "Proche de la puissance souscrite",
+      "{kw} sur {kva} kVA"
     ]
   },
   "yield": "Rendement",
@@ -386,7 +418,10 @@
     "tariff_color_next": "Couleur du lendemain",
     "ecowatt": "EcoWatt, un par jour",
     "water_meter": "Compteur d'eau",
-    "gas_meter": "Compteur de gaz"
+    "gas_meter": "Compteur de gaz",
+    "forecast_energy_tomorrow": "Prévision solaire de demain (énergie)",
+    "price_forecast": "Prix horaires à venir",
+    "outdoor_temperature": "Température extérieure"
   },
   "alert_kind": {
     "clipping": "Écrêtage",
@@ -395,7 +430,15 @@
     "soiling": "Encrassement",
     "cell_drift": "Dérive de cellule",
     "battery_exchange": "Batterie vers batterie",
-    "stale": "Source figée"
+    "stale": "Source figée",
+    "leak": "Fuite d’eau",
+    "unusual_water": "Eau : jour inhabituel",
+    "unusual_gas": "Gaz : jour inhabituel",
+    "heating_drift": "Chauffage en dérive",
+    "budget": "Budget dépassé",
+    "standby": "Veille en hausse",
+    "scarce_day": "Prix fort demain",
+    "power": "Puissance souscrite"
   },
   "alert_rule": {
     "clipping": "plus de 0,3 kWh écrêtés dans la journée",
@@ -404,7 +447,15 @@
     "soiling": "plus de 3 % perdus à l'encrassement",
     "cell_drift": "écart des cellules atteignant 50 mV d'ici 14 jours",
     "battery_exchange": "plus de 0,1 kW envoyés d'une batterie dans une autre",
-    "stale": "une entité utilisée indisponible depuis 10 minutes"
+    "stale": "une entité utilisée indisponible depuis 10 minutes",
+    "leak": "de l’eau tirée à chacune des 24 dernières heures",
+    "unusual_water": "une journée à plus de 2,5 fois l’habitude, et au-dessus des 4 dernières semaines",
+    "unusual_gas": "une journée à plus de 2,5 fois l’habitude, et au-dessus des 4 dernières semaines",
+    "heating_drift": "15 % de gaz en plus sur 2 semaines qu’auparavant par la même météo",
+    "budget": "prévision du mois au-dessus du budget, à partir du 5",
+    "standby": "au moins 15 W et 12 % de plus, 3 nuits de suite",
+    "scarce_day": "un jour rouge, EJP ou de sobriété annoncé pour demain",
+    "power": "95 % de la puissance souscrite tirés"
   },
   "beta": "bêta",
   "comparator": "Comparateur d'offres",

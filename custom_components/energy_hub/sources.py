@@ -248,13 +248,19 @@ class Installation:
     solar_energy: list[str] = field(default_factory=list)
     # Price of a unit of the water and gas meters, when the Energy dashboard gives a fixed one.
     meter_prices: dict[str, float] = field(default_factory=dict)
+    # The home's other water and gas meters in the Energy dashboard, by kind: entities added to the role's, and
+    # statistics without an entity (``supplier:meter``), read from the recorder.
+    more_meters: dict[str, list[str]] = field(default_factory=dict)
+    meter_statistics: dict[str, list[str]] = field(default_factory=dict)
+    # Unit of the kinds known by statistics only.
+    meter_units: dict[str, str] = field(default_factory=dict)
     # Strings or panels were found (even left out since: never produced yet), or the home produced these last days: a
     # detection that misses the solar source for a while does not turn a solar home into one without panels.
     produces: bool = False
 
     def entity_ids(self) -> set[str]:
         ids = set(self.roles.values())
-        for extra in self.alternatives.values():
+        for extra in (*self.alternatives.values(), *self.more_meters.values()):
             ids |= set(extra)
         for u in [*self.strings, *self.units]:
             ids |= {e for e in (u.power, u.voltage, u.current) if e}
@@ -454,8 +460,11 @@ def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: H
                     inst.signs.setdefault("grid_power", "import_positive")
         elif kind == "battery":
             _battery_from_prefs(source, inst, ent_reg)
-        elif kind in ("water", "gas") and _is_sensor(source.get("stat_energy_from")):
-            inst.roles.setdefault(f"{kind}_meter", source["stat_energy_from"])
+        elif kind in ("water", "gas") and (meter := source.get("stat_energy_from")):
+            if not _is_sensor(meter):
+                inst.meter_statistics.setdefault(kind, []).append(meter)
+            elif inst.roles.setdefault(f"{kind}_meter", meter) != meter:
+                inst.more_meters.setdefault(kind, []).append(meter)
             price = source.get("number_energy_price")
             if isinstance(price, int | float):
                 inst.meter_prices.setdefault(kind, float(price))
@@ -568,6 +577,10 @@ def _apply_yaml(
         inst.roles[role] = primary
         if extra := [e for e in ids if e != primary]:
             inst.alternatives[role] = extra
+        # The user's meters replace every meter of the Energy dashboard.
+        kind = role.removesuffix("_meter")
+        inst.more_meters.pop(kind, None)
+        inst.meter_statistics.pop(kind, None)
     if cfg.forecast:
         inst.roles["forecast_power"] = cfg.forecast[0]
     for battery_cfg in cfg.batteries:
@@ -583,6 +596,7 @@ def _apply_yaml(
     inst.roles = {r: e for r, e in inst.roles.items() if e not in inst.excluded}
     inst.alternatives = {role: [e for e in ids if e not in inst.excluded] for role, ids in inst.alternatives.items()}
     inst.alternatives = {role: ids for role, ids in inst.alternatives.items() if ids}
+    inst.more_meters = {k: [e for e in ids if e not in inst.excluded] for k, ids in inst.more_meters.items()}
     inst.strings = [u for u in inst.strings if (u.power or u.voltage) not in inst.excluded]
     inst.units = [u for u in inst.units if u.power not in inst.excluded]
     inst.batteries = [b for b in inst.batteries if b.soc not in inst.excluded]

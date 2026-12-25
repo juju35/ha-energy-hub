@@ -4,7 +4,7 @@ import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehTicks, ehTint } from "./colours-helpers.js";
 import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
 import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
-import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHomeOverview } from "./home-view.js";
+import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHouseholdRules, ehHomeOverview } from "./home-view.js";
 import { EH_CSS } from "./styles.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
 
@@ -302,10 +302,19 @@ export class EnergyHubPanel extends HTMLElement {
         cell: a.cell ?? '',
         kw: this._kw(a.kw),
         entities: (a.entities || []).join(', '),
+        use: a.use ?? '',
+        usual: a.usual ?? '',
+        hours: a.hours ?? '',
+        ratio: a.ratio != null ? this._pct(a.ratio) : '',
+        eur: a.eur != null ? this._eur(a.eur) : '',
+        before: a.before ?? '',
+        after: a.after ?? '',
+        price: a.price != null ? this._num(a.price, 4) : '',
+        kva: a.kva ?? '',
       };
       if (a.kind === 'soiling') p.pct = this._pct(a.loss, 1);
       const color = a.severity === 'error' ? EH_RED : a.severity === 'info' ? EH_BLUE : EH_AMBER;
-      const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline' }[a.kind];
+      const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline', leak: 'water-outline', unusual_water: 'water-outline', unusual_gas: 'fire', heating_drift: 'fire', budget: 'piggy-bank-outline', standby: 'power-plug-off-outline', scarce_day: 'flash-outline', power: 'flash-outline' }[a.kind];
       const fill = (s) => Object.entries(p).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), s);
       return `<button class="alert" ${ehAlertsTab(this._data) === 'settings' ? 'data-tab="settings" data-alerts' : 'data-tab="losses"'}><div class="pa" style="${ehTint(color)}">${ehIcon(icon, 18)}</div><div class="tt"><div class="a1">${ehEsc(fill(tpl[0]))}</div><div class="a2" style="color:${ehInk(color)}">${ehEsc(fill(tpl[1]))}</div></div>${ehIcon('chevron-right', 18)}</button>`;
     });
@@ -1738,7 +1747,7 @@ export class EnergyHubPanel extends HTMLElement {
     const active = new Set(d.alerts.map((a) => a.kind));
     // Only the rules that can apply: none about panels without solar, none about batteries without one.
     const packs = d.batteries.items.length;
-    const kinds = [...(d.home ? [] : ['clipping', 'string_lagging', 'shading', 'soiling']), ...(packs ? ['cell_drift'] : []), ...(packs > 1 ? ['battery_exchange'] : []), 'stale'];
+    const kinds = [...(d.home ? [] : ['clipping', 'string_lagging', 'shading', 'soiling']), ...(packs ? ['cell_drift'] : []), ...(packs > 1 ? ['battery_exchange'] : []), ...ehHouseholdRules(d), 'stale'];
     const missing = d.alerts.find((a) => a.kind === 'stale')?.entities || [];
     const names = (k) => (k === 'stale' && missing.length ? `<div class="t3"><code>${ehEsc(missing.join(', '))}</code></div>` : '');
     const rows = kinds.map((k) => `<div class="check"><span class="pa sm" style="${ehTint(active.has(k) ? EH_RED : EH_OK)}">${ehIcon(active.has(k) ? 'alert-outline' : 'check', 14)}</span><div class="tt"><div class="a1">${ehEsc(this._t(`alert_kind.${k}`))}</div><div class="t3">${ehEsc(this._t(`alert_rule.${k}`))}</div>${names(k)}</div><span class="status" style="${ehPill(active.has(k) ? EH_RED : EH_REST)}">${ehEsc(this._t(active.has(k) ? 'active' : 'inactive'))}</span></div>`).join('');

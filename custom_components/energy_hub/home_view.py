@@ -9,13 +9,14 @@ shows kWh only.
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+from functools import partial
 from statistics import mean, median
 from typing import Any
 
-from . import views
+from . import household, views
 from .analytics.tariffs import Offer
 from .config import HubConfig
-from .history import METERS, History, Reading
+from .history import METERS, History, Reading, meter_used
 from .sources import Installation, has_solar
 
 # Days the projection of the month averages, and the days it needs.
@@ -52,7 +53,7 @@ def is_home_view(cfg: HubConfig, inst: Installation) -> bool:
 SCARCE_DAY = {"tempo": "red", "ejp": "ejp"}
 
 
-def _colors(history: History, reading: Reading | None, now: datetime) -> dict[str, str]:
+def day_colors(history: History, reading: Reading | None, now: datetime) -> dict[str, str]:
     """The kind of each day (Tempo colour, EJP or Zen Flex day) recorded, with today's and tomorrow's when announced."""
     colors = {k: d["color"] for k, d in history.days.items() if d.get("color")}
     # Announced the day before, for the hours before today's own entity is read.
@@ -438,7 +439,13 @@ def _savings(
 # ---- meters
 def has_utility_meters(inst: Installation) -> bool:
     """Whether a water or a gas meter was found."""
-    return any(inst.roles.get(role) for kind, role in METERS.items() if kind != "electricity")
+    return any(household.has_meter(inst, kind) for kind in household.KINDS)
+
+
+def _meter_day(history: History, kind: str, key: str) -> float | None:
+    if kind == "electricity":
+        return (history.days.get(key) or {}).get("import")
+    return meter_used(history, kind, key)
 
 
 def _meters(
@@ -451,32 +458,33 @@ def _meters(
     ages: dict[str, float],
 ) -> list[dict[str, Any]]:
     keys = [(today - timedelta(days=n)).isoformat() for n in range(13, -1, -1)]
-    month = [d for k, d in history.days.items() if k.startswith(today.isoformat()[:7])]
-    now = history.days.get(today.isoformat()) or {}
+    month = [today.replace(day=n).isoformat() for n in range(1, today.day + 1)]
     out = []
     for kind, role in METERS.items():
         entity_id = inst.roles.get(role)
-        if not entity_id and not (kind == "electricity" and inst.roles.get("grid_power")):
+        if kind == "electricity" and not entity_id and not inst.roles.get("grid_power"):
             continue
-        field = "import" if kind == "electricity" else kind
+        if kind != "electricity" and not household.has_meter(inst, kind):
+            continue
+        used = partial(_meter_day, history, kind)
         value, unit = (reading.meters.get(kind) if reading else None) or (None, None)
-        total = sum(d.get(field, 0.0) for d in month)
+        total = sum(used(k) or 0.0 for k in month)
         if kind == "electricity":
             unit = "kWh"
-            cost = sum(_day_eur(d, cfg, known) or 0.0 for d in month) if known else None
+            cost = sum(_day_eur(history.days.get(k) or {}, cfg, known) or 0.0 for k in month) if known else None
         else:
-            price = {**inst.meter_prices, **cfg.meter_prices}.get(kind)
-            cost = total * price if price is not None else None
+            unit = unit or inst.meter_units.get(kind)
+            cost = household.month_cost(history, inst, cfg, kind, today)
         out.append(
             {
                 "kind": kind,
                 "entity": entity_id,
                 "index": _r(value, 2),
                 "unit": unit,
-                "today": _r(now.get(field), 3),
+                "today": _r(used(today.isoformat()), 3),
                 "month": _r(total, 2),
                 "month_eur": _r(cost),
-                "days": [[k, _r((history.days.get(k) or {}).get(field), 3)] for k in keys],
+                "days": [[k, _r(used(k), 3)] for k in keys],
                 "age": ages.get(entity_id or ""),
             }
         )
@@ -497,8 +505,10 @@ def build(
     key = today.isoformat()
     rec = history.day(today)
     offer = views.contract_offer(cfg, inst)
-    colors = _colors(history, reading, now)
-    tariff = _tariff(offer, colors, reading, cfg, now, bool(inst.roles.get("tariff_price")))
+    colors = day_colors(history, reading, now)
+    tariff = _tariff(
+        offer, colors, reading, cfg, now, bool(inst.roles.get("tariff_price") or inst.roles.get("price_forecast"))
+    )
     known = tariff["known"]
     ecowatt = None
     if reading and (days := {k: v for k, v in sorted(reading.ecowatt.items()) if k >= key}):

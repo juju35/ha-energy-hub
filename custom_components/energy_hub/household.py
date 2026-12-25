@@ -1,0 +1,362 @@
+"""Water, gas and electricity together: what each costs this month, against its budget and last year, what looks wrong
+(a leak, an unusual day, a heating that drifts), whether the subscribed power fits, and the hours ahead for the best
+time to run an appliance.
+
+Like the engine, everything here reads the History and the Installation; nothing is persisted.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+from statistics import mean
+from typing import Any
+
+from . import views
+from .analytics import planning, tariffs, utilities
+from .analytics.clearsky import Plane, clearsky_power
+from .config import KWH_PER_M3, HubConfig
+from .history import METERS, History, Reading, meter_used
+from .sources import Installation
+
+KINDS = ("water", "gas")
+PROJECTION_DAYS = 14
+PROJECTION_MIN_DAYS = 3
+SLOTS_AHEAD = 48
+# A supplier's statistics come a day or two late: an unusual day is looked for in the last three.
+UNUSUAL_LOOKBACK = 3
+# The heating is said to drift from this gap with the weather's part taken off.
+DRIFT_ALERT = 0.15
+BUDGET_ALERT_DAY = 5
+POWER_ALERT_SHARE = 0.95
+SCARCE = ("red", "sobriety", "ejp")
+
+
+def _r(value: float | None, digits: int = 2) -> float | None:
+    return None if value is None else round(value, digits)
+
+
+def _iso(day: date) -> str:
+    return day.isoformat()
+
+
+def _month_days(today: date) -> int:
+    first = today.replace(day=1)
+    return ((first + timedelta(days=32)).replace(day=1) - first).days
+
+
+def has_meter(inst: Installation, kind: str) -> bool:
+    return bool(inst.roles.get(METERS[kind]) or inst.meter_statistics.get(kind))
+
+
+def _same_days(today: date, months: int) -> list[str]:
+    """The first days of the month ``months`` earlier, as many as this month had so far."""
+    index = today.year * 12 + today.month - 1 - months
+    first = date(index // 12, index % 12 + 1, 1)
+    return [_iso(first + timedelta(days=n)) for n in range(min(today.day, _month_days(first)))]
+
+
+def _total(history: History, kind: str, keys: list[str]) -> float | None:
+    """The use over ``keys``; None when fewer than nine days out of ten are known (nothing to compare with)."""
+    used = [v for k in keys if (v := meter_used(history, kind, k)) is not None]
+    return sum(used) if used and len(used) >= 0.9 * len(keys) else None
+
+
+def month_cost(history: History, inst: Installation, cfg: HubConfig, kind: str, today: date) -> float | None:
+    """Cost of the water or gas of this month, without the subscription (None: no price)."""
+    month = [_iso(today.replace(day=n)) for n in range(1, today.day + 1)]
+    used = sum(meter_used(history, kind, k) or 0.0 for k in month)
+    return _cost(history, inst, cfg, kind, today, used)
+
+
+def _cost(
+    history: History, inst: Installation, cfg: HubConfig, kind: str, today: date, month_used: float
+) -> float | None:
+    price = {**inst.meter_prices, **cfg.meter_prices}.get(kind)
+    if price is None:
+        return None
+    tiers = [(t["up_to"], t["price"]) for t in cfg.meter_contracts.get(kind, {}).get("tiers", [])]
+    before = 0.0
+    if tiers:
+        first = today.replace(day=1)
+        year = date(today.year, 1, 1)
+        before = sum(
+            meter_used(history, kind, _iso(year + timedelta(days=n))) or 0.0 for n in range((first - year).days)
+        )
+    return utilities.tiered_cost(before, month_used, price, tiers)
+
+
+def _heating(history: History, today: date, factor: float) -> tuple[list[tuple[float, float]], dict[str, Any] | None]:
+    """The (kWh, °C) of the gas's past days of a year, and what the degree-day model makes of them."""
+    days = []
+    for n in range(365, 0, -1):
+        key = _iso(today - timedelta(days=n))
+        used, temp = meter_used(history, "gas", key), (history.days.get(key) or {}).get("temp")
+        if used is not None and temp and temp[1]:
+            days.append((used * factor, temp[0] / temp[1]))
+    model = utilities.heating_model(days)
+    if model is None:
+        return days, None
+    month = days[-30:]
+    total = sum(kwh for kwh, _ in month)
+    heating = sum(model.slope * utilities.degree_days(t) for _, t in month)
+    return days, {
+        "base": _r(model.base, 1),
+        "per_degree": _r(model.slope),
+        "share": _r(min(heating / total, 1.0), 3) if total > 0 else None,
+    }
+
+
+def _leak(history: History, now: datetime) -> dict[str, Any] | None:
+    """The hours of water before this one, which is not over."""
+    hours: list[float | None] = []
+    for n in (2, 1, 0):
+        day = history.days.get(_iso(now.date() - timedelta(days=n))) or {}
+        hours += day.get("water24") or [None] * 24
+    found = utilities.leak(hours[: 48 + now.hour])
+    return {"per_hour": _r(found.per_hour, 4), "hours": found.hours} if found else None
+
+
+def _unusual(history: History, kind: str, today: date) -> dict[str, Any] | None:
+    for n in range(1, UNUSUAL_LOOKBACK + 1):
+        day = today - timedelta(days=n)
+        value = meter_used(history, kind, _iso(day))
+        if value is None:
+            continue
+        before = [
+            v for i in range(1, 29) if (v := meter_used(history, kind, _iso(day - timedelta(days=i)))) is not None
+        ]
+        usual = utilities.unusual_day(before, value)
+        return {"day": _iso(day), "used": _r(value, 3), "usual": _r(usual, 3)} if usual is not None else None
+    return None
+
+
+def _utility(
+    history: History, inst: Installation, cfg: HubConfig, reading: Reading | None, now: datetime, kind: str
+) -> dict[str, Any]:
+    today = now.date()
+    length = _month_days(today)
+    unit = (reading.meters.get(kind) if reading else None) or (None, inst.meter_units.get(kind))
+    contract = cfg.meter_contracts.get(kind, {})
+    month = [_iso(today.replace(day=n)) for n in range(1, today.day + 1)]
+    used = sum(meter_used(history, kind, k) or 0.0 for k in month)
+    past = [
+        v for n in range(1, PROJECTION_DAYS + 1) if (v := meter_used(history, kind, _iso(today - timedelta(days=n))))
+    ]
+    today_used = meter_used(history, kind, _iso(today))
+    projected = None
+    if len(past) >= PROJECTION_MIN_DAYS:
+        daily = mean(past)
+        # Days of the month without a reading (Home Assistant off, statistics late) cost something too.
+        missing = sum(meter_used(history, kind, k) is None for k in month[:-1])
+        projected = used + max(daily - (today_used or 0.0), 0.0) + daily * (length - today.day + missing)
+    subscription = contract.get("subscription")
+    fixed = (subscription or 0.0) / 12
+    cost = _cost(history, inst, cfg, kind, today, used)
+    projected_eur = _cost(history, inst, cfg, kind, today, projected) if projected is not None else None
+    budget = cfg.budgets.get(kind)
+    out: dict[str, Any] = {
+        "kind": kind,
+        "unit": unit[1] or "m³",
+        "today": _r(today_used, 3),
+        "month": _r(used, 2),
+        "projected": _r(projected, 2),
+        "last_month": _r(_total(history, kind, _same_days(today, 1)), 2),
+        "last_year": _r(_total(history, kind, _same_days(today, 12)), 2),
+        "eur": _r(cost + fixed) if cost is not None else None,
+        "projected_eur": _r(projected_eur + fixed) if projected_eur is not None else None,
+        "subscription": _r(fixed) if subscription else None,
+        "budget": budget,
+        "over": _r(projected_eur + fixed - budget) if budget and projected_eur is not None else None,
+        "unusual": _unusual(history, kind, today),
+    }
+    if kind == "water":
+        out["leak"] = _leak(history, now)
+        if cfg.occupants and past and out["unit"] in ("m³", "L"):
+            litres = mean(past) * (1000 if out["unit"] == "m³" else 1)
+            out["per_person"] = _r(litres / cfg.occupants, 0)
+        return out
+    factor = 1.0 if out["unit"] == "kWh" else contract.get("kwh_per_m3", KWH_PER_M3)
+    if out["unit"] not in ("kWh", "m³"):
+        return out
+    out["kwh"] = {"month": _r(used * factor, 0), "projected": _r(projected * factor, 0) if projected else None}
+    out["kwh_per_m3"] = None if out["unit"] == "kWh" else factor
+    out["kwh_assumed"] = out["unit"] == "m³" and "kwh_per_m3" not in contract
+    days, out["heating"] = _heating(history, today, factor)
+    out["drift"] = _r(utilities.heating_drift(days), 3)
+    return out
+
+
+def _power(history: History, cfg: HubConfig, inst: Installation, today: date) -> dict[str, Any] | None:
+    """Whether the subscribed power fits the peaks of the last year, and what a lower one would spare a year."""
+    contract = views.contract(cfg, inst)
+    if contract["kva_assumed"]:
+        return None
+    first = _iso(today - timedelta(days=365))
+    peaks = [
+        (int(k[5:7]), d["grid_peak"]) for k, d in sorted(history.days.items()) if k >= first and d.get("grid_peak")
+    ]
+    advice = utilities.subscribed_power(peaks, contract["kva"])
+    if advice is None:
+        return {"verdict": None, "days": len(peaks), "needed": utilities.POWER_MIN_DAYS, "kva": contract["kva"]}
+    saving = None
+    if advice.verdict == "lower":
+        key = contract["contract"]
+        now, then = (
+            next((o.subscription for o in tariffs.offers(kva, contract=key) if o.key == key), None)
+            for kva in (contract["kva"], advice.kva)
+        )
+        saving = now - then if now and then else None
+    return {
+        "verdict": advice.verdict,
+        "days": len(peaks),
+        "kva": contract["kva"],
+        "advised": advice.kva,
+        "peak": _r(advice.peak),
+        "saving": _r(saving, 0),
+    }
+
+
+def build(
+    history: History, inst: Installation, cfg: HubConfig, reading: Reading | None, now: datetime, home: dict[str, Any]
+) -> dict[str, Any]:
+    """The ``utilities`` section of the snapshot. ``home``: what ``home_view.build`` says of the electricity."""
+    items = [_utility(history, inst, cfg, reading, now, kind) for kind in KINDS if has_meter(inst, kind)]
+    month = home["month"]
+    parts = [(i["eur"], i["projected_eur"]) for i in items if i["eur"] is not None]
+    if month:
+        parts.append((month["spent"], month["projected"]))
+    total = None
+    if len(parts) > 1 or cfg.budgets.get("total"):
+        budget = cfg.budgets.get("total")
+        projected = sum(p for _, p in parts) if parts and all(p is not None for _, p in parts) else None
+        total = {
+            "eur": _r(sum(e for e, _ in parts)),
+            "projected_eur": _r(projected),
+            "budget": budget,
+            "over": _r(projected - budget) if budget and projected is not None else None,
+        }
+    return {"items": items, "total": total, "power": _power(history, cfg, inst, now.date())}
+
+
+# ---- alerts
+def alerts(
+    home: dict[str, Any], utilities_: dict[str, Any], reading: Reading | None, today: date
+) -> list[dict[str, Any]]:
+    """What is worth a notification: ``home`` is the electricity's part, for a home without solar panels or not."""
+    out: list[dict[str, Any]] = []
+    for item in utilities_["items"]:
+        kind, unit = item["kind"], item["unit"]
+        if found := item.get("leak"):
+            litres = found["per_hour"] * 1000 if unit == "m³" else found["per_hour"]
+            out.append(
+                {
+                    "kind": "leak",
+                    "severity": "error",
+                    "use": f"{litres:.0f} L" if unit in ("m³", "L") else f"{litres:g} {unit}",
+                    "hours": found["hours"],
+                }
+            )
+        elif day := item["unusual"]:
+            out.append(
+                {
+                    "kind": f"unusual_{kind}",
+                    "severity": "warning",
+                    "use": f"{day['used']:g} {unit}",
+                    "usual": f"{day['usual']:g} {unit}",
+                }
+            )
+        if (item.get("drift") or 0) >= DRIFT_ALERT:
+            out.append({"kind": "heating_drift", "severity": "warning", "ratio": item["drift"]})
+    # The projection of the first days follows last month's weather more than this one's.
+    budgets = [utilities_["total"], home["month"], *utilities_["items"]] if today.day >= BUDGET_ALERT_DAY else []
+    over = max((b["over"] for b in budgets if b and b.get("over")), default=0)
+    if over > 0:
+        out.append({"kind": "budget", "severity": "warning", "eur": _r(over)})
+    rise = (home["standby"] or {}).get("rise")
+    if rise:
+        out.append({"kind": "standby", "severity": "info", "before": rise["before"], "after": rise["after"]})
+    color = (home["tariff"]["tomorrow"] or {}).get("color")
+    if color in SCARCE:
+        out.append({"kind": "scarce_day", "severity": "info", "price": home["tariff"]["tomorrow"]["price"]})
+    kw = reading.grid_kw if reading else None
+    if kw is not None and not home["kva_assumed"] and kw >= POWER_ALERT_SHARE * home["kva"]:
+        out.append({"kind": "power", "severity": "warning", "kw": _r(kw, 1), "kva": home["kva"]})
+    return out
+
+
+# ---- the hours ahead
+def planner(
+    history: History,
+    inst: Installation,
+    cfg: HubConfig,
+    reading: Reading | None,
+    now: datetime,
+    colors: dict[str, str],
+    planes: list[Plane],
+    latitude: float | None,
+    longitude: float | None,
+) -> dict[str, Any]:
+    """The half hours ahead (start, price, solar surplus expected, tense grid) and tomorrow's production."""
+    offer = views.contract_offer(cfg, inst)
+    ahead = reading.price_ahead if reading else {}
+    forecast = reading.forecast_kwh if reading else {}
+    today = now.date()
+    loads = [
+        d["load"] for n in range(1, 8) if (d := history.days.get(_iso(today - timedelta(days=n)))) and d.get("load")
+    ]
+    load = mean(loads) / SLOTS_AHEAD if loads else 0.0
+
+    def production(day: date) -> dict[datetime, float]:
+        total = forecast.get(_iso(day))
+        if not total or not planes or latitude is None or longitude is None:
+            return {}
+        midnight = datetime(day.year, day.month, day.day, tzinfo=now.tzinfo)
+        starts = [midnight + planning.SLOT * i for i in range(SLOTS_AHEAD)]
+        shape = [clearsky_power(s + planning.SLOT / 2, latitude, longitude, planes) for s in starts]
+        return dict(zip(starts, planning.share_out(total, shape), strict=True))
+
+    tomorrow = today + timedelta(days=1)
+    made = production(today) | production(tomorrow)
+    rows = []
+    first = planning.slot_start(now)
+    for i in range(SLOTS_AHEAD):
+        start = first + planning.SLOT * i
+        if ahead:
+            price = planning.price_at(ahead, start)
+        elif offer:
+            price = offer.slot_price(start.date(), start.hour * 60 + start.minute, colors)
+        else:
+            price = cfg.import_price if cfg.import_price_set else None
+        if price is None:
+            continue
+        levels = (reading.ecowatt.get(_iso(start.date())) or {}).get("hours") if reading else None
+        surplus = max(made.get(start, 0.0) - load, 0.0)
+        rows.append([start.isoformat(), _r(price, 4), _r(surplus, 3), bool(levels and (levels[start.hour] or 0) >= 2)])
+    pv = forecast.get(_iso(tomorrow))
+    spare = sum(max(kwh - load, 0.0) for start, kwh in made.items() if start.date() == tomorrow)
+    return {
+        "slots": rows,
+        "source": "prices" if ahead else "contract" if offer else "flat" if rows else None,
+        "tomorrow": {"pv_kwh": _r(pv, 1), "surplus_kwh": _r(spare, 1) if made else None} if pv is not None else None,
+    }
+
+
+def best_time(
+    planned: dict[str, Any], minutes: int, kwh: float, export_price: float, before: datetime | None
+) -> dict[str, Any]:
+    """The answer of the ``best_time`` action from the snapshot's ``planner``."""
+    slots = [planning.Slot(datetime.fromisoformat(s), p, sun, tense) for s, p, sun, tense in planned["slots"]]
+    found = [w for w in planning.windows(slots, minutes, kwh, export_price) if before is None or w.end <= before]
+    if not found:
+        return {"start": None}
+    best = found[0]
+    now = min(found, key=lambda w: w.start)
+    return {
+        "start": best.start.isoformat(),
+        "end": best.end.isoformat(),
+        "cost": _r(best.cost, 3),
+        "cost_now": _r(now.cost, 3),
+        "saving": _r(now.cost - best.cost, 3),
+        "solar_kwh": _r(best.solar_kwh, 2),
+        "tense": best.tense,
+    }

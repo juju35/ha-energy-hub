@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Water leak**: an alert, and a binary sensor, when water was drawn in each of the last 24 hours. An unusual day of water or gas (2.5 times the usual) raises one too, which also works with a meter read once a day.
+- **Every water and gas meter** of the Energy dashboard is read and added up, including those a supplier's integration only gives statistics of.
+- **Water and gas prices**: `tariff: water:` and `gas:` take the subscription and price tiers, and the gas its price per kWh with the factor of the bill. A plain number still works.
+- **Gas in kWh**, with the heating told apart from hot water and cooking by the outdoor temperature, and an alert when it uses 15 % more than the same weather used to.
+- **Budgets** for the water, the gas and all energies together (`budget:` as a mapping), and an alert when the month is heading over one.
+- **Subscribed power**: whether the peaks of the last year fit it, and an alert at 95 %.
+- Alerts when the standby use goes up and when a red, EJP or sobriety day is announced.
+- **Best time** action (`energy_hub.best_time`): the cheapest moment of the next 24 hours to run an appliance, from the price, the solar surplus expected and EcoWatt.
+- **Hourly prices** (`price_forecast` entity) and tomorrow's solar forecast are read.
+- **Sensors**: electricity price, next off-peak hours, cost of the day, cost and forecast of the month, standby use, solar surplus, solar forecast of tomorrow, use, cost and forecast of the water and the gas, and an off-peak hours binary sensor. Each is added once the home has what it shows.
+
+### Fixes
+- Finances: the direct and battery parts of the gains add up to the year's gain with a Tempo or peak / off-peak contract. They were valued at the flat price.
+
 ## 1.25.1 - 2026-12-24
 
 ### Fixes

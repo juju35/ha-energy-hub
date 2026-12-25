@@ -11,12 +11,13 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
+from functools import partial
 from typing import Any
 
 from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfVolume
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
-from homeassistant.util.unit_conversion import VolumeConverter
+from homeassistant.util.unit_conversion import EnergyConverter, VolumeConverter
 
 from .config import HubConfig
 from .const import DAYS_KEPT
@@ -81,7 +82,7 @@ def statistic_ids(inst: Installation) -> dict[str, list[str]]:
             ids[key] = found
     for kind in ("water", "gas"):
         if found := role_entities(inst, METERS[kind])[:1]:
-            ids[f"meter:{kind}"] = found
+            ids[f"meter:{kind}"] = [*found, *inst.more_meters.get(kind, [])]
     return ids
 
 
@@ -135,7 +136,8 @@ def hours_from_statistics(
         if side == "meter":
             for hour, row in rows(entity_ids):
                 if row.get("change") is not None:
-                    hour.meters[name] = row["change"] * (volume_factors or {}).get(name, 1.0)
+                    used = row["change"] * (volume_factors or {}).get(name, 1.0)
+                    hour.meters[name] = hour.meters.get(name, 0.0) + used
             continue
         if side not in ("in", "out"):
             continue
@@ -213,3 +215,37 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
         _LOGGER.info("Energy Hub: %s past days rebuilt from the recorder's statistics (since %s)", written, first)
     history.rebuilt = {"at": now.isoformat(), "start": first.isoformat(), "days": written, "solar": solar}
     return written
+
+
+async def async_read_meter_statistics(hass: HomeAssistant, history: History, inst: Installation) -> dict[str, str]:
+    """Read the daily use of the meters known by statistics only (a supplier's integration imports them, a day or two
+    late, without any entity) into ``history.meter_days``; returns the unit of each kind."""
+    from homeassistant.components.recorder import get_instance  # noqa: PLC0415
+    from homeassistant.components.recorder.statistics import (  # noqa: PLC0415
+        get_metadata,
+        statistics_during_period,
+    )
+
+    wanted = {s for ids in inst.meter_statistics.values() for s in ids}
+    if not wanted:
+        history.meter_days = {}
+        return {}
+    start = dt_util.start_of_local_day(dt_util.now().date() - timedelta(days=DAYS_KEPT - 1))
+    recorder = get_instance(hass)
+    metadata = await recorder.async_add_executor_job(partial(get_metadata, hass, statistic_ids=wanted))
+    stats = await recorder.async_add_executor_job(
+        statistics_during_period, hass, start, None, wanted, "day", UNITS, {"change"}
+    )
+    days: dict[str, dict[str, float]] = {}
+    units: dict[str, str] = {}
+    for kind, ids in inst.meter_statistics.items():
+        found = days.setdefault(kind, {})
+        for statistic_id in ids:
+            unit = metadata[statistic_id][1]["unit_of_measurement"] if statistic_id in metadata else None
+            units.setdefault(kind, "kWh" if unit in EnergyConverter.VALID_UNITS else "m³")
+            for row in stats.get(statistic_id, []):
+                if (change := row.get("change")) is not None:
+                    key = dt_util.as_local(dt_util.utc_from_timestamp(_timestamp(row))).date().isoformat()
+                    found[key] = round(found.get(key, 0.0) + max(change, 0.0), 4)
+    history.meter_days = days
+    return units

@@ -33,6 +33,7 @@ CONF_NOTIFY: Final = "notify"
 CONF_FORECAST: Final = "forecast"
 CONF_WEATHER: Final = "weather"
 CONF_BUDGET: Final = "budget"
+CONF_OCCUPANTS: Final = "occupants"
 # The view of the panel: "auto" (without solar when none is found), "solar" or "home"
 CONF_VIEW: Final = "view"
 VIEWS: Final = ("auto", "solar", "home")

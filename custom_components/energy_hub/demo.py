@@ -528,6 +528,12 @@ def _peak(h: float, at: float, width: float) -> float:
     return math.exp(-(((h - at) / width) ** 2))
 
 
+def outdoor(day: date) -> float:
+    """The demo's mean outdoor temperature of a day: the season, and the weather of the week."""
+    season = 12.5 - 7.5 * math.cos(2 * math.pi * (day.timetuple().tm_yday - 20) / 365)
+    return round(season + 3 * math.sin(day.toordinal() / 4) + _rng(day, 15).uniform(-1, 1), 1)
+
+
 class DemoHome:
     """The simulated home without solar, a function of the time but for its water and gas indexes."""
 
@@ -589,6 +595,7 @@ class DemoHome:
                 "water": (round(self.water, 3), "m³"),
                 "gas": (round(self.gas, 2), "m³"),
             },
+            outdoor_c=outdoor(day),
             grid_unit="VA",
         )
 

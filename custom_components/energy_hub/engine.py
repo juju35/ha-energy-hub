@@ -12,6 +12,7 @@ from statistics import median
 from typing import Any
 
 from . import home_view, views
+from . import household as household_view
 from .analytics.battery import (
     BatteryState,
     autonomy_hours,
@@ -22,6 +23,7 @@ from .analytics.battery import (
     soh_from_charge,
 )
 from .analytics.cells import DEFAULT_THRESHOLD_MV, days_to_threshold, summarize
+from .analytics.clearsky import Plane
 from .analytics.clipping import clipping_day, clipping_threshold
 from .analytics.degradation import MIN_DAYS as DEGRADATION_DAYS
 from .analytics.degradation import degradation_yoy
@@ -440,8 +442,16 @@ def build_snapshot(
         else None
     )
     year_records = [history.days[k] for k in year_keys]
-    direct = sum(max(d["pv"] - d["export"] - sum(d["batt_in"].values()), 0) for d in year_records)
-    restored = sum(sum(d["batt_out"].values()) for d in year_records)
+    # Each day's gain but the sale, shared between what was used at once and what a battery gave back, so that the
+    # parts add up to the year's gain whatever the price of the hours.
+    direct = restored = 0.0
+    for k, d in zip(year_keys, year_records, strict=True):
+        at_once = max(d["pv"] - d["export"] - sum(d["batt_in"].values()), 0.0)
+        given_back = sum(d["batt_out"].values())
+        if at_once + given_back > 0:
+            used = gains_by_day[k] - export_eur(d)
+            direct += used * at_once / (at_once + given_back)
+            restored += used * given_back / (at_once + given_back)
     monthly_gains = {}
     for k in days_sorted:
         monthly_gains[k[:7]] = monthly_gains.get(k[:7], 0.0) + gains_by_day[k]
@@ -516,6 +526,20 @@ def build_snapshot(
 
     comparator = views.cached_comparator(history, cfg, inst, today)
     home = home_view.is_home_view(cfg, inst)
+    household = home_view.build(history, inst, cfg, reading, now, comparator, ages or {})
+    utilities = household_view.build(history, inst, cfg, reading, now, household)
+    alerts += household_view.alerts(household, utilities, reading, today)
+    planner = household_view.planner(
+        history,
+        inst,
+        cfg,
+        reading,
+        now,
+        home_view.day_colors(history, reading, now),
+        cfg.planes or ([Plane(kwp)] if kwp else []),
+        latitude,
+        longitude,
+    )
     # Keep `home` as the overview selector, even when a solar household shows the other view's tabs. Without a choice,
     # its Meters tab shows once a water or gas meter was found.
     extra: dict[str, Any] = {}
@@ -526,12 +550,26 @@ def build_snapshot(
             extra["utility_meters"] = True
         wanted = panel_modules if panel_modules is not None else ["meters"] if "utility_meters" in extra else []
         if {"consumption", "budget", "meters"}.intersection(wanted):
-            extra["household"] = home_view.build(history, inst, cfg, reading, now, comparator, ages or {})
+            extra["household"] = household
     return {
         **extra,
         "demo": demo,
         # The view of the panel: None with solar panels, else what a home without them shows (home_view.py).
-        "home": (home_view.build(history, inst, cfg, reading, now, comparator, ages or {}) if home else None),
+        "home": household if home else None,
+        # Every home: water and gas, their budgets, the subscribed power (household.py), and the hours ahead.
+        "utilities": utilities,
+        "planner": planner,
+        # What the sensors of the electricity read, whatever the view.
+        "outlook": {
+            "price": household["tariff"]["price"],
+            "offpeak": household["tariff"]["off"],
+            "next_offpeak": (household["tariff"]["next_off"] or {}).get("at"),
+            "cost_today": household["today"]["eur"],
+            "month_cost": (household["month"] or {}).get("spent"),
+            "month_forecast": (household["month"] or {}).get("projected"),
+            "standby": (household["standby"] or {}).get("w"),
+            "surplus": _r(max(-reading.grid_kw, 0.0), 3) if reading and reading.grid_kw is not None else None,
+        },
         "generated": now.isoformat(),
         "kwp": kwp,
         "kwp_estimated": kwp_estimated,
@@ -657,8 +695,8 @@ def build_snapshot(
             "yearly": _r(yearly, 2),
             "age_years": _r(age_years, 2),
             "breakdown": {
-                "direct": _r(direct * cfg.import_price, 2),
-                "battery": _r(restored * cfg.import_price, 2),
+                "direct": _r(direct, 2),
+                "battery": _r(restored, 2),
                 "export": _r(sum(export_eur(d) for d in year_records), 2),
             },
             "monthly": [{"m": k, "eur": _r(v, 2)} for k, v in sorted(monthly_gains.items())[-12:]],

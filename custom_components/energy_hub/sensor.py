@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -13,8 +14,9 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfPower, UnitOfTime
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -30,6 +32,60 @@ def _pct(value: float | None) -> float | None:
 class HubSensorDescription(SensorEntityDescription):
     value: Callable[[dict[str, Any]], Any]
     attrs: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+    # Whether the home has it: the sensor is added the first time it does (None: always there).
+    exists: Callable[[dict[str, Any]], bool] | None = None
+    # Its unit, when it depends on the home: a currency, the unit of a meter.
+    unit: Callable[[dict[str, Any]], str | None] | None = None
+
+
+def _utility(kind: str, data: dict[str, Any]) -> dict[str, Any]:
+    return next((i for i in data["utilities"]["items"] if i["kind"] == kind), {})
+
+
+def _outlook(key: str, **kwargs: Any) -> HubSensorDescription:
+    """A sensor of the electricity bought, there once its value was known."""
+    return HubSensorDescription(
+        key=key,
+        translation_key=key,
+        value=lambda d: d["outlook"][key],
+        exists=lambda d: d["outlook"][key] is not None,
+        **kwargs,
+    )
+
+
+def _currency(data: dict[str, Any]) -> str:
+    return data["currency"]
+
+
+def _meter_sensors(kind: str, icon: str) -> tuple[HubSensorDescription, ...]:
+    """The water's or the gas's use of the day, cost of the month and its projection."""
+
+    def cost(key: str, field: str) -> HubSensorDescription:
+        return HubSensorDescription(
+            key=f"{kind}_{key}",
+            translation_key=f"{kind}_{key}",
+            device_class=SensorDeviceClass.MONETARY,
+            state_class=SensorStateClass.TOTAL,
+            icon="mdi:cash",
+            value=lambda d: _utility(kind, d).get(field),
+            exists=lambda d: _utility(kind, d).get(field) is not None,
+            unit=_currency,
+        )
+
+    return (
+        HubSensorDescription(
+            key=f"{kind}_today",
+            translation_key=f"{kind}_today",
+            state_class=SensorStateClass.TOTAL,
+            icon=icon,
+            value=lambda d: _utility(kind, d).get("today"),
+            attrs=lambda d: {k: v for k, v in _utility(kind, d).items() if k in ("month", "projected", "last_year")},
+            exists=lambda d: bool(_utility(kind, d)),
+            unit=lambda d: _utility(kind, d).get("unit"),
+        ),
+        cost("month_cost", "eur"),
+        cost("month_forecast", "projected_eur"),
+    )
 
 
 SENSORS: tuple[HubSensorDescription, ...] = (
@@ -144,14 +200,87 @@ SENSORS: tuple[HubSensorDescription, ...] = (
         value=lambda d: len(d["alerts"]),
         attrs=lambda d: {"alerts": d["alerts"]},
     ),
+    _outlook("price", unit=lambda d: f"{d['currency']}/kWh", state_class=SensorStateClass.MEASUREMENT, icon="mdi:cash"),
+    _outlook("next_offpeak", device_class=SensorDeviceClass.TIMESTAMP, icon="mdi:clock-start"),
+    *(
+        _outlook(key, unit=_currency, device_class=SensorDeviceClass.MONETARY, state_class=SensorStateClass.TOTAL)
+        for key in ("cost_today", "month_cost", "month_forecast")
+    ),
+    _outlook(
+        "standby",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    _outlook(
+        "surplus",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:solar-power",
+    ),
+    HubSensorDescription(
+        key="pv_energy_tomorrow",
+        translation_key="pv_energy_tomorrow",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        icon="mdi:weather-sunny",
+        value=lambda d: (d["planner"]["tomorrow"] or {}).get("pv_kwh"),
+        attrs=lambda d: {"surplus_kwh": (d["planner"]["tomorrow"] or {}).get("surplus_kwh")},
+        exists=lambda d: d["planner"]["tomorrow"] is not None,
+    ),
+    *_meter_sensors("water", "mdi:water"),
+    *_meter_sensors("gas", "mdi:fire"),
+    HubSensorDescription(
+        key="total_month_forecast",
+        translation_key="total_month_forecast",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=SensorStateClass.TOTAL,
+        icon="mdi:cash-multiple",
+        value=lambda d: (d["utilities"]["total"] or {}).get("projected_eur"),
+        exists=lambda d: bool(d["utilities"]["total"]),
+        unit=_currency,
+    ),
 )
+
+
+def add_when_found(
+    entry: EnergyHubConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+    descriptions: Iterable[Any],
+    entity: Callable[[EnergyHubCoordinator, Any], Entity],
+) -> None:
+    """Add each entity as soon as the home has what it shows: at start-up, or after a later update."""
+    coordinator = entry.runtime_data
+    waiting = list(descriptions)
+
+    @callback
+    def add() -> None:
+        data = coordinator.data
+        found = [d for d in waiting if d.exists is None or (data is not None and d.exists(data))]
+        if found:
+            waiting[:] = [d for d in waiting if d not in found]
+            async_add_entities(entity(coordinator, d) for d in found)
+
+    add()
+    entry.async_on_unload(coordinator.async_add_listener(add))
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: EnergyHubConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
-    coordinator = entry.runtime_data
-    async_add_entities(HubSensor(coordinator, description) for description in SENSORS)
+    add_when_found(entry, async_add_entities, SENSORS, HubSensor)
+
+
+def device_info(coordinator: EnergyHubCoordinator) -> DeviceInfo:
+    return DeviceInfo(
+        identifiers={(DOMAIN, DOMAIN)},
+        name="Energy Hub",
+        manufacturer="juju35",
+        model="Demo" if coordinator.demo else "Energy Hub",
+        sw_version=VERSION,
+        entry_type=DeviceEntryType.SERVICE,
+    )
 
 
 class HubSensor(CoordinatorEntity[EnergyHubCoordinator], SensorEntity):
@@ -164,20 +293,23 @@ class HubSensor(CoordinatorEntity[EnergyHubCoordinator], SensorEntity):
         self._attr_unique_id = f"{DOMAIN}_{description.key}"
         if description.device_class is SensorDeviceClass.MONETARY:
             self._attr_native_unit_of_measurement = coordinator.cfg.currency
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, DOMAIN)},
-            name="Energy Hub",
-            manufacturer="juju35",
-            model="Demo" if coordinator.demo else "Energy Hub",
-            sw_version=VERSION,
-            entry_type=DeviceEntryType.SERVICE,
-        )
+        self._attr_device_info = device_info(coordinator)
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        description = self.entity_description
+        if description.unit is not None and self.coordinator.data is not None:
+            return description.unit(self.coordinator.data)
+        return super().native_unit_of_measurement
 
     @property
     def native_value(self) -> Any:
         if self.coordinator.data is None:
             return None
-        return self.entity_description.value(self.coordinator.data)
+        value = self.entity_description.value(self.coordinator.data)
+        if value is not None and self.device_class is SensorDeviceClass.TIMESTAMP:
+            return datetime.fromisoformat(value)
+        return value
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
