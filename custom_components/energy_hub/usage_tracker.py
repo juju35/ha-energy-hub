@@ -25,7 +25,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
 from . import demo_usages
-from .analytics.loads import Check, Pairing, StepDetector, explaining_entity, readings_quality
+from .analytics.loads import Check, Recogniser, explaining_entity, readings_quality
 from .analytics.programmes import Programme, Trace, profile, recognise
 from .analytics.usages import (
     DEFAULT_QUIET_SECONDS,
@@ -88,7 +88,7 @@ class UsageTracker:
         self.appliances: dict[str, Appliance] = {}
         self._draws = DrawDetector()
         self._recent: deque[Draw] = deque(maxlen=12)
-        self._steps, self._pairs, self._check = StepDetector(), Pairing(), Check()
+        self._uses, self._check = Recogniser(), Check()
         self._pace: deque[float] = deque(maxlen=60)
         self._humidity: deque[tuple[float, float]] = deque()
         self._gas: deque[tuple[float, float]] = deque()
@@ -117,7 +117,7 @@ class UsageTracker:
     def set_enabled(self, enabled: bool) -> None:
         self.enabled = enabled
         self._changes.clear()
-        self._steps, self._pairs, self._check = StepDetector(), Pairing(), Check()
+        self._uses, self._check = Recogniser(), Check()
         self._listen()
 
     @callback
@@ -294,10 +294,9 @@ class UsageTracker:
             self.journal.add_check(*told)
             self._save_later()
         kw = whole - sum(plugs.values())
-        if (step := self._steps.feed(t, kw)) is None or (run := self._pairs.feed(step)) is None:
-            return
-        self.journal.add_run(run)
-        self._save_later()
+        for run in self._uses.feed(t, kw):
+            self.journal.add_run(run)
+            self._save_later()
 
     @property
     def quality(self) -> str | None:

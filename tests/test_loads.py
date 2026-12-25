@@ -11,6 +11,7 @@ from custom_components.energy_hub.analytics.loads import (
     Check,
     Load,
     Pairing,
+    Recogniser,
     Run,
     Step,
     StepDetector,
@@ -43,9 +44,9 @@ def household(days: int, pace: int = 5, seed: int = 1):
 
 
 def recognise(readings) -> list[Load]:
-    detector, pairing, loads = StepDetector(), Pairing(), []
+    meter, loads = Recogniser(), []
     for t, kw in readings:
-        if (step := detector.feed(t, kw)) and (run := pairing.feed(step)):
+        for run in meter.feed(t, kw):
             assign(loads, run)
     return loads
 
@@ -117,11 +118,43 @@ def test_the_pace_of_the_meter():
     assert readings_quality([0, 5]) is None
 
 
+def _uses(powers: list[tuple[float, float]], pace: int = 7) -> list[Run]:
+    """What is recognised over (seconds, kW) stretches."""
+    meter, t, out = Recogniser(), 0.0, []
+    for seconds, kw in powers:
+        for _ in range(int(seconds // pace)):
+            t += pace
+            out += meter.feed(t, kw)
+    return out
+
+
 def test_a_step_two_meters_disagree_on_for_seconds_is_no_use():
-    pairing = Pairing()
-    pairing.feed(Step(0, 2.0))
-    assert pairing.feed(Step(12, -2.0)) is None
-    assert pairing.feed(Step(400, -2.0)) is None
+    assert _uses([(300, 0.3), (14, 2.3), (900, 0.3)]) == []
+
+
+def test_the_cycles_of_a_thermostat_are_one_use():
+    # An oven: ten minutes to heat, then twenty seconds every minute
+    (oven,) = _uses([(300, 0.3), (600, 2.4), *[(63, 0.3), (21, 2.4)] * 12, (900, 0.3)])
+    assert oven.kw == pytest.approx(2.1, abs=0.03)
+    assert oven.seconds == pytest.approx(600 + 12 * 84, abs=30)
+    assert oven.kwh == pytest.approx(2.1 * (600 + 12 * 21) / 3600, rel=0.05)
+    # A long cycle after a pause goes on with the same use; the next evening's is another one
+    assert len(_uses([(300, 0.3), (120, 2.4), (90, 0.3), (600, 2.4), (900, 0.3), (120, 2.4), (900, 0.3)])) == 2
+
+
+def test_an_end_that_was_missed_does_not_last_for_hours():
+    # Two appliances stop together with a third one: a single step down, that closes none of them
+    powers = [(300, 0.3), (600, 2.3), (600, 3.5), (3 * HOUR, 0.3), (120, 2.3), (900, 0.3)]
+    uses = _uses(powers)
+    assert [round(u.seconds, -1) for u in uses] == [120]
+    drawn = sum(seconds * kw for seconds, kw in powers) / 3600
+    assert sum(u.kwh for u in uses) < drawn
+
+
+def test_a_plug_ahead_of_the_main_meter_gives_nothing_up():
+    # The plug's 2 kW are taken off a few seconds before the main meter shows them
+    (heater,) = _uses([(300, 0.3), (1800, 1.8), (21, -0.2), (1800, 1.8), (900, 0.3)])
+    assert heater.seconds == pytest.approx(3621, abs=30)
 
 
 def test_the_plugs_check_the_main_meter():
@@ -148,3 +181,11 @@ def test_the_reliability_kept_in_the_journal():
         journal.add_check(1.0, None if n == 0 else 1.04)
     again = Journal.from_json(journal.to_json())
     assert again.reliability() == {"runs": 10, "found": 9, "gap": 0.04}
+
+
+def test_a_use_cut_by_a_thermostat_is_kept_with_what_it_used():
+    journal = Journal()
+    journal.add_run(Run(0, 1800, 2.0, 600))
+    (load,) = Journal.from_json(journal.to_json()).loads
+    assert load.runs == [Run(0, 1800, 2.0, 600)]
+    assert load.runs[0].kwh == pytest.approx(1 / 3)

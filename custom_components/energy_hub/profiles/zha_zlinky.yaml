@@ -3,8 +3,11 @@ platform: zha
 match_device: ['zlinky', 'lixee']
 status: beta
 url: https://www.home-assistant.io/integrations/zha
+# The entities are named in the language of Home Assistant, their unique ids are not.
+by_unique_id: true
 roles:
-  grid_power: ['apparent_power$', '_power$']
+  # The total active power is the highest of the day, not the power of now.
+  grid_power: ['apparent_power$', '(?<!total_active)(?<!total)_power$']
   grid_import_energy: ['summation_delivered$', 'current_summation_delivered$']
   grid_export_energy: ['summation_received$', 'current_summation_received$']
 signs:

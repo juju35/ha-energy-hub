@@ -182,7 +182,7 @@ async def test_an_appliance_seen_on_the_main_meter(hass: HomeAssistant, freezer,
     tracker = entry.runtime_data.tracker
     start = dt_util.utcnow()
     for day in range(5):
-        for step in range(40):
+        for step in range(50):
             on = 5 <= step < 25
             when = start + timedelta(days=day, seconds=10 * step)
             await _at(hass, freezer, when, meter=(1200 if on else 300) + step % 2)

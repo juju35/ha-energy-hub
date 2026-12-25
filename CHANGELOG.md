@@ -11,7 +11,7 @@
 - **Subscribed power**: whether the peaks of the last year fit it, and an alert at 95 %.
 - Alerts when the standby use goes up and when a red, EJP or sobriety day is announced.
 - **Uses** tab, for administrators and off until one of them turns it on: showers, baths, meals and appliance cycles recognised from the meters, with their duration, litres, kWh and cost, and what to confirm when unsure. The journal has no time limit, stays on this Home Assistant and feeds no sensor; a use or all of them can be deleted.
-- **Appliances without a metering plug**, recognised on the main meter when it reports at least every 45 seconds. One seen 5 times on 3 days is proposed for naming, with the light or the switch that goes with it.
+- **Appliances without a metering plug**, recognised on the main meter when it reports at least every 45 seconds. The cycles of a thermostat (oven, hob) count as one use. One seen 5 times on 3 days is proposed for naming, with the light or the switch that goes with it.
 - **Machines at work** on the Overview, with the time left, and a reminder when the laundry is still inside 30 minutes after the end (door sensor needed).
 - Alerts for a cistern that keeps refilling itself and for water running for 2 hours.
 - **Budget**: electricity, water and gas in one month with its forecast, each against its budget and a year ago; this year against the last one, month by month, with a CSV export.
@@ -36,6 +36,7 @@
 - **Sensors**: electricity price, next off-peak hours, cost of the day, cost and forecast of the month, standby use, solar surplus, solar forecast of tomorrow, use, cost and forecast of the water and the gas, and an off-peak hours binary sensor. Each is added once the home has what it shows.
 
 ### Fixes
+- ZLinky (ZHA): found whatever the language of Home Assistant names its entities in; the total active power, the highest of the day, is no longer taken for the power of now.
 - An alert that lasts is told once, when it appears, instead of every day at midnight; an error is told again after a day.
 - The forecast of the water and the gas counts the days without any use, and what was used while Home Assistant was off is shared between these days: no more unusual use when it comes back.
 - A gas meter that already counts in kWh is priced with `price_kwh` as it is, no longer multiplied by the kWh of a m³.

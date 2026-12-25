@@ -501,6 +501,35 @@ async def _setup_real(hass: HomeAssistant) -> MockConfigEntry:
     return entry
 
 
+async def test_the_zlinky_is_found_in_every_language(hass: HomeAssistant) -> None:
+    """ZHA names its entities in the language of Home Assistant: the unique ids tell which is which."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    zha = MockConfigEntry(domain="zha")
+    zha.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=zha.entry_id, identifiers={("zha", "x")}, name="LiXee ZLinky_TIC"
+    )
+    sensors = {
+        "puissance_totale": ("2820-total_active_power", "2480", "W"),
+        "puissance_apparente": ("2820-apparent_power", "520", "VA"),
+        "consommation_partie_1": ("1794-tier1_summation_delivered", "100", "kWh"),
+        "consommation": ("1794-summation_delivered", "300", "kWh"),
+        "cumul_recu": ("1794-summation_received", "0", "kWh"),
+    }
+    for name, (suffix, value, unit) in sensors.items():
+        er.async_get(hass).async_get_or_create(
+            "sensor", "zha", f"00:11-1-{suffix}", suggested_object_id=f"zlinky_{name}", device_id=device.id
+        )
+        hass.states.async_set(f"sensor.zlinky_{name}", value, {"unit_of_measurement": unit})
+    entry = await _setup_real(hass)
+    roles = entry.runtime_data.installation.roles
+    assert roles["grid_power"] == "sensor.zlinky_puissance_apparente"
+    assert roles["grid_import_energy"] == "sensor.zlinky_consommation"
+    assert roles["grid_export_energy"] == "sensor.zlinky_cumul_recu"
+
+
 async def test_indevolt_core_integration(hass: HomeAssistant) -> None:
     """Indevolt (core integration, one device): the pack SOC is not the battery, the home load is derived."""
     from homeassistant.util import dt as dt_util

@@ -134,7 +134,7 @@ What happens in the home, recognised from the meters. **Administrators only.**
 - **Today** and **Journal**: showers, baths, meals, laundry, with their duration, litres, kWh and cost. Hot water from gas is counted with the shower it heated.
 - **To confirm**: when a use could be two things, choose; Energy Hub learns from the answer. A humidity sensor in the bathroom tells showers from the rest.
 - **Cost of a use**: this month, on average.
-- **Appliances without a plug**: recognised on the main meter when it reports at least every 45 seconds. One seen 5 times on 3 days is proposed: give it a name, or accept the light or switch that goes with it.
+- **Appliances without a plug**: recognised on the main meter when it reports at least every 45 seconds. An oven or a hob that goes on and off with its thermostat is one use, shown a few minutes after it ends. One seen 5 times on 3 days is proposed: give it a name, or accept the light or switch that goes with it.
 - **… of today's electricity explained**: what your plugs measured, what was recognised without one, the standby, and what stays unexplained.
 
 > [!EXAMPLE]
