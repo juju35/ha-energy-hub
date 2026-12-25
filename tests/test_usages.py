@@ -113,3 +113,9 @@ def test_corrections_move_the_usual_values():
     for _ in range(60):
         learned.add("bath", draw)
     assert len(learned.seen["bath"]) == 40
+
+
+def test_toilet_tap_and_garden():
+    assert classify(Draw(0, 80, 6.5), Learned())[0] == "toilet"
+    assert classify(Draw(0, 30, 1), Learned())[0] == "tap"
+    assert classify(Draw(0, 3000, 300), Learned())[0] == "garden"

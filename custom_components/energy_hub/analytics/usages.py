@@ -29,10 +29,14 @@ DRAW_QUIET_SECONDS = 120
 SMALL_DRAW_LITRES = 15
 LONG_FLOW_SECONDS = 3600
 SURE = 0.75
+STEAMY = ("shower", "bath")
 # (litres, spread), (minutes, spread)
 USUAL = {
     "shower": ((50.0, 22.0), (7.0, 3.5)),
     "bath": ((130.0, 32.0), (12.0, 5.0)),
+    "toilet": ((6.5, 2.0), (1.5, 0.8)),
+    "tap": ((3.0, 3.0), (1.0, 1.0)),
+    "garden": ((250.0, 150.0), (45.0, 25.0)),
     "other": ((60.0, 60.0), (15.0, 15.0)),
 }
 # How many corrections weigh as much as the usual values above.
@@ -193,7 +197,9 @@ def classify(draw: Draw, learned: Learned, humidity_rise: float | None = None) -
     if humidity_rise is not None:
         # Steam means a bathroom; its absence makes one unlikely.
         steam = humidity_rise >= 5
-        scores["other"] += math.log(0.1 if steam else 20)
+        for kind in USUAL:
+            if kind not in STEAMY:
+                scores[kind] += math.log(0.1 if steam else 20)
     top = max(scores.values())
     weights = {k: math.exp(s - top) for k, s in scores.items()}
     whole = sum(weights.values())
