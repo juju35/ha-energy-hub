@@ -34,7 +34,13 @@ export const ehSceneDrawing = (m) => {
       o += `<circle cx="${x}" cy="${y}" r="34" fill="url(#ehs-glow)"/><g transform="translate(${x} ${y})"><g stroke="#ffb71e" stroke-width="2.4" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M0 -15v-4" transform="rotate(${a})"/>`).join('')}</g><circle r="11" fill="#ffc933"/><path d="M-6.5 -3Q-5 -7.5 0 -8" stroke="#fff3b8" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>`;
     }
   }
-  o += `<g${m.dark ? ' class="dim"' : ''}>`;
+  // A picture per layer: Safari ignores a CSS filter on a part of an SVG, and the night dims some of them only.
+  const layers = [];
+  const layer = (name) => {
+    layers.push(`<svg class="${name}" viewBox="0 0 780 90" preserveAspectRatio="xMaxYMax meet">${o}</svg>`);
+    o = '';
+  };
+  layer('sky');
   if (!m.dark) o += ehClouds(m.cloudy ? 'grey' : m.solar ? 'solar' : 'home');
   o += '<path d="M0 86Q120 58 260 66T520 60T780 56V90H0Z" fill="url(#ehs-hill)" opacity=".75"/>';
   o += ehPylon(752, 68, 0.55, m.hot);
@@ -43,7 +49,9 @@ export const ehSceneDrawing = (m) => {
   if (element) {
     // One neighbour stays far left; the element takes the place of the others.
     if (!m.solar) o += ehAt(EH_TREE, 132, 80, 0.05) + ehAt(ehLongere(win), 144, 80, 0.5) + ehHedge(197) + ehAt(EH_TREE, 222, 81, 0.058);
-    o += `<g class="el">${ehAt(element, 268, 83, 0.97)}</g>`;
+    layer('land');
+    o += ehAt(element, 268, 83, 0.97);
+    layer('el');
   } else {
     if (!m.solar) o += ehVillage(win);
     o += ehAt(EH_TREE, 438, 83, 0.082) + ehAt(EH_TREE, 404, 82, 0.055);
@@ -65,7 +73,8 @@ export const ehSceneDrawing = (m) => {
   o += ehPylon(664, 82, 1.05, m.hot);
   const wire = [start, start[0] > 610 ? [638, 40] : [625, 42], [648, 27]];
   const path = (pts) => `M${pts[0].join(' ')}Q${pts[1].join(' ')} ${pts[2].join(' ')}`;
-  o += `<path d="${path(wire)}M680 27Q716 46 744 40M680 27Q720 42 762 40M676 42Q712 54 746 47" fill="none" stroke="#6b7684"/>${ehBush(690, 0.65)}<rect y="83" width="780" height="7" fill="#7fae4a"/><path d="M0 83.5H780" stroke="#a5cf6c"/></g>`;
+  o += `<path d="${path(wire)}M680 27Q716 46 744 40M680 27Q720 42 762 40M676 42Q712 54 746 47" fill="none" stroke="#6b7684"/>${ehBush(690, 0.65)}<rect y="83" width="780" height="7" fill="#7fae4a"/><path d="M0 83.5H780" stroke="#a5cf6c"/>`;
+  layer('land');
   // What gives light is drawn over the dimmed scene.
   if (m.dark) {
     o += '<g fill="#ffd75e"><circle cx="498" cy="60" r="22" fill="url(#ehs-glow)" opacity=".7"/><circle cx="552" cy="60" r="20" fill="url(#ehs-glow)" opacity=".7"/><path d="M488 53.2h9.2v12.7h-9.2zM498.9 53.2h9.2v12.7h-9.2zM544.7 53.2h7.5v12.7h-7.5zM553.9 53.2h7.5v12.7h-7.5z"/></g>';
@@ -93,5 +102,6 @@ export const ehSceneDrawing = (m) => {
   if (battery && m.solar && m.producing && m.charging) o += dots([[556, 44], [570, 45], [584, 52]], '#f2a516', 2, 2.2, 1.4);
   if (battery && m.solar && m.discharging) o += dots([[582, 64], [572, 64], [560, 64]], '#22b07d', 2, 2.2, 1.2);
   if (m.alert) o += '<circle cx="566" cy="24" r="8" fill="#e03b3b" stroke="#fff" stroke-width="1.5"/><path d="M566 19.5v5M566 27.2v.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>';
-  return `<svg class="scene" viewBox="0 0 780 90" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">${o}</svg>`;
+  layer('lit');
+  return `<div class="scene${m.dark ? ' dim' : ''}" aria-hidden="true">${layers.join('')}</div>`;
 };

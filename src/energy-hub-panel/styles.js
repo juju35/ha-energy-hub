@@ -12,8 +12,9 @@ export const EH_CSS = `
 .banner.dark{--txt:#f3f6fb;--sub:#c3cee0;--face:#1c2a4b;--btn:rgba(28,42,75,.82);--ground:#4b662c;--turf:#5f783f}
 .banner::before{content:'';position:absolute;left:0;right:0;bottom:0;height:7px;box-sizing:border-box;border-top:1px solid var(--turf);background:var(--ground)}
 .banner .scene{position:absolute;right:0;bottom:0;width:780px;height:90px;max-width:none}
-.banner .dim{filter:brightness(.58) saturate(.85)}
-.banner .dim .el{filter:brightness(1.35)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.dim .land{filter:brightness(.58) saturate(.85)}
+.dim .el{filter:brightness(1.35) brightness(.58) saturate(.85)}
 .banner .fade{display:none;position:absolute;left:0;top:0;bottom:7px;width:420px;background:linear-gradient(90deg,var(--sky) 82%,transparent)}
 .banner .bar{position:relative;display:flex;align-items:center;gap:12px;height:83px;padding:0 14px;transition:height .2s}
 .banner .badge{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--face);color:var(--state);box-shadow:0 1px 5px rgba(20,40,70,.18)}

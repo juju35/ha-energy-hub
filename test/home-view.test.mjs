@@ -295,6 +295,20 @@ test('the scene changes with the tab and shows only what there is', () => {
   assert.doesNotMatch(E.ehSceneDrawing({ ...E.ehSceneModel(p, E.ehHeaderState(p)), still: true }), /<animate/);
 });
 
+test('the night dims whole layers of the scene, as Safari ignores a filter on a part of an SVG', () => {
+  const scene = (tab, dark) => {
+    const p = panel('home');
+    p._tab = tab;
+    return E.ehSceneDrawing({ ...E.ehSceneModel(p, E.ehHeaderState(p)), dark });
+  };
+  const layers = (html) => [...html.matchAll(/<svg class="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(layers(scene('budget', true)), ['sky', 'land', 'el', 'land', 'lit']);
+  assert.deepEqual(layers(scene('overview', true)), ['sky', 'land', 'lit']);
+  assert.match(scene('budget', true), /^<div class="scene dim"/);
+  assert.match(scene('budget', false), /^<div class="scene"/);
+  assert.doesNotMatch(scene('budget', true), /<g class="(dim|el)"/);
+});
+
 test('the scenes of Heating, Planner and Uses tell the truth of the home', () => {
   const scene = (tab, change) => {
     const p = panel('home', change);
