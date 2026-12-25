@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 - 2026-12-25
 
 ### Features
 - **Water leak**: an alert, and a binary sensor, when water was drawn in each of the last 24 hours. An unusual day of water or gas (2.5 times the usual) raises one too, which also works with a meter read once a day.

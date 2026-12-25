@@ -6,7 +6,7 @@ subtitle: What each tab tells you, and what to look at first
 ---
 
 > [!SUMMARY]
-> Open **Overview** every day: what's happening now and today's results. The other tabs answer one question each — *are my panels working well?* (Production), *how are my batteries?* (Batteries), *what did I lose?* (Losses), *what does it save me?* (Finances). No solar panels? Go to [Without solar panels](#without-solar-panels).
+> Open **Overview** every day: what's happening now and today's results. The other tabs answer one question each — *are my panels working well?* (Production), *how are my batteries?* (Batteries), *what did I lose?* (Losses), *what does it save me?* (Finances), *what will the week cost?* (Heating), *when do I run the washing machine?* (Planner), *what does a shower cost?* (Uses). No solar panels? Go to [Without solar panels](#without-solar-panels).
 
 ## The banner
 
@@ -93,6 +93,80 @@ Where the production you didn't get went.
 > [!NOTE]
 > The Finances tab needs your [installation cost](complete-setup.md#4-your-installation-cost) and [tariff](complete-setup.md#3-your-tariff).
 
+- **Simulator**: a button at the top of the tab. See [Simulator](#simulator).
+
+## Heating
+
+What the coming week will use, and whether you really use less than last winter. The tab shows when something measures your heating: see [Your heating](complete-setup.md#your-heating).
+
+![Heating tab](shot:home-heating|760)
+
+- **The 7 days ahead**: kWh and money, day by day, from the cold, the wind and the sun announced. When your gas meter also counts the hot water and the cooking, they are included and the box says so.
+- **Since October 1, against last winter**: what you used, and what the weather alone explains. The sentence below is what matters: *at the same weather, you use 4 % less*.
+- **1 °C less outside**, **Day of strong wind**, **Sunny day**: what each one changes in your home, once your days have shown it.
+- **Tank**: what is left, when it will be empty, and before which day to order.
+
+> [!EXAMPLE]
+> You used 7 % less than last winter, but the winter was milder: 4 % less was expected. Your new thermostat saved you the rest, about 3 %, not 7 %.
+
+## Planner
+
+When to run what. The tab shows once a price is known for the hours ahead.
+
+![Planner tab](shot:home-planner|760)
+
+- **The 24 hours ahead**: each half hour is **cheap**, **normal** or **expensive**; the solar surplus expected is drawn with it, and the strip below turns red when the grid is tense.
+- **The best moment**: for each machine, when to start it, what it costs then, and what you save compared with starting now. A machine on a metering plug uses its own duration and energy, the others the usual ones.
+- **Surplus shared**: the appliances you listed under [`surplus:`](complete-setup.md#use-your-solar-surplus), and what each one is waiting for.
+
+> [!EXAMPLE]
+> It is 15:00. The dishwasher would cost 0.23 € now and 0.18 € at 22:00: set its delayed start to 7 hours.
+
+## Uses
+
+What happens in the home, recognised from the meters. **Administrators only.**
+
+> [!WARNING]
+> This journal tells when people are home. It is off until an administrator presses **Turn on**. Other users never see the tab, the journal stays on your Home Assistant and feeds no sensor and no notification. It has no time limit: delete a use with its bin, or everything with **Clear everything**. Tell the people who live with you.
+
+![Uses tab, journal](shot:home-usages|760)
+
+- **Today** and **Journal**: showers, baths, meals, laundry, with their duration, litres, kWh and cost. Hot water from gas is counted with the shower it heated.
+- **To confirm**: when a use could be two things, choose; Energy Hub learns from the answer. A humidity sensor in the bathroom tells showers from the rest.
+- **Cost of a use**: this month, on average.
+- **Appliances without a plug**: recognised on the main meter when it reports at least every 45 seconds. One seen 5 times on 3 days is proposed: give it a name, or accept the light or switch that goes with it.
+- **… of today's electricity explained**: what your plugs measured, what was recognised without one, the standby, and what stays unexplained.
+
+> [!EXAMPLE]
+> An appliance of 0.9 kW runs every evening around 20:00 for 51 minutes, and starts with the switch *Towel rail*. Press **It is Towel rail**: from now on, its runs and its kWh show under that name.
+
+> [!NOTE]
+> These are estimates. Under 150 W, or with a power that varies (heat pump, car), an appliance needs a metering plug. When you have plugs, *Checked against your plugs* says how many of their runs were found the same way, and how close their energy was.
+
+### Machines
+
+![Uses tab, machines](shot:home-machines|760)
+
+- **The cycle going on**, in green, on the programme it follows (dashed): the time left, the end and the cost expected.
+- **This month**: cycles, cost per cycle, and how many ran at the low price.
+- **Which programme was it?**: Energy Hub learns the programmes from the power; you only name them, after 2 cycles alike.
+
+This needs a metering plug on the machine, added to the Energy dashboard as an **individual device**.
+
+## Simulator
+
+*What if I had…* panels, a battery, another contract. In **Budget**, or in **Finances** with solar panels.
+
+![Simulator](shot:home-simulator|760)
+
+Move **Panels** and **Battery**, choose a **Contract**, type the **Price of the installation**. Your last 12 months are replayed half hour by half hour: what you would save a year, where it comes from, and in how many years it is paid back.
+
+> [!EXAMPLE]
+> 3 kWp and a 5 kWh battery for 9,500 €: 538 € less a year, paid back in 15 to 21 years. Move the battery to 0 and type the price without it to see whether it is worth its cost.
+
+> [!NOTE]
+> With less than a year of history, the days known are stretched to a year (30 days at least). The sun is an estimate, facing south at 30°: count 15 % either way. It is no quote.
+
 ## Without solar panels
 
 When no solar source is found, the panel keeps **Settings** and replaces the solar tabs with **Overview**, **Consumption**, **Budget** and **Meters**. In the banner, the light of the meter follows the tariff: green off-peak, amber in peak hours, red on a Tempo red day; the pylon glows when EcoWatt says the grid is tense.
@@ -102,6 +176,7 @@ When no solar source is found, the panel keeps **Settings** and replaces the sol
 ![Overview without solar panels](shot:home-overview|760)
 
 - **Energy flow**: from the grid to the home, then to what draws the most right now. The grid gives the price of the kWh and when it changes; the home, the kWh of the day and what this moment costs per hour.
+- **A good moment to run an appliance**: whether the price is at its lowest or the sun gives more than you use; otherwise, when the next low price comes. **Machines at work**, on metering plugs, show with the time left once a few of their cycles were seen.
 - **Today**: the cost of the day and its share used off-peak. **Expected at month end**: the forecast, compared with your budget. **Standby**: what the home draws when it sleeps. **Tempo tomorrow**: the colour, as soon as it is announced (around 11:00). With EJP, **Tomorrow**: an EJP day or a normal one.
 - **Advice**: shown only when there is something to gain, such as waiting for the off-peak hours or avoiding the hours when the grid is tense.
 - **The day**: each hour's consumption, under the tariff periods and EcoWatt. The dotted bars show yesterday for the hours to come. **7 d**, **30 d** and **12 mo** show the days or months instead. Blue is *Period unknown*: days rebuilt from daily totals, or not known to be EJP days or not.
@@ -127,10 +202,12 @@ When no solar source is found, the panel keeps **Settings** and replaces the sol
 
 ![Budget tab](shot:home-budget|760)
 
-- **The month**: spent so far (subscription included when your contract is known), the forecast and your budget (the mark on the gauge), and what is left per day to stay within it.
+- **The month**: electricity, water, gas and tank, each with what was spent so far (subscription included when it is known), the forecast, its budget and a year ago.
+- **This year and the last**: month by month, with **Export as CSV**.
+- **Monthly report**: the button at the top. The month that ended against its budget and a year ago, the gas at the same weather, what you gained by waiting for low prices, and the standby use.
 - **Where the money goes**: the subscription, each measured appliance, the standby and the rest.
 - **Where to save**: only what your readings can prove: the standby, moving 1 kWh a day to off-peak hours, a cheaper offer.
-- **12 months** and the **Offer comparator**, the same as in Finances.
+- The **Offer comparator**, the same as in Finances, and the [simulator](#simulator).
 
 Without a known price, this tab gives the YAML to add.
 
@@ -138,7 +215,13 @@ Without a known price, this tab gives the YAML to add.
 
 ![Meters tab](shot:home-meters|760)
 
-The power drawn now against your subscription, the day's highest power, the tariff period and the contract; then each meter with its index, the day, the month, its cost and the last 14 days. Water and gas show only when their meters were found. With solar panels, the first figure becomes the power you feed into the grid while you sell.
+The power drawn now against your subscription, the day's highest power, the tariff period and the contract; then each meter with its index, the day, the month, its cost, last month and a year ago.
+
+- **Subscribed power**: the highest power of the year, and whether a smaller subscription would do (after 60 days).
+- **Water**: the last 24 hours, and the litres per person and per day.
+- **Gas**: how much goes to the heating and how much to the hot water and the cooking, and the kWh per day by outdoor temperature.
+
+ Water and gas show only when their meters were found. With solar panels, the first figure becomes the power you feed into the grid while you sell.
 
 > [!NOTE]
 > The use of water and gas is counted from the day their meters are read. Press **Rebuild from the recorder** in **Settings → Tariffs → History** to add the days before.
@@ -157,7 +240,7 @@ The tabs of the panel, for the whole household. Only administrators see this pag
 - **Change the order**: drag a tab by its handle (or press ↑ ↓ on it), and move a whole group with its arrows.
 - **Restore automatic tabs** shows again the tabs of what Energy Hub detected.
 
-With solar panels, **Meters** turns on by itself when a water or gas meter was detected. **Consumption** and **Budget** are off: they count the energy you buy from the grid, not everything your home uses.
+With solar panels, **Meters** turns on by itself when a water or gas meter was detected. **Consumption** and **Budget** are off: they count the energy you buy from the grid, not everything your home uses. **Heating**, **Planner** and **Uses** show when there is something behind them.
 
 > [!EXAMPLE]
 > You never look at Finances but want your water index at hand: turn **Finances** off, drag **Meters** first in its group, press the ↑ of **Home**, then **Save**. Meters is now the tab right after Overview.

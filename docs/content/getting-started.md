@@ -37,7 +37,7 @@ That's it: there is no question about your equipment. An **Energy** entry appear
 
 ## Your first look
 
-Open **Energy** in the sidebar. With solar panels, it has six tabs:
+Open **Energy** in the sidebar. With solar panels, it has these tabs:
 
 | Tab | Shows |
 |---|---|
@@ -48,7 +48,7 @@ Open **Energy** in the sidebar. With solar panels, it has six tabs:
 | **Finances** | What you save and when the installation pays for itself |
 | **Settings** | What was detected, and what you can complete |
 
-A water or gas meter adds the **Meters** tab. Without solar panels, the panel has five tabs:
+A water or gas meter adds the **Meters** tab. Without solar panels, the solar tabs leave their place to:
 
 | Tab | Shows |
 |---|---|
@@ -57,6 +57,14 @@ A water or gas meter adds the **Meters** tab. Without solar panels, the panel ha
 | **Budget** | The month against your budget, and where to save |
 | **Meters** | Your electricity, water and gas meters |
 | **Settings** | What was detected, and what you can complete |
+
+And in every home, when there is something to show:
+
+| Tab | Shows |
+|---|---|
+| **Heating** | The 7 days ahead, two winters compared, the tank |
+| **Planner** | The best moment to run each machine, once a price is known |
+| **Uses** | The journal of showers, meals and laundry, for administrators; off until one of them turns it on |
 
 Energy Hub chooses by itself: as soon as it finds a solar source, the solar tabs come back. See [Without solar panels](panel-tour.md#without-solar-panels). To choose the tabs yourself, see [Modules](panel-tour.md#modules).
 

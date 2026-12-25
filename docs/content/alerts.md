@@ -6,11 +6,11 @@ subtitle: Be told when something goes wrong, once a day at most
 ---
 
 > [!SUMMARY]
-> Energy Hub tells you when something is wrong with your installation — a panel lagging, the inverter capping, dirt on the panels, a battery cell drifting, a sensor that stopped — **once a day at most**. Alerts show in the panel; to get them on your phone, give a notify target.
+> Energy Hub tells you when something is wrong — a water leak, a budget about to be exceeded, a panel lagging, a battery cell drifting, a sensor that stopped — **once a day at most**. Alerts show in the panel; to get them on your phone, give a notify target.
 
 ## The alerts
 
-Energy Hub watches your installation and raises an alert when:
+Energy Hub watches your home and raises an alert when:
 
 | Alert | When | Example |
 |---|---|---|
@@ -20,9 +20,27 @@ Energy Hub watches your installation and raises an alert when:
 | **Soiling** | more than 3 % of the production lost to dirt: a cleaning may pay | After a dry spring with pollen, the production slowly drifts down |
 | **Cell drift** | a battery cell will reach a 50 mV spread within 14 days | One cell of the garage battery lags behind the others |
 | **Battery to battery** | more than 0.1 kW sent from one battery into another | Two batteries of different brands charging each other at night |
+| **Water leak** | water drawn in each of the last 24 hours | A tap left dripping: the meter never stops |
+| **Leaking cistern** | the same small volume taken 6 times at regular intervals | The toilet refills itself every half hour |
+| **Water running** | water running for 2 hours without a stop | The garden hose was forgotten |
+| **Unusual water or gas use** | a day at more than 2.5 times the usual, above the last 4 weeks | 900 L in a day instead of 300 |
+| **Heating drifting** | 15 % more over 2 weeks than the same weather used before | A window left ajar, a boiler to service |
+| **Heating tank** | the reserve reached within 3 weeks at the weather to come | Time to order pellets before the cold |
+| **Over the budget** | the forecast of the month above a budget, from the 5th | 210 € expected for a budget of 170 € |
+| **Standby use up** | at least 15 W and 12 % more, 3 nights in a row | The TV box no longer goes to sleep |
+| **High price tomorrow** | a red, EJP or sobriety day announced for tomorrow | Run the laundry tonight |
+| **Subscribed power** | 95 % of the subscribed power drawn | Oven, dryer and water heater together |
+| **Laundry waiting** | a washing machine or dryer over for 30 minutes, its door still closed (a door sensor is needed) | The laundry is still inside |
+| **Fridge or freezer using more** | 15 % more over 2 weeks, the warmth of the season taken off | A worn seal, ice, a door left ajar |
 | **Source not updating** | an entity in use has been unavailable for 10 minutes | The inverter's Wi-Fi dropped: its sensors are unavailable |
 
 Alerts show in the **Overview** tab and as a number on the **Energy** entry of the sidebar (red when one is an error). The rules are listed in **Settings → Alerts**, with the missing entities named under **Source not updating**. Only the rules that apply to your home show: none about panels without solar, none about batteries without a battery.
+
+**Leaking cistern** and **Water running** need a water meter that reports live, not once a day. **Laundry waiting** needs the machine on a metering plug and a door sensor on it. None of them needs the [journal of uses](panel-tour.md#uses).
+
+### Turn an alert off
+
+In **Settings → Alerts**, an administrator turns each alert on or off with its switch. In YAML, `mute_alerts: [budget, refill]` does the same and wins over the switches.
 
 ![Settings, Alerts sub-tab](shot:settings-alerts|760)
 
@@ -42,7 +60,7 @@ A notify entity works too (`notify.send_message` is used).
 
 ## Use alerts in your automations
 
-Every alert also fires an `energy_hub_alert` event, with `kind` (`clipping`, `string_lagging`, `shading`, `soiling`, `cell_drift`, `battery_exchange`, `stale`) and `severity`. For example, to flash a light on a cell drift:
+Every alert also fires an `energy_hub_alert` event, with `kind` (`clipping`, `string_lagging`, `shading`, `soiling`, `cell_drift`, `battery_exchange`, `leak`, `refill`, `long_flow`, `unusual_water`, `unusual_gas`, `heating_drift`, `tank`, `budget`, `standby`, `scarce_day`, `power`, `laundry`, `appliance_drift`, `stale`) and `severity`. For example, to flash a light on a cell drift:
 
 ```yaml
 automation:
@@ -62,4 +80,33 @@ automation:
 
 ## Sensors
 
-Energy Hub creates 12 sensors you can use in your own dashboards and automations: self-consumption, self-sufficiency, performance index, solar energy today, specific yield, losses, clipping, battery fleet charge and power, autonomy, savings today and the number of alerts (the list is in the `alerts` attribute).
+Energy Hub creates sensors you can use in your own dashboards and automations, each one as soon as your home has what it shows:
+
+- **Solar**: self-consumption, self-sufficiency, performance index, solar energy today, forecast of tomorrow, surplus, specific yield, losses, clipping, soiling loss, battery fleet charge and power, autonomy, savings today;
+- **Electricity**: price, price level (`cheap`, `normal`, `dear`), next off-peak hours, cost of the day and of the month, forecast of the month, standby use, and a binary sensor on during the off-peak hours;
+- **Water and gas**: use of the day, cost and forecast of the month, and a binary sensor for a water leak;
+- **Heating**: the 7 days ahead, and the day before which to order the tank;
+- **Alerts**: how many there are (the list is in the `alerts` attribute).
+
+> [!EXAMPLE]
+> To be reminded to clean your panels, follow **Soiling loss**: an automation when it goes above 3 %, or a task based on a level in [Maintenance](https://github.com/juju35/ha-maintenance), which also keeps the log of the cleanings.
+
+## Ask for the best time
+
+The action `energy_hub.best_time` answers with the cheapest moment of the next 24 hours for an appliance. Give its **duration**, the **energy** it uses and, if you like, the time it must be **finished before**. The answer holds `start`, `end`, `cost` and `saving`.
+
+> [!EXAMPLE]
+> The dishwasher takes 2 h 30 and 1.2 kWh, and must be done by 7:00:
+>
+> ```yaml
+> actions:
+>   - action: energy_hub.best_time
+>     data:
+>       duration: "02:30:00"
+>       energy: 1.2
+>       before: "07:00:00"
+>     response_variable: best
+>   - action: notify.mobile_app_my_phone
+>     data:
+>       message: "Start the dishwasher at {{ (best.start | as_datetime | as_local).strftime('%H:%M') }}"
+> ```

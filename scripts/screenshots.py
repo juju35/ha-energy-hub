@@ -29,11 +29,19 @@ FIXTURE = ROOT / "test/fixtures/demo.json"
 HOME_FIXTURE = ROOT / "test/fixtures/demo-home.json"
 USAGES_FIXTURE = ROOT / "test/fixtures/demo-usages.json"
 SIMULATION_FIXTURE = ROOT / "test/fixtures/demo-simulation.json"
+# (tab, capture, button pressed first, width)
 HOME_SHOTS = (
-    ("overview", "home-overview"),
-    ("consumption", "home-consumption"),
-    ("budget", "home-budget"),
-    ("meters", "home-meters"),
+    ("overview", "home-overview", None, 1100),
+    ("consumption", "home-consumption", None, 1100),
+    ("budget", "home-budget", None, 1100),
+    ("budget", "home-simulator", "[data-budget=simulator]", 1100),
+    ("meters", "home-meters", None, 1100),
+    ("heating", "home-heating", None, 1100),
+    ("planner", "home-planner", None, 1100),
+    ("usages", "home-usages", None, 1100),
+    ("usages", "home-machines", "[data-uses=machines]", 1100),
+    ("settings", "home-settings-tariffs", "[data-sub=tariffs]", 1100),
+    ("overview", "home-overview-mobile", None, 390),
 )
 TABS = ("overview", "production", "batteries", "losses", "finances", "settings")
 WIDTH = 1100
@@ -68,15 +76,17 @@ body.dark{--primary-background-color:#111111;--card-background-color:#1c1c1c;--s
 --primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--divider-color:#333}
 </style></head><body class="%(theme)s"><script>
 const SNAP = %(snap)s; const SETTINGS = %(settings)s;
+const ANSWERS = {'energy_hub/settings': SETTINGS, ...%(answers)s};
 </script><script>%(panel)s</script><script>
 const p = document.createElement('energy-hub-panel');
 p.style.height = '100%%';
 p.narrow = false;
 document.body.appendChild(p);
 p.hass = {
+  user: {is_admin: %(admin)s},
   language: '%(lang)s', locale: {language: '%(lang)s'}, themes: {darkMode: %(dark)s},
   connection: {subscribeMessage: (cb) => { setTimeout(() => cb(SNAP)); return Promise.resolve(() => {}); }},
-  callWS: (msg) => Promise.resolve(msg.type === 'energy_hub/settings' ? SETTINGS : SNAP),
+  callWS: (msg) => Promise.resolve(ANSWERS[msg.type] || SNAP),
 };
 </script></body></html>"""
 
@@ -175,20 +185,25 @@ def _serve(html: str):
 
 
 def _home(browser, panel: str, out: Path, lang: str) -> None:
-    """The tabs of the demo home without solar panels, and its Overview on a phone."""
+    """The tabs of the demo home without solar panels, as an administrator, and its Overview on a phone."""
     data = json.loads(HOME_FIXTURE.read_text(encoding="utf-8"))
+    answers = {
+        "energy_hub/usages": json.loads(USAGES_FIXTURE.read_text(encoding="utf-8")),
+        "energy_hub/simulate": json.loads(SIMULATION_FIXTURE.read_text(encoding="utf-8")),
+    }
     page = browser.new_page(viewport={"width": WIDTH, "height": 900}, device_scale_factor=2, timezone_id="Europe/Paris")
     page.clock.set_fixed_time(HOME_NOW)
     page.on("pageerror", lambda err: print("page error:", err, file=sys.stderr))
     for theme in ("light", "dark"):
-        shots = [(tab, WIDTH, name) for tab, name in HOME_SHOTS] + [("overview", MOBILE_WIDTH, "home-overview-mobile")]
-        for tab, width, name in shots:
+        for tab, name, button, width in HOME_SHOTS:
             html = PAGE % {
                 "theme": theme,
                 "dark": "true" if theme == "dark" else "false",
                 "lang": lang,
                 "snap": json.dumps(data["snapshot"]),
                 "settings": json.dumps(data["settings"]),
+                "answers": json.dumps(answers),
+                "admin": "true",
                 "panel": panel,
             }
             page.set_viewport_size({"width": width, "height": 900})
@@ -196,6 +211,11 @@ def _home(browser, panel: str, out: Path, lang: str) -> None:
             page.goto(f"http://panel.test/?tab={tab}")
             page.unroute("http://panel.test/**")
             page.wait_for_timeout(400)
+            if button:
+                page.evaluate(
+                    "(s) => document.querySelector('energy-hub-panel').shadowRoot.querySelector(s).click()", button
+                )
+                page.wait_for_timeout(300)
             height = page.evaluate(
                 "() => document.querySelector('energy-hub-panel').shadowRoot.querySelector('.scroll').scrollHeight"
             )
@@ -244,6 +264,8 @@ def main() -> None:
                     "lang": args.lang,
                     "snap": json.dumps(snap),
                     "settings": json.dumps(settings),
+                    "answers": "{}",
+                    "admin": "false",
                     "panel": panel,
                 }
                 page.route("http://panel.test/**", _serve(html))
