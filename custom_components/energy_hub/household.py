@@ -45,7 +45,7 @@ def _iso(day: date) -> str:
     return day.isoformat()
 
 
-def _month_days(today: date) -> int:
+def month_days(today: date) -> int:
     first = today.replace(day=1)
     return ((first + timedelta(days=32)).replace(day=1) - first).days
 
@@ -89,6 +89,18 @@ def supplier_index(inst: Installation, reading: Reading | None, kind: str) -> fl
     """The index of the only meter of a kind: two indexes do not add up to one."""
     said = _said(inst, reading, kind)
     return said[0].get("index") if len(said) == 1 else None
+
+
+def supplier_year(inst: Installation, reading: Reading | None, kind: str) -> dict[str, Any]:
+    """The volume over which a day of the only meter counts as a high use, and the year foreseen: [used, cost]."""
+    said = _said(inst, reading, kind)
+    foreseen = _supplier_sum(inst, reading, kind, "forecast_year")
+    return {
+        "limit": _r(said[0].get("high_limit"), 4) if len(said) == 1 else None,
+        "year": [_r(foreseen), _r(_supplier_sum(inst, reading, kind, "forecast_year_cost"))]
+        if foreseen is not None
+        else None,
+    }
 
 
 def _supplier_alerts(inst: Installation, reading: Reading | None, kind: str) -> list[dict[str, Any]]:
@@ -141,7 +153,7 @@ def _projected(values: dict[str, float], today: date) -> float | None:
     return (
         sum(values.get(k, 0.0) for k in month)
         + max(daily - now, 0.0)
-        + daily * (_month_days(today) - today.day + missing)
+        + daily * (month_days(today) - today.day + missing)
     )
 
 
@@ -149,7 +161,7 @@ def _same_days(today: date, months: int, days: list[int]) -> list[str]:
     """The same ``days`` of the month ``months`` earlier, those it has."""
     index = today.year * 12 + today.month - 1 - months
     first = date(index // 12, index % 12 + 1, 1)
-    return [_iso(first.replace(day=n)) for n in days if n <= _month_days(first)]
+    return [_iso(first.replace(day=n)) for n in days if n <= month_days(first)]
 
 
 def _total(history: History, kind: str, keys: list[str]) -> float | None:
@@ -365,7 +377,7 @@ def _tank(history: History, cfg: HubConfig, today: date) -> dict[str, Any] | Non
         return None
     projected = None
     if past and past[1] >= PROJECTION_MIN_DAYS:
-        projected = (month[0] + past[0] / past[1] * (_month_days(today) - today.day)) * price
+        projected = (month[0] + past[0] / past[1] * (month_days(today) - today.day)) * price
     budget = cfg.budgets.get("tank")
     return {
         "kind": "tank",

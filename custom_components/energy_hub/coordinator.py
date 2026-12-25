@@ -736,6 +736,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                             name: next((v for k in keys if (v := state.attributes.get(k)) is not None), None)
                             for name, keys in source.attributes.items()
                         }
+                        limit = next((state.attributes.get(k) for k in source.attributes.get("limit", [])), None)
+                        if what == "high_use" and isinstance(limit, (int, float)):
+                            values["high_limit"] = limit / 1000
                 elif (value := _number(state)) is not None:
                     unit = state.attributes.get("unit_of_measurement")
                     values[what] = value * VOLUME_FACTORS.get(unit, 1.0)

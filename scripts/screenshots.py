@@ -28,6 +28,7 @@ PANEL = ROOT / "custom_components/energy_hub/frontend/energy-hub-panel.js"
 FIXTURE = ROOT / "test/fixtures/demo.json"
 HOME_FIXTURE = ROOT / "test/fixtures/demo-home.json"
 USAGES_FIXTURE = ROOT / "test/fixtures/demo-usages.json"
+METERS_FIXTURE = ROOT / "test/fixtures/demo-meters.json"
 SIMULATION_FIXTURE = ROOT / "test/fixtures/demo-simulation.json"
 # (tab, capture, button pressed first, width)
 HOME_SHOTS = (
@@ -151,6 +152,18 @@ def simulation_text() -> str:
     return json.dumps(answer, separators=(",", ":"), sort_keys=True) + "\n"
 
 
+def meters_text() -> str:
+    """The water and the gas of each day of the demo home, for the statistics of the Meters tab."""
+    from custom_components.energy_hub import demo, meter_days
+    from custom_components.energy_hub.config import parse
+    from custom_components.energy_hub.history import History
+
+    history = History()
+    reading = demo.backfill_home(history, HOME_NOW).step(HOME_NOW, 30)
+    answer = meter_days.payload(history, demo.home_installation(), parse(HOME_YAML), reading, HOME_NOW)
+    return json.dumps(answer, separators=(",", ":"), sort_keys=True) + "\n"
+
+
 def fixture_text(source=snapshot) -> str:
     """The fixture file's content for the current demo plant (or home)."""
     snap, settings = source()
@@ -189,6 +202,7 @@ def _home(browser, panel: str, out: Path, lang: str) -> None:
     data = json.loads(HOME_FIXTURE.read_text(encoding="utf-8"))
     answers = {
         "energy_hub/usages": json.loads(USAGES_FIXTURE.read_text(encoding="utf-8")),
+        "energy_hub/meter_days": json.loads(METERS_FIXTURE.read_text(encoding="utf-8")),
         "energy_hub/simulate": json.loads(SIMULATION_FIXTURE.read_text(encoding="utf-8")),
     }
     page = browser.new_page(viewport={"width": WIDTH, "height": 900}, device_scale_factor=2, timezone_id="Europe/Paris")
@@ -236,6 +250,7 @@ def main() -> None:
         FIXTURE.write_text(fixture_text(), encoding="utf-8")
         HOME_FIXTURE.write_text(fixture_text(home_snapshot), encoding="utf-8")
         USAGES_FIXTURE.write_text(usages_text(), encoding="utf-8")
+        METERS_FIXTURE.write_text(meters_text(), encoding="utf-8")
         SIMULATION_FIXTURE.write_text(simulation_text(), encoding="utf-8")
         return
     from playwright.sync_api import sync_playwright

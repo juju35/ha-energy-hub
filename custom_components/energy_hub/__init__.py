@@ -50,6 +50,7 @@ from .const import (
     VERSION,
 )
 from .coordinator import EnergyHubConfigEntry, EnergyHubCoordinator
+from .meter_days import async_setup_meter_days
 from .simulator import async_setup_simulator
 from .sources import role_entities
 from .surplus_sharing import async_forget
@@ -73,6 +74,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_actions(hass)
     async_setup_usages(hass)
     async_setup_simulator(hass)
+    async_setup_meter_days(hass)
     websocket_api.async_register_command(hass, ws_snapshot)
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_settings)

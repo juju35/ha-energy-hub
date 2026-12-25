@@ -314,6 +314,12 @@ a.copy{text-decoration:none}
 .k2.small{font-size:15px}
 .meters .kpis{margin-top:10px}
 .nights.hours{height:64px;margin-top:4px}
+.nights.wbars{margin-top:14px}
+.wdays{display:flex;gap:3px;font-size:11px;color:var(--secondary-text-color)}.wdays span{flex:1;min-width:0;text-align:center;overflow:hidden}
+.stats{display:grid;gap:12px}.stats .legend{margin:6px 0}
+.stools{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 10px}
+.snav{align-items:center;flex-wrap:wrap}.snav b{font-size:14px;font-weight:500;padding:0 6px}.snav button:disabled{opacity:.35;cursor:default}
+.sbar{cursor:pointer;outline:none}.sbar:hover .b{fill-opacity:.8}.sbar:focus-visible .b{stroke:var(--primary-color,#03a9f4);stroke-width:2}
 .hint.gap{margin-top:12px}
 .split:not(.hint){font-size:13px}
 .split{display:flex;justify-content:space-between;gap:10px;margin-top:6px}

@@ -11,6 +11,7 @@ import { ehHeating } from "./heating-view.js";
 import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHouseholdRules, ehHomeOverview } from "./home-view.js";
 import { ehBindPlan, ehPlanner, ehSimTab, ehSimulator } from "./plan-view.js";
 import { EH_CSS } from "./styles.js";
+import { ehBindStats } from "./stats-view.js";
 import { ehAppliances, ehBindUsages, ehLoadUsages, ehUsages } from "./usages-view.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
 
@@ -1900,6 +1901,7 @@ export class EnergyHubPanel extends HTMLElement {
     ehBindUsages(this, root);
     ehBindEnergies(this, root);
     ehBindPlan(this, root);
+    ehBindStats(this, root);
     for (const el of root.querySelectorAll('[data-tab]')) {
       el.addEventListener('click', () => {
         // The bell and the alerts of a home without solar open the alerts of the settings.
