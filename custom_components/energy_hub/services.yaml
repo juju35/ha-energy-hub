@@ -1,0 +1,20 @@
+best_time:
+  fields:
+    duration:
+      required: true
+      example: "02:30:00"
+      selector:
+        duration:
+    energy:
+      default: 1
+      selector:
+        number:
+          min: 0.1
+          max: 100
+          step: 0.1
+          unit_of_measurement: kWh
+          mode: box
+    before:
+      example: "07:00:00"
+      selector:
+        time:

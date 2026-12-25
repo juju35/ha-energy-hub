@@ -44,7 +44,10 @@
           "tariff_color_next": "Másnapi szín",
           "ecowatt": "EcoWatt, naponta egy",
           "water_meter": "Vízóra",
-          "gas_meter": "Gázóra"
+          "gas_meter": "Gázóra",
+          "forecast_energy_tomorrow": "Várható napenergia holnap",
+          "price_forecast": "Jövőbeli óránkénti árak",
+          "outdoor_temperature": "Külső hőmérséklet"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Riasztások"
+      },
+      "price": {
+        "name": "Áram ára"
+      },
+      "next_offpeak": {
+        "name": "Következő völgyidőszak"
+      },
+      "cost_today": {
+        "name": "Áramköltség ma"
+      },
+      "month_cost": {
+        "name": "Áramköltség ebben a hónapban"
+      },
+      "month_forecast": {
+        "name": "Áram-előrejelzés erre a hónapra"
+      },
+      "standby": {
+        "name": "Készenléti fogyasztás"
+      },
+      "surplus": {
+        "name": "Napenergia-többlet"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Napenergia-előrejelzés holnapra"
+      },
+      "water_today": {
+        "name": "Víz ma"
+      },
+      "water_month_cost": {
+        "name": "Vízköltség ebben a hónapban"
+      },
+      "water_month_forecast": {
+        "name": "Víz-előrejelzés erre a hónapra"
+      },
+      "gas_today": {
+        "name": "Gáz ma"
+      },
+      "gas_month_cost": {
+        "name": "Gázköltség ebben a hónapban"
+      },
+      "gas_month_forecast": {
+        "name": "Gáz-előrejelzés erre a hónapra"
+      },
+      "total_month_forecast": {
+        "name": "Minden energia előrejelzése erre a hónapra"
+      },
+      "price_level": {
+        "name": "Árszint",
+        "state": {
+          "cheap": "Olcsó",
+          "normal": "Normál",
+          "dear": "Drága"
+        }
+      },
+      "heating_week": {
+        "name": "Fűtés, következő 7 nap"
+      },
+      "tank_order": {
+        "name": "Fűtőanyag-tartály: rendelés eddig"
+      },
+      "soiling_loss": {
+        "name": "Szennyeződés miatti veszteség"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Vízszivárgás"
+      },
+      "offpeak": {
+        "name": "Völgyidőszak"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "Az Energy Hub egyik forrása nem frissül: {entities}"
+    },
+    "alert_leak": {
+      "message": "Lehetséges vízszivárgás: legalább {use} óránként, megállás nélkül {hours} órája."
+    },
+    "alert_unusual_water": {
+      "message": "Szokatlan vízfogyasztás: {use} egy nap alatt {usual} helyett."
+    },
+    "alert_unusual_gas": {
+      "message": "Szokatlan gázfogyasztás: {use} egy nap alatt {usual} helyett."
+    },
+    "alert_heating_drift": {
+      "message": "A fűtés {ratio} %-kal többet fogyaszt a szokásosnál ilyen időben."
+    },
+    "alert_budget": {
+      "message": "A hónap várhatóan {eur} értékkel túllépi a keretet."
+    },
+    "alert_standby": {
+      "message": "A készenléti fogyasztás {before} W-ról {after} W-ra változott."
+    },
+    "alert_scarce_day": {
+      "message": "Holnap magas áras nap lesz: {price} / kWh csúcsidőben."
+    },
+    "alert_power": {
+      "message": "Közel a lekötött teljesítményhez: {kw} kW használatban, {kva} kVA a keret."
+    },
+    "alert_refill": {
+      "message": "Lehet, hogy szivárog egy WC-tartály: újra meg újra {use} fogy."
+    },
+    "alert_long_flow": {
+      "message": "{hours} órája folyik a víz."
+    },
+    "alert_laundry": {
+      "message": "{name}: a ruha kész, és még benne van."
+    },
+    "not_loaded": {
+      "message": "Az Energy Hub nincs betöltve."
+    },
+    "no_price": {
+      "message": "A következő órákra nem ismert az ár: adja meg a szerződését vagy egy óránkénti árakat adó entitást."
+    },
+    "alert_tank": {
+      "message": "A fűtőanyag-tartály {day} körül eléri a tartalékot: ideje rendelni."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} két hete {ratio} %-kal többet fogyaszt a szokásosnál."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Legjobb időpont",
+      "description": "Megkeresi a következő 24 óra legolcsóbb időpontját egy készülék futtatásához a félórás árak, a várható napenergia-többlet és az EcoWatt alapján.",
+      "fields": {
+        "duration": {
+          "name": "Időtartam",
+          "description": "Mennyi ideig működik a készülék."
+        },
+        "energy": {
+          "name": "Energia",
+          "description": "Mennyit fogyaszt ez alatt."
+        },
+        "before": {
+          "name": "Kész eddig",
+          "description": "Az időpont, amelyre végeznie kell."
+        }
+      }
     }
   }
 }

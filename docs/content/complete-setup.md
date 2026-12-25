@@ -21,10 +21,17 @@ Energy Hub works as soon as it finds a solar sensor or, without panels, a grid m
 | Installation cost (payback) | | ✓ `installation:` |
 | Batteries (when not detected) | | ✓ `batteries:` |
 | Large consumers (when not in the Energy dashboard) | | ✓ `consumers:` |
-| Monthly budget, view without solar | | ✓ `budget:`, `view:` |
+| Prices of water and gas | ✓ **Settings → Tariffs** | ✓ `tariff: water:`, `gas:` |
+| Budget of each energy, people in the home | ✓ **Settings → Tariffs** | ✓ `budget:`, `occupants:` |
+| Alerts turned off | ✓ **Settings → Alerts** | ✓ `mute_alerts:` |
+| Heating tank | | ✓ `tank:` |
+| Appliances run on the solar surplus | | ✓ `surplus:` |
+| View without solar | | ✓ `view:` |
 | Notification target | | ✓ `notify:` |
 
-What you save **in the panel** wins over YAML. To go back to YAML (or to the detection), empty the field or the list in the panel and save.
+For the sensors, the roof planes, the strings and the panels, what you save **in the panel** wins over YAML. To go back to YAML (or to the detection), empty the field or the list in the panel and save.
+
+For the prices, the budgets, the people in the home and the alerts, it is the other way round: a value written in **YAML** wins. It shows in the panel with a **YAML** label and is changed in `configuration.yaml`. Only administrators can save.
 
 ### Where to write the YAML
 
@@ -149,7 +156,7 @@ With another supplier, give a flat price instead: `tariff: import: 0.21`. The co
 - **Tempo**: install [RTE Tempo](https://github.com/hekmon/rtetempo) or [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) for the colour of today and tomorrow.
 - **EJP**: write `contract: ejp` and your `kva:` (9, 12, 15, 18 or 36; with another one, the flat price is used). No integration is detected for the EJP days: give the entities that tell whether today and tomorrow are EJP days, as shown below.
 - **EcoWatt**: [My EcoWatt by RTE](https://github.com/kamaradclimber/rte-ecowatt), [EcoWatt](https://github.com/adetante/ha-ecowatt) and MyElectricalData are detected. Another source: `entities: ecowatt:`, one entity per day, today first.
-- **Water and gas**: add the meters to the Energy dashboard, or choose them in **Settings → Sources → Entities** (Water meter, Gas meter). Their price comes from the dashboard's fixed price, or from `tariff: water:` and `tariff: gas:`, per unit of the meter.
+- **Water and gas**: add the meters to the Energy dashboard, or choose them in **Settings → Sources → Entities** (Water meter, Gas meter). See [Water and gas](#water-and-gas) for their prices.
 - **What uses electricity**: add your measured appliances to the Energy dashboard as **individual devices**. The more are measured, the smaller the *Rest of the home*.
 
 > [!EXAMPLE]
@@ -167,10 +174,92 @@ With another supplier, give a flat price instead: `tariff: import: 0.21`. The co
 > On an EJP day, the kWh goes from €0.1789 to €0.4324 from 7:00 to 1:00. Without these entities, a winter weekday is priced at the average of the season.
 
 > [!EXAMPLE]
-> Your contract is Heures Creuses, 6 kVA, and you want to stay under 120 € a month: write `contract: hphc`, `kva: 6`, your off-peak hours and `budget: 120`. The Budget tab then says how much is left per day until the end of the month.
+> Your contract is Heures Creuses, 6 kVA, and you want to stay under 120 € a month: write `contract: hphc`, `kva: 6` and your off-peak hours, then type 120 in **Settings → Tariffs → Budgets, per month**. The Budget tab then says how much is left per day until the end of the month.
 
 > [!TIP]
 > `view: solar` or `view: home` forces a view. Useful when the panels are ordered but not there yet, or when a template sensor is mistaken for a solar source. A home that produced during its last 7 recorded days keeps the solar view, even when its production sensor disappears: write `view: home` if you removed your panels.
+
+## Water and gas
+
+**Why**: with the prices of your bill, the Budget tab counts every energy, and an alert tells you when the month is heading over.
+
+Every water and gas meter of the Energy dashboard is read, including those your supplier's integration gives once a day. **Settings → Tariffs** lists the **meters found**, and lets you type:
+
+- the **subscription**, per month (in YAML, per year);
+- the price of the **m³ of water**, with the lower price of the first m³ of the year when your supplier has one;
+- the price of the **kWh of gas** and the **kWh per m³** written on your bill. Without it, 11.2 is used;
+- the **budget** of each energy and of all of them, and the **people in the home**.
+
+![Settings, prices and budgets](shot:home-settings-tariffs|760)
+
+> [!EXAMPLE]
+> Your water bill says 62.40 € of subscription a year, 3.90 € for the first 80 m³ and 4.60 € above. Type 5.20, 3.90, 80 and 4.60. In YAML:
+>
+> ```yaml
+> energy_hub:
+>   tariff:
+>     water:
+>       subscription: 62.40      # per year
+>       tiers:
+>         - {up_to: 80, price: 3.90}
+>       price: 4.60
+> ```
+
+## Your heating
+
+**Why**: the **Heating** tab learns what your heating uses from the weather, and tells you what the week ahead will cost.
+
+It needs a **weather entity with a daily forecast** and something that measures the heating: a gas meter, a heat pump measured apart (`kind: heat_pump`), electric radiators, or a tank. For the radiators, declare their total as a consumer:
+
+```yaml
+energy_hub:
+  consumers:
+    radiators:
+      name: Radiators
+      energy: sensor.radiators_energy
+      kind: heating
+```
+
+The outdoor temperature comes from the weather entity; a sensor of your own is better: choose it in **Settings → Sources → Entities** (Outdoor temperature).
+
+### An oil, pellet or propane tank
+
+```yaml
+energy_hub:
+  tank:
+    fuel: oil                       # oil (litres), pellets (kg) or propane (kg)
+    level: sensor.oil_tank_level    # in %, or in litres / kg
+    capacity: 2000                  # litres or kg
+    reserve: 200                    # order before it goes under
+    price: 1.15                     # per litre or kg
+```
+
+> [!EXAMPLE]
+> Your 2,000-litre tank is at 38 %: 760 litres. With the cold announced, it reaches its reserve on 9 February: the Heating tab says **Order before 9 February**, and an alert comes three weeks earlier.
+
+## Hourly prices
+
+With a contract whose price changes every hour (or every quarter of an hour), choose the entity that gives the prices ahead in **Settings → Sources → Entities** (Hourly prices ahead), or write `entities: price_forecast:`. The **Planner** then uses them.
+
+## Use your solar surplus
+
+**Why**: what your panels make beyond your needs is sold for little. Energy Hub can turn on a water heater or a pool pump with it instead.
+
+```yaml
+energy_hub:
+  surplus:                          # the most important first
+    - entity: switch.water_heater
+      power: 1.8                    # kW
+      minutes: 30                   # runs at least this long (10 by default)
+    - entity: switch.pool_pump
+      power: 0.7
+```
+
+> [!EXAMPLE]
+> You sell 2 kW. The water heater (1.8 kW) starts. When the sun shines more and 0.8 kW is left, the pump starts too. A cloud comes and you buy from the grid: the pump stops first.
+
+> [!WARNING]
+> Only list appliances that can be cut at any moment. Nothing is ever switched without this list, and only what Energy Hub started is stopped by it. If you switch an appliance off by hand, it is left alone for an hour.
 
 ## Batteries
 
@@ -203,7 +292,7 @@ energy_hub:
     wallbox:
       name: EV charger
       power: sensor.wallbox_power   # or energy: sensor.wallbox_energy
-      kind: ev_charger              # ev_charger, heat_pump, climate, water_heater, other
+      kind: ev_charger              # ev_charger, heat_pump, climate, heating, water_heater, other
 ```
 
 If it has **its own meter and contract**, add `separate_meter: true` and its price with `import_price:`.

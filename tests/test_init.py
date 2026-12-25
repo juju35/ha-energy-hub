@@ -25,6 +25,7 @@ from custom_components.energy_hub.const import (
 )
 from custom_components.energy_hub.coordinator import EnergyHubCoordinator
 from custom_components.energy_hub.diagnostics import async_get_config_entry_diagnostics
+from custom_components.energy_hub.sensor import SENSORS
 from custom_components.energy_hub.sources import Installation, _apply_yaml
 
 DEMO_YAML = {
@@ -45,12 +46,23 @@ async def _setup_demo(hass: HomeAssistant) -> MockConfigEntry:
     return entry
 
 
+def test_the_soiling_sensor_waits_for_what_it_measures() -> None:
+    soiling = next(d for d in SENSORS if d.key == "soiling_loss")
+    learning = {"trends": {"soiling": {"learning": True, "days": 4, "needed": 30}}}
+    known = {"trends": {"soiling": {"loss": 0.0432}}}
+    assert not soiling.exists(learning)
+    assert soiling.exists(known)
+    assert soiling.value(known) == 4.3
+
+
 async def test_demo_entry_sets_up_sensors_and_panel(hass: HomeAssistant) -> None:
     entry = await _setup_demo(hass)
     assert entry.state is ConfigEntryState.LOADED
     assert PANEL_URL_PATH in hass.data[frontend.DATA_PANELS]
     states = {s.entity_id: s for s in hass.states.async_all("sensor")}
-    assert len(states) == 12
+    # The 12 of the solar home, then those of the electricity bought (the demo has a contract)
+    assert len(states) >= 12
+    assert "sensor.energy_hub_electricity_price" in states
     produced = next(s for s in states.values() if s.attributes.get("unit_of_measurement") == "kWh/kWp")
     assert float(produced.state) >= 0
     alerts = next(s for s in states.values() if "alerts" in s.attributes)

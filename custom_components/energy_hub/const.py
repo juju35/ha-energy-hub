@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "energy_hub"
-VERSION: Final = "1.25.1"
+VERSION: Final = "3.0.0"
 
 # Options of the entry (set in the UI or in YAML; YAML wins).
 CONF_DEMO: Final = "demo"
@@ -13,7 +13,21 @@ CONF_SHOW_PANEL: Final = "show_panel"
 # The panel's header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
 CONF_PHONE_HEADER: Final = "phone_header"
 CONF_PANEL_MODULES: Final = "panel_modules"
-PANEL_MODULES: Final = ("production", "batteries", "losses", "finances", "consumption", "budget", "meters")
+# The journal of what the energy was used for: off until an administrator turns it on.
+CONF_USAGES: Final = "usages"
+CONF_SURPLUS: Final = "surplus"
+PANEL_MODULES: Final = (
+    "production",
+    "batteries",
+    "losses",
+    "finances",
+    "consumption",
+    "budget",
+    "meters",
+    "heating",
+    "planner",
+    "usages",
+)
 PHONE_HEADERS: Final = ("normal", "tall")
 
 # YAML keys
@@ -33,6 +47,34 @@ CONF_NOTIFY: Final = "notify"
 CONF_FORECAST: Final = "forecast"
 CONF_WEATHER: Final = "weather"
 CONF_BUDGET: Final = "budget"
+CONF_OCCUPANTS: Final = "occupants"
+CONF_TANK: Final = "tank"
+# Options of the Settings tab: the prices of the water and the gas, the budgets and the people of the home.
+CONF_HOUSEHOLD: Final = "household"
+# The alerts turned off, neither shown nor notified.
+CONF_MUTE_ALERTS: Final = "mute_alerts"
+ALERT_KINDS: Final = (
+    "clipping",
+    "string_lagging",
+    "shading",
+    "soiling",
+    "cell_drift",
+    "battery_exchange",
+    "leak",
+    "refill",
+    "long_flow",
+    "unusual_water",
+    "unusual_gas",
+    "heating_drift",
+    "tank",
+    "budget",
+    "standby",
+    "scarce_day",
+    "power",
+    "laundry",
+    "appliance_drift",
+    "stale",
+)
 # The view of the panel: "auto" (without solar when none is found), "solar" or "home"
 CONF_VIEW: Final = "view"
 VIEWS: Final = ("auto", "solar", "home")

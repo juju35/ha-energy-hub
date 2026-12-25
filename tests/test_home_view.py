@@ -18,7 +18,7 @@ from custom_components.energy_hub.coordinator import EnergyHubCoordinator, power
 from custom_components.energy_hub.ecowatt import ecowatt_days, level_of
 from custom_components.energy_hub.engine import build_snapshot
 from custom_components.energy_hub.history import ConsumerReading, History, HourTotals, Reading, recorder_days
-from custom_components.energy_hub.home_view import _rise, is_home_view
+from custom_components.energy_hub.home_view import is_home_view, standby_rise
 from custom_components.energy_hub.recorder_history import async_rebuild, needs_rebuild, statistic_ids
 from custom_components.energy_hub.sources import ConsumerSource, Installation, discover, has_solar
 
@@ -156,9 +156,9 @@ def test_standby_is_the_lowest_night_power():
 
 def test_standby_rise():
     nights = [(f"2026-12-{n:02d}", 95.0 if n < 12 else 120.0) for n in range(1, 18)]
-    assert _rise(nights) == (11, 95.0, 120.0)
-    assert _rise([(k, 95.0) for k, _w in nights]) is None
-    assert _rise(nights[:13]) is None  # two nights are not enough
+    assert standby_rise(nights) == (11, 95.0, 120.0)
+    assert standby_rise([(k, 95.0) for k, _w in nights]) is None
+    assert standby_rise(nights[:13]) is None  # two nights are not enough
 
 
 def test_ranking_adds_up_to_the_draw():

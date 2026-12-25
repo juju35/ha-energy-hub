@@ -1,5 +1,46 @@
 # Changelog
 
+## 3.0.0 - 2026-12-25
+
+### Features
+- **Water leak**: an alert, and a binary sensor, when water was drawn in each of the last 24 hours. An unusual day of water or gas (2.5 times the usual) raises one too, which also works with a meter read once a day.
+- **Every water and gas meter** of the Energy dashboard is read and added up, including those a supplier's integration only gives statistics of.
+- **Water and gas prices**: `tariff: water:` and `gas:` take the subscription and price tiers, and the gas its price per kWh with the factor of the bill. A plain number still works.
+- **Gas in kWh**, with the heating told apart from hot water and cooking by the outdoor temperature, and an alert when it uses 15 % more than the same weather used to.
+- **Budgets** for the water, the gas and all energies together (`budget:` as a mapping), and an alert when the month is heading over one.
+- **Subscribed power**: whether the peaks of the last year fit it, and an alert at 95 %.
+- Alerts when the standby use goes up and when a red, EJP or sobriety day is announced.
+- **Uses** tab, for administrators and off until one of them turns it on: showers, baths, meals and appliance cycles recognised from the meters, with their duration, litres, kWh and cost, and what to confirm when unsure. The journal has no time limit, stays on this Home Assistant and feeds no sensor; a use or all of them can be deleted.
+- **Appliances without a metering plug**, recognised on the main meter when it reports at least every 45 seconds. One seen 5 times on 3 days is proposed for naming, with the light or the switch that goes with it.
+- **Machines at work** on the Overview, with the time left, and a reminder when the laundry is still inside 30 minutes after the end (door sensor needed).
+- Alerts for a cistern that keeps refilling itself and for water running for 2 hours.
+- **Budget**: electricity, water and gas in one month with its forecast, each against its budget and a year ago; this year against the last one, month by month, with a CSV export.
+- **Monthly report** in Budget: the month that ended against its budget and a year ago, the gas at the same weather, what each appliance that can wait gained at low prices, and the standby use.
+- **Meters**: the last 24 hours of the water, its use per person, the gas by outdoor temperature with the heating's share, each meter apart when there are several, last month and a year ago, and whether the subscribed power fits.
+- **Planner** tab: the price and the solar surplus of the 24 hours ahead with the tense hours of the grid, the best moment of each machine, and tomorrow's sun.
+- **Heating** tab: the 7 days ahead in kWh and in money, learnt from the gas, the heat pump or the electric radiators and the weather entity's forecast, wind and sun included; this winter against the last one at the same weather.
+- **Heating tank** (oil, pellets, propane): `tank:` in the YAML gives what is left, when it will be empty and before which day to order, with an alert.
+- **Soiling loss** sensor: the share of the production the dirt on the panels costs, to remind you to clean them from an automation or a maintenance planner.
+- Sensors: heating of the next 7 days, order the tank before. Consumers can be of kind `heating` (electric radiators).
+- **Machines**, in Uses (administrators): the cycle going on beside the programme it follows, with the time left and its cost; the month of each machine, its cost per cycle and the cycles run at the low price. The programmes are learnt from the power, you only name them.
+- Uses says how much of today's electricity is explained (plugs, appliances recognised, standby), and checks its estimates: the runs of your metered appliances are looked for on the main meter as if they had no plug.
+- Alert when a fridge or a freezer uses 15 % more over two weeks, the warmth of the season taken off.
+- **Settings** from the panel, for administrators: the prices of the water and the gas with their subscription and first tier, the budget of each energy, the people in the home, and a switch for each alert. What configuration.yaml says still wins; `mute_alerts:` does the same for the alerts.
+- **Overview**: whether it is a good moment to run an appliance, how far the machines at work are, what to look at and the month of all the energies.
+- The fuel of the heating tank counts in the budget, the months and the report, as it burns; `budget:` takes `tank`.
+- **Simulator** in Budget (Finances with panels): panels, a battery or another contract replayed half hour by half hour over the last year, with the saving, where it comes from and the years to pay it back.
+- **Surplus shared** between appliances: `surplus:` in the YAML lists the switches, their power and their order. Nothing is ever switched without that list; what someone switches by hand is left alone.
+- **Price level** sensor: cheap, normal or expensive. Prices that change every quarter of an hour are averaged over the half hour.
+- **Best time** action (`energy_hub.best_time`): the cheapest moment of the next 24 hours to run an appliance, from the price, the solar surplus expected and EcoWatt.
+- **Hourly prices** (`price_forecast` entity) and tomorrow's solar forecast are read.
+- **Sensors**: electricity price, next off-peak hours, cost of the day, cost and forecast of the month, standby use, solar surplus, solar forecast of tomorrow, use, cost and forecast of the water and the gas, and an off-peak hours binary sensor. Each is added once the home has what it shows.
+
+### Fixes
+- A gas meter that already counts in kWh is priced with `price_kwh` as it is, no longer multiplied by the kWh of a m³.
+- The heating drift is judged only when it is cold: hot water alone no longer raises it in summer.
+- Meters: the cost of the electricity says it leaves out the subscription.
+- Finances: the direct and battery parts of the gains add up to the year's gain with a Tempo or peak / off-peak contract. They were valued at the flat price.
+
 ## 1.25.1 - 2026-12-24
 
 ### Fixes

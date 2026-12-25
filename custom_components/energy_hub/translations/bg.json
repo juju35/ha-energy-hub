@@ -44,7 +44,10 @@
           "tariff_color_next": "Цвят на следващия ден",
           "ecowatt": "EcoWatt, по един на ден",
           "water_meter": "Водомер",
-          "gas_meter": "Газомер"
+          "gas_meter": "Газомер",
+          "forecast_energy_tomorrow": "Прогноза за слънчева енергия утре",
+          "price_forecast": "Бъдещи почасови цени",
+          "outdoor_temperature": "Външна температура"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Сигнали"
+      },
+      "price": {
+        "name": "Цена на тока"
+      },
+      "next_offpeak": {
+        "name": "Следващи извънвърхови часове"
+      },
+      "cost_today": {
+        "name": "Разход за ток днес"
+      },
+      "month_cost": {
+        "name": "Разход за ток този месец"
+      },
+      "month_forecast": {
+        "name": "Прогноза за ток този месец"
+      },
+      "standby": {
+        "name": "Разход в готовност"
+      },
+      "surplus": {
+        "name": "Слънчев излишък"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Слънчева прогноза за утре"
+      },
+      "water_today": {
+        "name": "Вода днес"
+      },
+      "water_month_cost": {
+        "name": "Разход за вода този месец"
+      },
+      "water_month_forecast": {
+        "name": "Прогноза за вода този месец"
+      },
+      "gas_today": {
+        "name": "Газ днес"
+      },
+      "gas_month_cost": {
+        "name": "Разход за газ този месец"
+      },
+      "gas_month_forecast": {
+        "name": "Прогноза за газ този месец"
+      },
+      "total_month_forecast": {
+        "name": "Прогноза за всички енергии този месец"
+      },
+      "price_level": {
+        "name": "Ниво на цената",
+        "state": {
+          "cheap": "Евтино",
+          "normal": "Нормално",
+          "dear": "Скъпо"
+        }
+      },
+      "heating_week": {
+        "name": "Отопление, следващите 7 дни"
+      },
+      "tank_order": {
+        "name": "Резервоар за отопление: поръчайте преди"
+      },
+      "soiling_loss": {
+        "name": "Загуба от замърсяване"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Теч на вода"
+      },
+      "offpeak": {
+        "name": "Извънвърхови часове"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "Източник на Energy Hub спря да се обновява: {entities}"
+    },
+    "alert_leak": {
+      "message": "Възможен теч на вода: поне {use} на час, без прекъсване от {hours} часа."
+    },
+    "alert_unusual_water": {
+      "message": "Необичаен разход на вода: {use} за ден вместо {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Необичаен разход на газ: {use} за ден вместо {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "Отоплението харчи {ratio} % повече от обичайното при това време."
+    },
+    "alert_budget": {
+      "message": "Месецът върви към {eur} над бюджета."
+    },
+    "alert_standby": {
+      "message": "Разходът в готовност се промени от {before} W на {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Утре е ден с висока цена: {price} за kWh във върховите часове."
+    },
+    "alert_power": {
+      "message": "Близо до договорената мощност: използвани {kw} kW от {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "Казанче може би тече: взема {use} отново и отново."
+    },
+    "alert_long_flow": {
+      "message": "Водата тече от {hours} часа."
+    },
+    "alert_laundry": {
+      "message": "{name}: прането е готово и още е вътре."
+    },
+    "not_loaded": {
+      "message": "Energy Hub не е зареден."
+    },
+    "no_price": {
+      "message": "Няма известна цена за следващите часове: задайте договора си или обект с почасови цени."
+    },
+    "alert_tank": {
+      "message": "Резервоарът за отопление стига резерва си около {day}: време е за поръчка."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} от две седмици харчи {ratio} % повече от обичайното."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Най-добро време",
+      "description": "Намира най-евтиния момент в следващите 24 часа за пускане на уред според цената на всеки половин час, очаквания слънчев излишък и EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Продължителност",
+          "description": "Колко време работи уредът."
+        },
+        "energy": {
+          "name": "Енергия",
+          "description": "Колко изразходва за това време."
+        },
+        "before": {
+          "name": "Готово преди",
+          "description": "Часът, до който трябва да е готово."
+        }
+      }
     }
   }
 }

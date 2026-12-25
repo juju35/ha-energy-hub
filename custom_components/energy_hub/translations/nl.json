@@ -44,7 +44,10 @@
           "tariff_color_next": "Kleur van de volgende dag",
           "ecowatt": "EcoWatt, één per dag",
           "water_meter": "Watermeter",
-          "gas_meter": "Gasmeter"
+          "gas_meter": "Gasmeter",
+          "forecast_energy_tomorrow": "Verwachte zonne-energie morgen",
+          "price_forecast": "Uurprijzen vooruit",
+          "outdoor_temperature": "Buitentemperatuur"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Meldingen"
+      },
+      "price": {
+        "name": "Elektriciteitsprijs"
+      },
+      "next_offpeak": {
+        "name": "Volgende daluren"
+      },
+      "cost_today": {
+        "name": "Elektriciteitskosten vandaag"
+      },
+      "month_cost": {
+        "name": "Elektriciteitskosten deze maand"
+      },
+      "month_forecast": {
+        "name": "Elektriciteitsprognose deze maand"
+      },
+      "standby": {
+        "name": "Sluipverbruik"
+      },
+      "surplus": {
+        "name": "Zonne-overschot"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Zonneprognose morgen"
+      },
+      "water_today": {
+        "name": "Water vandaag"
+      },
+      "water_month_cost": {
+        "name": "Waterkosten deze maand"
+      },
+      "water_month_forecast": {
+        "name": "Waterprognose deze maand"
+      },
+      "gas_today": {
+        "name": "Gas vandaag"
+      },
+      "gas_month_cost": {
+        "name": "Gaskosten deze maand"
+      },
+      "gas_month_forecast": {
+        "name": "Gasprognose deze maand"
+      },
+      "total_month_forecast": {
+        "name": "Prognose van alle energie deze maand"
+      },
+      "price_level": {
+        "name": "Prijsniveau",
+        "state": {
+          "cheap": "Goedkoop",
+          "normal": "Normaal",
+          "dear": "Duur"
+        }
+      },
+      "heating_week": {
+        "name": "Verwarming, komende 7 dagen"
+      },
+      "tank_order": {
+        "name": "Verwarmingstank: bestellen vóór"
+      },
+      "soiling_loss": {
+        "name": "Verlies door vervuiling"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Waterlek"
+      },
+      "offpeak": {
+        "name": "Daluren"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "Een bron van Energy Hub werkt niet meer bij: {entities}"
+    },
+    "alert_leak": {
+      "message": "Er is misschien een waterlek: minstens {use} per uur, al {hours} uur zonder onderbreking."
+    },
+    "alert_unusual_water": {
+      "message": "Ongewoon waterverbruik: {use} op een dag in plaats van {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Ongewoon gasverbruik: {use} op een dag in plaats van {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "De verwarming verbruikt {ratio} % meer dan gewoonlijk bij dit weer."
+    },
+    "alert_budget": {
+      "message": "De maand gaat {eur} boven het budget uitkomen."
+    },
+    "alert_standby": {
+      "message": "Het sluipverbruik ging van {before} W naar {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Morgen is een dag tegen hoge prijs: {price} per kWh in de piekuren."
+    },
+    "alert_power": {
+      "message": "Dicht bij het gecontracteerde vermogen: {kw} kW van {kva} kVA gebruikt."
+    },
+    "alert_refill": {
+      "message": "Een stortbak lekt misschien: hij neemt telkens weer {use}."
+    },
+    "alert_long_flow": {
+      "message": "Er loopt al {hours} uur water."
+    },
+    "alert_laundry": {
+      "message": "{name}: de was is klaar en zit er nog in."
+    },
+    "not_loaded": {
+      "message": "Energy Hub is niet geladen."
+    },
+    "no_price": {
+      "message": "Er is geen prijs bekend voor de komende uren: stel uw contract of een entiteit met uurprijzen in."
+    },
+    "alert_tank": {
+      "message": "De verwarmingstank bereikt rond {day} zijn reserve: tijd om te bestellen."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} verbruikt al twee weken {ratio} % meer dan gewoonlijk."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Beste moment",
+      "description": "Zoekt het goedkoopste moment van de komende 24 uur om een apparaat te laten draaien, op basis van de prijs per half uur, het verwachte zonne-overschot en EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Duur",
+          "description": "Hoelang het apparaat draait."
+        },
+        "energy": {
+          "name": "Energie",
+          "description": "Wat het in die tijd verbruikt."
+        },
+        "before": {
+          "name": "Klaar vóór",
+          "description": "Het tijdstip waarop het klaar moet zijn."
+        }
+      }
     }
   }
 }

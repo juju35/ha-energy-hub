@@ -20,6 +20,8 @@ BIN_MINUTES = 15
 UNIT_BIN_DAYS_KEPT = 21
 # Grid draw per half hour (48 kWh a day), for the offer comparator: a year and a little more.
 IMPORT_SLOT_DAYS_KEPT = 400
+# Water per hour, for the leaks.
+WATER_HOUR_DAYS_KEPT = 3
 # Marks the daily records rebuilt from the recorder's statistics: totals only, replaced by a new rebuild (#71).
 RECORDER_SOURCE = "recorder"
 # The meters whose index is read, and their role.
@@ -89,6 +91,17 @@ class Reading:
     ecowatt: dict[str, dict[str, Any]] = field(default_factory=dict)
     # Index of each meter (METERS): (value, unit).
     meters: dict[str, tuple[float, str]] = field(default_factory=dict)
+    # The other water and gas meters of the home: (kind, entity) → index, in the unit of the first one.
+    more_meters: dict[tuple[str, str], float] = field(default_factory=dict)
+    # The prices ahead listed by an hourly price entity, and the production foreseen per ISO date (kWh).
+    price_ahead: dict[datetime, float] = field(default_factory=dict)
+    forecast_kwh: dict[str, float] = field(default_factory=dict)
+    # Outdoor temperature, for the weather's part in the heating.
+    outdoor_c: float | None = None
+    # The wind (km/h) and the share of sun (0 to 1) of the weather entity, and what is left in the heating's tank.
+    wind_kmh: float | None = None
+    sun: float | None = None
+    tank: float | None = None
     # Unit of the grid's power: "VA" for an apparent power (Linky), else "W".
     grid_unit: str = "W"
 
@@ -222,6 +235,13 @@ def recorder_days(
     return days
 
 
+def meter_used(history: History, kind: str, key: str) -> float | None:
+    """The water or gas used that day: by the meters read live and by those a supplier only gives statistics of."""
+    parts = [(history.days.get(key) or {}).get(kind), history.meter_days.get(kind, {}).get(key)]
+    known = [p for p in parts if p is not None]
+    return sum(known) if known else None
+
+
 @dataclass(slots=True)
 class History:
     buckets: list[dict[str, Any]] = field(default_factory=list)
@@ -237,6 +257,8 @@ class History:
     rebuilt: dict[str, Any] = field(default_factory=dict)
     # Last index read of the water and gas meters: their use is the difference between two readings.
     indexes: dict[str, float] = field(default_factory=dict)
+    # Daily use of the meters without an entity (statistics a supplier's integration imports): {kind: {day: used}}.
+    meter_days: dict[str, dict[str, float]] = field(default_factory=dict)
     _open: dict[str, Any] | None = None
     _last: Reading | None = None
     # Results computed from the history and kept until it changes (not stored).
@@ -253,6 +275,7 @@ class History:
             "energy_left_kinds": self.energy_left_kinds,
             "rebuilt": self.rebuilt,
             "indexes": self.indexes,
+            "meter_days": self.meter_days,
         }
 
     @classmethod
@@ -268,6 +291,7 @@ class History:
             energy_left_kinds=data.get("energy_left_kinds", {}),
             rebuilt=data.get("rebuilt", {}),
             indexes=data.get("indexes", {}),
+            meter_days=data.get("meter_days", {}),
         )
 
     def merge_recorder_days(self, records: dict[str, dict[str, Any]], before: str) -> int:
@@ -330,6 +354,9 @@ class History:
             del self.unit_bins[key]
         for key in sorted(self.days)[:-IMPORT_SLOT_DAYS_KEPT]:
             self.days[key].pop("imp48", None)
+            self.days[key].pop("exp48", None)
+        for key in sorted(self.days)[:-WATER_HOUR_DAYS_KEPT]:
+            self.days[key].pop("water24", None)
 
     def add(self, reading: Reading, local: datetime) -> bool:
         """Integrate a reading into today's record and the open bucket; True when a bucket was closed."""
@@ -361,9 +388,11 @@ class History:
             if grid is not None:
                 record["import" if grid > 0 else "export"] += abs(grid) * h
                 slots = record.setdefault("imp48", [0.0] * 48)
-                if grid > 0:
-                    begin = local - timedelta(seconds=dt)
-                    slots[(begin.hour * 60 + begin.minute) // 30] += grid * h
+                if grid < 0:
+                    # Only for the homes that sell: what a battery would have kept.
+                    slots = record.setdefault("exp48", [0.0] * 48)
+                begin = local - timedelta(seconds=dt)
+                slots[(begin.hour * 60 + begin.minute) // 30] += abs(grid) * h
             load = _avg(last.load_kw, reading.load_kw)
             if load is not None:
                 record["load"] += load * h
@@ -407,7 +436,18 @@ class History:
         if reading.grid_kw is not None and reading.grid_kw > record.get("grid_peak", 0.0):
             record["grid_peak"] = reading.grid_kw
             record["grid_peak_at"] = local.isoformat()
-        self._meters(record, reading)
+        self._meters(record, reading, local.hour)
+        if reading.outdoor_c is not None:
+            total, n = record.get("temp", (0.0, 0))
+            record["temp"] = [round(total + reading.outdoor_c, 2), n + 1]
+        if reading.wind_kmh is not None:
+            # The strongest of the day, as the daily forecasts give it.
+            record["wind"] = max(record.get("wind", 0.0), reading.wind_kmh)
+        if reading.sun is not None and 9 <= local.hour < 17:
+            total, n = record.get("sun", (0.0, 0))
+            record["sun"] = [round(total + reading.sun, 3), n + 1]
+        if reading.tank is not None:
+            record["tank"] = round(reading.tank, 2)
         if reading.pv_kw is not None and reading.pv_kw > record["peak"]:
             record["peak"] = reading.pv_kw
             record["peak_at"] = local.isoformat()
@@ -427,22 +467,36 @@ class History:
             self._night(record, self.buckets[-1], local)
         return closed
 
-    def _meters(self, record: dict[str, Any], reading: Reading) -> None:
+    def _meters(self, record: dict[str, Any], reading: Reading, hour: int) -> None:
         """The water and gas used since the last index. A lower index is a new meter, or a glitch (a sensor at 0 while
         it restarts): nothing used, and the former index is kept aside in case it comes back."""
-        for kind, (value, _unit) in reading.meters.items():
-            if kind == "electricity":
+        # The first meter of a kind is known by its kind, the others by their entity too.
+        values = [(kind, kind, value) for kind, (value, _unit) in reading.meters.items() if kind != "electricity"]
+        values += [(kind, f"{kind}:{entity_id}", value) for (kind, entity_id), value in reading.more_meters.items()]
+        for kind, name, value in values:
+            last = self.indexes.get(name)
+            before = self.indexes.get(f"{name}_before")
+            self.indexes[name] = value
+            if last is None:
                 continue
-            last = self.indexes.get(kind)
-            before = self.indexes.get(f"{kind}_before")
-            if last is not None and value < last:
-                self.indexes[f"{kind}_before"] = max(last, before or 0.0)
+            used = 0.0
+            if value < last:
+                self.indexes[f"{name}_before"] = max(last, before or 0.0)
             elif before is not None and value >= before:
-                record[kind] = record.get(kind, 0.0) + value - before
-                del self.indexes[f"{kind}_before"]
-            elif last is not None:
-                record[kind] = record.get(kind, 0.0) + value - last
-            self.indexes[kind] = value
+                used = value - before
+                del self.indexes[f"{name}_before"]
+            else:
+                used = value - last
+            record[kind] = record.get(kind, 0.0) + used
+            if reading.more_meters:
+                # Each meter apart, by its entity ("": the main one), for a home that has several.
+                apart = record.setdefault("by_meter", {}).setdefault(kind, {})
+                entity = name.partition(":")[2]
+                apart[entity] = round(apart.get(entity, 0.0) + used, 5)
+            if kind == "water":
+                # Per hour, for the leaks; None: the meter was not read during that hour.
+                hours = record.setdefault("water24", [None] * 24)
+                hours[hour] = round((hours[hour] or 0.0) + used, 5)
 
     @staticmethod
     def _night(record: dict[str, Any], bucket: dict[str, Any], local: datetime) -> None:

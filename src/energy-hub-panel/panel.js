@@ -2,10 +2,16 @@
 import { EH_ICONS, ENERGY_HUB_PANEL_VERSION, ehCopyText } from "./core.js";
 import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehTicks, ehTint } from "./colours-helpers.js";
+import { ehBindEnergies } from "./energies-view.js";
 import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
 import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
-import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHomeOverview } from "./home-view.js";
+import { ehAlertRow, ehBindHousehold, ehHouseholdSettings } from "./household-settings.js";
+import { ehLookAt, ehMoment } from "./now-view.js";
+import { ehHeating } from "./heating-view.js";
+import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHouseholdRules, ehHomeOverview } from "./home-view.js";
+import { ehBindPlan, ehPlanner, ehSimTab, ehSimulator } from "./plan-view.js";
 import { EH_CSS } from "./styles.js";
+import { ehAppliances, ehBindUsages, ehLoadUsages, ehUsages } from "./usages-view.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -120,6 +126,7 @@ export class EnergyHubPanel extends HTMLElement {
         (data) => {
           this._data = data;
           this._softRender();
+          if (this._tab === 'usages') ehLoadUsages(this);
         },
         { type: 'energy_hub/subscribe' },
       );
@@ -252,6 +259,8 @@ export class EnergyHubPanel extends HTMLElement {
     this._moduleDraft = null;
     this._modulesMessage = '';
     this._chartHover = null;
+    this._clearing = false;
+    if (tab === 'usages') ehLoadUsages(this);
     const url = new URL(location.href);
     url.searchParams.set('tab', tab);
     history.replaceState(history.state, '', url);
@@ -284,10 +293,12 @@ export class EnergyHubPanel extends HTMLElement {
     return `<section class="box"><div class="hd"><h3>${ehEsc(title)}</h3>${hint ? `<span class="hint">${ehEsc(hint)}</span>` : ''}</div>${body}</section>`;
   }
 
-  _alertTiles() {
+  /** The alerts as tiles; `kinds` keeps only some of them. */
+  _alertTiles(kinds = null) {
     const d = this._data;
-    if (!d.alerts.length) return '';
-    const tiles = d.alerts.map((a) => {
+    const alerts = kinds ? d.alerts.filter((a) => kinds.includes(a.kind)) : d.alerts;
+    if (!alerts.length) return '';
+    const tiles = alerts.map((a) => {
       const tpl = this._t(`alerts.${a.kind}`);
       if (!Array.isArray(tpl)) return '';
       const p = {
@@ -302,10 +313,20 @@ export class EnergyHubPanel extends HTMLElement {
         cell: a.cell ?? '',
         kw: this._kw(a.kw),
         entities: (a.entities || []).join(', '),
+        use: a.use ?? '',
+        usual: a.usual ?? '',
+        hours: a.hours ?? '',
+        ratio: a.ratio != null ? this._pct(a.ratio) : '',
+        eur: a.eur != null ? this._eur(a.eur) : '',
+        before: a.before ?? '',
+        after: a.after ?? '',
+        price: a.price != null ? this._num(a.price, 4) : '',
+        kva: a.kva ?? '',
+        day: a.day ? new Date(`${a.day}T12:00`).toLocaleDateString(this._locale, { day: 'numeric', month: 'long' }) : '',
       };
       if (a.kind === 'soiling') p.pct = this._pct(a.loss, 1);
       const color = a.severity === 'error' ? EH_RED : a.severity === 'info' ? EH_BLUE : EH_AMBER;
-      const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline' }[a.kind];
+      const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline', leak: 'water-outline', unusual_water: 'water-outline', unusual_gas: 'fire', heating_drift: 'fire', budget: 'piggy-bank-outline', standby: 'power-plug-off-outline', scarce_day: 'flash-outline', power: 'flash-outline', refill: 'toilet', long_flow: 'water-outline', laundry: 'washing-machine', tank: 'propane-tank-outline', appliance_drift: 'trending-up' }[a.kind];
       const fill = (s) => Object.entries(p).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), s);
       return `<button class="alert" ${ehAlertsTab(this._data) === 'settings' ? 'data-tab="settings" data-alerts' : 'data-tab="losses"'}><div class="pa" style="${ehTint(color)}">${ehIcon(icon, 18)}</div><div class="tt"><div class="a1">${ehEsc(fill(tpl[0]))}</div><div class="a2" style="color:${ehInk(color)}">${ehEsc(fill(tpl[1]))}</div></div>${ehIcon('chevron-right', 18)}</button>`;
     });
@@ -656,7 +677,7 @@ export class EnergyHubPanel extends HTMLElement {
   }
 
   _overview() {
-    return `${this._flow()}${this._kpis()}${this._curve()}${this._alertTiles()}`;
+    return `${ehMoment(this, '')}${ehAppliances(this)}${this._flow()}${this._kpis()}${this._curve()}${ehLookAt(this)}`;
   }
 
   // ---------- Production
@@ -1180,11 +1201,13 @@ export class EnergyHubPanel extends HTMLElement {
 
   _finances() {
     const d = this._data;
+    const nav = `<div class="seg"><button class="${this._budgetView === 'simulator' ? '' : 'on'}" data-budget="month">${ehEsc(this._t('tabs.finances'))}</button>${ehSimTab(this, this._budgetView)}</div>`;
+    if (this._budgetView === 'simulator') return `${nav}${ehSimulator(this)}`;
     const F = d.finances;
     const share = F.share_paid ?? 0;
     const ring = `<svg width="140" height="140" viewBox="0 0 150 150" role="img" aria-label="${this._pct(share)}"><circle cx="75" cy="75" r="62" fill="none" stroke="var(--divider-color)" stroke-width="12"/><circle cx="75" cy="75" r="62" fill="none" stroke="#639922" stroke-width="12" stroke-linecap="round" transform="rotate(-90 75 75)" stroke-dasharray="${(389.6 * share).toFixed(1)} 390"/><text x="75" y="72" text-anchor="middle" class="svgth" style="font-size:22px">${this._pct(share)}</text><text x="75" y="92" text-anchor="middle" class="svgt">${ehEsc(this._t('amortised'))}</text></svg>`;
     const be = this._breakEven(this._rate);
-    let o = `<div class="ringrow">${ring}<div class="grid2 tight">
+    let o = `${nav}<div class="ringrow">${ring}<div class="grid2 tight">
       ${this._tile('piggy-bank-outline', EH_OK, this._t('gained_since'), this._eur(F.since, 0), F.net_cost ? this._t('of_net_cost', { v: this._eur(F.net_cost, 0) }) : '', EH_OK)}
       ${this._tile('flag-outline', EH_BLUE, this._t('break_even'), be.label, be.sub, EH_BLUE)}
       ${this._tile('calendar-month', EH_OK, this._t('this_month'), this._eur(F.month), '')}
@@ -1685,7 +1708,8 @@ export class EnergyHubPanel extends HTMLElement {
     const offerName = (C.offers || []).find((r) => r.key === C.contract)?.name || C.contract;
     const assumed = (flag) => (flag ? ` <span class="pill small">${ehEsc(this._t('assumed'))}</span>` : '');
     const ent = (role) => (d.roles?.[role] ? `<code>${ehEsc(d.roles[role])}</code>` : '–');
-    let o = this._box(
+    let o = ehHouseholdSettings(this);
+    o += this._box(
       this._t('contract_box'),
       C.contract_source ? this._t(`contract_source.${C.contract_source}`) : '',
       `<table class="roles">${row(this._t('contract'), C.contract ? ehEsc(offerName) : ehEsc(this._t('no_contract')))}${row(this._t('subscribed_power'), `${C.kva ?? '–'} kVA${assumed(C.kva_assumed)}`)}${row(this._t('offpeak_hours'), `${ehEsc(C.offpeak || '–')}${assumed(C.offpeak_assumed)}`)}${row(this._t('price_now'), `${this._eur(F.import_price, 4)} /kWh`)}${row(this._t('price_entity'), ent('tariff_price'))}${row(this._t('color_entity'), ent('tariff_color'))}</table>${this._snip(`energy_hub:\n  tariff:\n    contract: ${C.contract || 'hphc'}\n    kva: ${C.kva || 6}\n    offpeak: "${C.offpeak || '22:00-06:00'}"\n`)}`,
@@ -1697,9 +1721,7 @@ export class EnergyHubPanel extends HTMLElement {
       const crow = (c) => `<tr><td><span style="color:${c.color}">●</span> ${ehEsc(c.name)}</td><td>${c.import_price != null ? `${this._eur(c.import_price, 4)} /kWh` : ehEsc(this._t('contract_price'))}</td><td>${ehEsc(this._t(c.separate_meter ? 'own_meter' : 'main_meter'))}</td></tr>`;
       o += this._box(this._t('consumers_box'), '', `<table class="roles">${cons.map(crow).join('')}</table>${this._snip(`energy_hub:\n  consumers:\n    ${cons[0].key}:\n      import_price: ${cons[0].import_price ?? 0.24}\n      separate_meter: ${cons[0].separate_meter ? 'true' : 'false'}\n`)}`);
     }
-    if (d.home) {
-      o += this._box(this._t('tabs.budget'), '', `<table class="roles">${row(this._t('hv.a_month'), s.budget ? this._eur(s.budget, 0) : ehEsc(this._t('hv.no_budget')))}</table>${this._snip(`energy_hub:\n  budget: ${s.budget || 120}\n`)}`);
-    } else o += this._box(this._t('installation_box'), '', `<table class="roles">${row(this._t('cost'), inst.cost != null ? this._eur(inst.cost, 0) : '–')}${row(this._t('subsidy'), inst.subsidy != null ? this._eur(inst.subsidy, 0) : '–')}${row(this._t('net_cost_label'), F.net_cost != null ? this._eur(F.net_cost, 0) : '–')}${row(this._t('commissioned'), inst.commissioned ? new Date(`${inst.commissioned}T12:00`).toLocaleDateString(this._locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '–')}${row(this._t('inverter_replacement'), `${this._eur(F.inverter_replacement_cost, 0)} · ${this._t('after_years', { v: this._num(F.inverter_lifetime_years, 0) })}`)}</table>${this._snip(`energy_hub:\n  installation:\n    cost: ${inst.cost ?? 9000}\n    subsidy: ${inst.subsidy ?? 0}\n    commissioned: ${inst.commissioned ?? '2024-01-01'}\n`)}`);
+    if (!d.home) o += this._box(this._t('installation_box'), '', `<table class="roles">${row(this._t('cost'), inst.cost != null ? this._eur(inst.cost, 0) : '–')}${row(this._t('subsidy'), inst.subsidy != null ? this._eur(inst.subsidy, 0) : '–')}${row(this._t('net_cost_label'), F.net_cost != null ? this._eur(F.net_cost, 0) : '–')}${row(this._t('commissioned'), inst.commissioned ? new Date(`${inst.commissioned}T12:00`).toLocaleDateString(this._locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '–')}${row(this._t('inverter_replacement'), `${this._eur(F.inverter_replacement_cost, 0)} · ${this._t('after_years', { v: this._num(F.inverter_lifetime_years, 0) })}`)}</table>${this._snip(`energy_hub:\n  installation:\n    cost: ${inst.cost ?? 9000}\n    subsidy: ${inst.subsidy ?? 0}\n    commissioned: ${inst.commissioned ?? '2024-01-01'}\n`)}`);
     o += this._historyBox(row);
     return `${o}<div class="hint">${ehEsc(this._t('yaml_wins'))}</div>`;
   }
@@ -1738,11 +1760,12 @@ export class EnergyHubPanel extends HTMLElement {
     const active = new Set(d.alerts.map((a) => a.kind));
     // Only the rules that can apply: none about panels without solar, none about batteries without one.
     const packs = d.batteries.items.length;
-    const kinds = [...(d.home ? [] : ['clipping', 'string_lagging', 'shading', 'soiling']), ...(packs ? ['cell_drift'] : []), ...(packs > 1 ? ['battery_exchange'] : []), 'stale'];
+    const kinds = [...(d.home ? [] : ['clipping', 'string_lagging', 'shading', 'soiling']), ...(packs ? ['cell_drift'] : []), ...(packs > 1 ? ['battery_exchange'] : []), ...ehHouseholdRules(d), 'stale'];
     const missing = d.alerts.find((a) => a.kind === 'stale')?.entities || [];
     const names = (k) => (k === 'stale' && missing.length ? `<div class="t3"><code>${ehEsc(missing.join(', '))}</code></div>` : '');
-    const rows = kinds.map((k) => `<div class="check"><span class="pa sm" style="${ehTint(active.has(k) ? EH_RED : EH_OK)}">${ehIcon(active.has(k) ? 'alert-outline' : 'check', 14)}</span><div class="tt"><div class="a1">${ehEsc(this._t(`alert_kind.${k}`))}</div><div class="t3">${ehEsc(this._t(`alert_rule.${k}`))}</div>${names(k)}</div><span class="status" style="${ehPill(active.has(k) ? EH_RED : EH_REST)}">${ehEsc(this._t(active.has(k) ? 'active' : 'inactive'))}</span></div>`).join('');
-    let o = this._box(this._t('alert_rules'), this._t('active_n', { n: active.size }), rows);
+    const rows = kinds.map((k) => ehAlertRow(this, k, active.has(k), names(k))).join('');
+    const failed = this._muteError ? `<div class="hint">${ehEsc(this._muteError)}</div>` : '';
+    let o = this._box(this._t('alert_rules'), this._t('active_n', { n: active.size }), `${rows}${failed}`);
     o += this._box(this._t('notifications'), '', `<table class="roles"><tr><td>${ehEsc(this._t('notify_target'))}</td><td>${s.notify ? `<code>${ehEsc(s.notify)}</code>${s.notify_auto ? ` <span class="pill small">${ehEsc(this._t('detected'))}</span>` : ''}` : ehEsc(this._t('no_notify'))}</td></tr><tr><td>${ehEsc(this._t('event_name'))}</td><td><code>energy_hub_alert</code></td></tr><tr><td>${ehEsc(this._t('frequency'))}</td><td>${ehEsc(this._t('once_a_day'))}</td></tr></table>${s.notify ? '' : this._snip('energy_hub:\n  notify: notify.mobile_app_phone\n')}`);
     return o;
   }
@@ -1768,13 +1791,13 @@ export class EnergyHubPanel extends HTMLElement {
     else if (!this._data) body = `<div class="empty">${ehEsc(this._t('loading'))}</div>`;
     else {
       // A tab of the other view (an old link, a home whose panels were just found) shows the Overview.
-      if (!ehTabs(this._data).some(([k]) => k === this._tab)) this._tab = 'overview';
+      if (!ehTabs(this._data, this._hass?.user?.is_admin).some(([k]) => k === this._tab)) this._tab = 'overview';
       this._snips = [];
       const content = {
         overview: this._data.home ? ehHomeOverview : this._overview,
         consumption: ehHomeConsumption, budget: ehHomeBudget, meters: ehHomeMeters,
         production: this._production, losses: this._losses, finances: this._finances,
-        batteries: this._batteries, settings: this._settingsTab,
+        batteries: this._batteries, usages: ehUsages, planner: ehPlanner, heating: ehHeating, settings: this._settingsTab,
       }[this._tab];
       const imports = this._data.household && ['consumption', 'budget'].includes(this._tab)
         ? `<div class="hint">${ehEsc(this._t('role.grid_import_energy'))}</div>` : '';
@@ -1874,6 +1897,9 @@ export class EnergyHubPanel extends HTMLElement {
   _bind() {
     const root = this.shadowRoot;
     this._bindModules(root);
+    ehBindUsages(this, root);
+    ehBindEnergies(this, root);
+    ehBindPlan(this, root);
     for (const el of root.querySelectorAll('[data-tab]')) {
       el.addEventListener('click', () => {
         // The bell and the alerts of a home without solar open the alerts of the settings.
@@ -2037,6 +2063,7 @@ export class EnergyHubPanel extends HTMLElement {
       saveInstallation(btn, { strings: this._instRows('strings'), panels: this._instRows('panels'), ignore: this._instDraft.ignore }),
     );
     root.querySelector('[data-action="menu"]')?.addEventListener('click', () => this.dispatchEvent(new Event('hass-toggle-menu', { bubbles: true, composed: true })));
+    ehBindHousehold(this, root);
     this._bindCurve();
     this._fitPortrait();
   }

@@ -45,7 +45,7 @@ It happens when the inverter total and each of its inputs are both read. Energy 
 1. The `energy_hub:` block must be in `configuration.yaml` (or a package), never in `custom_components/`.
 2. It is read **at startup only**: restart Home Assistant after each change.
 3. An invalid block is reported in **Settings → System → Logs** (`Invalid config for 'energy_hub'`).
-4. What you saved **in the panel** (entities, roof planes, strings, panels) wins over YAML: empty it in the panel to let the YAML speak.
+4. What you saved **in the panel** for the entities, roof planes, strings and panels wins over YAML: empty it in the panel to let the YAML speak. For the prices, budgets and alerts, YAML wins.
 
 ## I have solar panels but see the view without solar
 
@@ -54,6 +54,22 @@ No solar source was found. Choose your production sensor in **Settings → Sourc
 ## The costs are missing without solar panels
 
 No price is known: give your `contract:`, or a flat price with `import:`, under `tariff:`. See [Without solar panels](complete-setup.md#without-solar-panels).
+
+## I do not see the Uses tab
+
+Only **administrators** see it. If you are one, check that **Uses** is on in **Settings → Modules**, then open the tab and press **Turn on**.
+
+## No appliance is recognised without a plug
+
+The main meter must report its power at least every 45 seconds: the box says **Meter too slow to recognise appliances** otherwise. A Linky read on its TIC output is fast enough; a supplier's integration that updates once a day is not. Appliances under 150 W, or whose power varies, need a metering plug.
+
+## The gas costs far too much
+
+Your meter counts in kWh but a price per m³ was given, or the other way round. In **Settings → Tariffs**, give the price of the **kWh** of your bill: Energy Hub converts the m³ with the factor of the bill.
+
+## The week ahead is missing in Heating
+
+It needs a weather entity with a **daily** forecast (`weather:` in YAML to choose another one) and 30 days of readings, some of them cold enough for the heating to run.
 
 ## A value says "estimated"
 
@@ -68,6 +84,17 @@ The integration does not give it (battery health, cycles, kWp…), so Energy Hub
 | String or panel lagging | 3 days |
 | Recurring shading | 10 clear days |
 | Forecast of the month (without solar) | 3 days |
+| Planner | right away, once a price is known |
+| Unusual water or gas use | 14 days |
+| Heating: week ahead, drift | 30 days with some cold ones |
+| Effect of the wind and the sun on the heating | 45 days |
+| Tank: how long it lasts | 2 weeks |
+| Two winters compared | the second winter |
+| Subscribed power: does it fit? | 60 days |
+| Simulator | 30 days; best after a year |
+| Programme of a machine | 2 cycles alike |
+| Appliance without a plug proposed | 5 uses on 3 days |
+| Monthly report | a full month |
 | Standby use | the first night; since when it went up, 10 nights |
 | Offer comparator | 14 days of grid readings |
 | Soiling | 90 days |

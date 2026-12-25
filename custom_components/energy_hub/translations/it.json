@@ -44,7 +44,10 @@
           "tariff_color_next": "Colore del giorno dopo",
           "ecowatt": "EcoWatt, uno al giorno",
           "water_meter": "Contatore dell'acqua",
-          "gas_meter": "Contatore del gas"
+          "gas_meter": "Contatore del gas",
+          "forecast_energy_tomorrow": "Energia solare prevista domani",
+          "price_forecast": "Prezzi orari futuri",
+          "outdoor_temperature": "Temperatura esterna"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Avvisi"
+      },
+      "price": {
+        "name": "Prezzo dell'elettricità"
+      },
+      "next_offpeak": {
+        "name": "Prossime ore non di punta"
+      },
+      "cost_today": {
+        "name": "Costo dell'elettricità oggi"
+      },
+      "month_cost": {
+        "name": "Costo dell'elettricità questo mese"
+      },
+      "month_forecast": {
+        "name": "Previsione elettricità questo mese"
+      },
+      "standby": {
+        "name": "Consumo in standby"
+      },
+      "surplus": {
+        "name": "Surplus solare"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Previsione solare domani"
+      },
+      "water_today": {
+        "name": "Acqua oggi"
+      },
+      "water_month_cost": {
+        "name": "Costo dell'acqua questo mese"
+      },
+      "water_month_forecast": {
+        "name": "Previsione acqua questo mese"
+      },
+      "gas_today": {
+        "name": "Gas oggi"
+      },
+      "gas_month_cost": {
+        "name": "Costo del gas questo mese"
+      },
+      "gas_month_forecast": {
+        "name": "Previsione gas questo mese"
+      },
+      "total_month_forecast": {
+        "name": "Previsione di tutte le energie questo mese"
+      },
+      "price_level": {
+        "name": "Livello di prezzo",
+        "state": {
+          "cheap": "Economico",
+          "normal": "Normale",
+          "dear": "Caro"
+        }
+      },
+      "heating_week": {
+        "name": "Riscaldamento, prossimi 7 giorni"
+      },
+      "tank_order": {
+        "name": "Serbatoio del riscaldamento: ordinare entro"
+      },
+      "soiling_loss": {
+        "name": "Perdita per sporcizia"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Perdita d'acqua"
+      },
+      "offpeak": {
+        "name": "Ore non di punta"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "Una fonte di Energy Hub non si aggiorna più: {entities}"
+    },
+    "alert_leak": {
+      "message": "Potrebbe esserci una perdita d'acqua: almeno {use} all'ora, senza sosta da {hours} ore."
+    },
+    "alert_unusual_water": {
+      "message": "Consumo d'acqua insolito: {use} in un giorno invece di {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Consumo di gas insolito: {use} in un giorno invece di {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "Il riscaldamento consuma il {ratio} % in più del solito con questo tempo."
+    },
+    "alert_budget": {
+      "message": "Il mese va verso {eur} oltre il budget."
+    },
+    "alert_standby": {
+      "message": "Il consumo in standby è passato da {before} W a {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Domani è un giorno a prezzo alto: {price} per kWh nelle ore di punta."
+    },
+    "alert_power": {
+      "message": "Vicino alla potenza impegnata: {kw} kW prelevati su {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "Uno sciacquone potrebbe perdere: preleva {use} di continuo."
+    },
+    "alert_long_flow": {
+      "message": "L'acqua scorre da {hours} ore."
+    },
+    "alert_laundry": {
+      "message": "{name}: il bucato è pronto e ancora dentro."
+    },
+    "not_loaded": {
+      "message": "Energy Hub non è caricato."
+    },
+    "no_price": {
+      "message": "Nessun prezzo noto per le prossime ore: indicate il vostro contratto o un'entità di prezzi orari."
+    },
+    "alert_tank": {
+      "message": "Il serbatoio del riscaldamento raggiunge la riserva verso il {day}: è ora di ordinare."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} consuma il {ratio} % in più del solito da due settimane."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Momento migliore",
+      "description": "Trova il momento più economico delle prossime 24 ore per avviare un elettrodomestico, dal prezzo di ogni mezz'ora, dal surplus solare previsto e da EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Durata",
+          "description": "Per quanto tempo funziona l'elettrodomestico."
+        },
+        "energy": {
+          "name": "Energia",
+          "description": "Quanto consuma in quel tempo."
+        },
+        "before": {
+          "name": "Finito prima delle",
+          "description": "L'ora entro cui deve essere finito."
+        }
+      }
     }
   }
 }

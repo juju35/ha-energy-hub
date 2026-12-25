@@ -13,7 +13,7 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/custom_components/energy_hub/brand/icon.png" alt="Energy Hub" width="120"></p>
 
-A Home Assistant integration that adds an **Energy Hub** panel to the sidebar for your **solar installation**: what your panels produce, what your home uses, how your batteries are doing, how much you lose and how much you save.
+A Home Assistant integration that adds an **Energy Hub** panel to the sidebar for the energy of your home, **with or without solar panels**: what your panels produce, what your home uses (electricity, water, gas, heating), what it costs, when to run your appliances and how much you save.
 
 It works with the solar, battery and meter integrations you already have and finds them by itself: install it, and the panel fills in.
 
@@ -25,12 +25,12 @@ It works with the solar, battery and meter integrations you already have and fin
 <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-overview.png" alt="Energy Hub overview" width="640">
 
 > [!NOTE]
-> No solar panels? Energy Hub shows a [view of its own](#without-solar-panels): price, budget, standby, meters. To try the solar screens, turn on the **demo mode**.
+> No solar panels? Energy Hub shows a [view of its own](#without-solar-panels): price, budget, standby, meters, heating. To try the solar screens, turn on the **demo mode**.
 > The detection profiles are still **beta**: they were written from each integration's documentation. If you own one of the supported devices, please [tell us if it works](https://github.com/juju35/ha-energy-hub/issues/new?template=profile_validation.md).
 
 ## Features
 
-A ready-made sidebar panel (no dashboard to build), with six tabs in a home with solar panels:
+A ready-made sidebar panel (no dashboard to build), with these tabs in a home with solar panels:
 
 | Tab | What you see |
 |---|---|
@@ -38,8 +38,11 @@ A ready-made sidebar panel (no dashboard to build), with six tabs in a home with
 | **Production** | Panel performance, yield of each panel on a roof drawing, string comparison, 12 months against expected |
 | **Batteries** | All your batteries, any brand: charge, autonomy, health over time, and the cells as a heat map |
 | **Losses** | Where the production goes: clipping, shading, soiling, export limitation, with their causes and events |
-| **Finances** | Payback date, gains so far, bill with and without solar, and a comparison of the EDF offers on your real usage |
-| **Settings** | [Modules](#choosing-the-tabs), detected sources, installation layout, configuration checks, tariffs, alert rules, the YAML to copy, and **Header on phones** (Normal, or Tall: 118 px, with the scene under the title) |
+| **Finances** | Payback date, gains so far, bill with and without solar, a comparison of the EDF offers on your real usage, and the [simulator](#simulator) |
+| **Heating** | The [7 days ahead](#heating) and two winters compared, when the heating is measured |
+| **Planner** | The [best moment](#planner) of each machine in the 24 hours ahead, once a price is known |
+| **Uses** | The [journal of uses](#uses) and the machines, for administrators |
+| **Settings** | [Modules](#choosing-the-tabs), detected sources, installation layout, configuration checks, tariffs, prices and budgets, a switch per alert, the YAML to copy, and **Header on phones** (Normal, or Tall: 118 px, with the scene under the title) |
 
 And also:
 
@@ -49,7 +52,7 @@ And also:
 - **Large consumers** (EV charger, heat pump, water heater…) shown apart, each with its own tariff if needed
 - **Past days rebuilt** from the recorder's long-term statistics, so the gains and the payback start from your real history, not from the day Energy Hub was added
 - **Expected production** from what Home Assistant already knows (irradiance sensor, solar forecast or weather), no extra cloud call
-- 12 **sensors**, an `energy_hub_alert` **event** and **notifications** (through [Notify Hub](https://github.com/juju35/ha-notify-hub) if installed)
+- **31 [sensors](#sensors)** and 2 binary sensors, each added once the home has what it shows, an [action](#best-time) that finds the cheapest moment, an `energy_hub_alert` **event** and **notifications** (through [Notify Hub](https://github.com/juju35/ha-notify-hub) if installed)
 - A **sidebar badge** with the number of alerts
 - **Demo mode** with a simulated installation and more than a year of history
 - Available in 22 languages
@@ -68,14 +71,37 @@ When no solar source is found, the panel shows what matters in a home that only 
 
 | Tab | What you see |
 |---|---|
-| **Overview** | Live flow from the grid to what draws the most, with the price of the kWh and the next off-peak hours; cost of the day, forecast of the month, standby use, Tempo colour of tomorrow; advice when waiting saves money; the day hour by hour under its tariff and EcoWatt periods |
+| **Overview** | Live flow from the grid to what draws the most, with the price of the kWh and the next off-peak hours; whether it is a good moment to run an appliance, the machines at work; cost of the day, forecast of the month, standby use, Tempo colour of tomorrow; advice when waiting saves money; the day hour by hour under its tariff and EcoWatt periods |
 | **Consumption** | What uses electricity, 7 days hour by hour, the standby use of each night and since when it went up |
-| **Budget** | The month against your budget, where the money goes, where to save, 12 months, and the comparison of the EDF offers |
-| **Meters** | Apparent power, tariff period and contract, then the index, use and cost of the electricity, water and gas meters (also in a home with solar panels, with the power fed into the grid) |
+| **Budget** | Electricity, water, gas and tank in one month, each against its budget and a year ago; where the money goes and where to save; this year against the last one, with a CSV export; the **monthly report**; the comparison of the EDF offers; the [simulator](#simulator) |
+| **Meters** | Apparent power, tariff period, contract and whether the subscribed power fits; then the index, use and cost of each electricity, water and gas meter, the last 24 hours of the water and its use per person, the gas by outdoor temperature (also in a home with solar panels, with the power fed into the grid) |
+| **Heating**, **Planner**, **Uses** | See below |
 
 Each part shows only when its entities exist, and everything stays in kWh until a price is known. `view: home` or `view: solar` in YAML forces one view or the other. Batteries keeps its tab when there is a battery without panels.
 
 <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-overview.png" alt="Energy Hub overview without solar panels" width="640">
+
+### Heating
+
+What the heating will use over the 7 days ahead, in kWh and in money, learnt from your own past days: gas meter, heat pump, electric radiators (`kind: heating`) or tank. The forecast of the weather entity gives the cold, the wind and the sun. Below, this winter against the last one **at the same weather**, so a mild winter does not pass for a saving. With an oil, pellet or propane [tank](#a-heating-tank), what is left, when it will be empty and before which day to order.
+
+### Planner
+
+The price of the 24 hours ahead, the solar surplus and the tense hours of the grid, then the best moment of each machine and what it saves compared with starting now. Prices come from your contract, or from an entity that gives hourly or quarter-hour prices (`price_forecast`). An appliance listed under [`surplus:`](#share-the-solar-surplus) shows here too.
+
+### Simulator
+
+In Budget (in Finances with panels): *what if I had 3 kWp of panels, a 5 kWh battery, another contract?* Your last 12 months are replayed half hour by half hour, and the answer says what you would save a year, where it comes from and in how many years it is paid back. The sun is an estimate: count 15 % either way.
+
+### Uses
+
+Showers, baths, meals, laundry: recognised from the meters and the metering plugs, with their duration, litres, kWh and cost.
+
+> [!IMPORTANT]
+> A journal of uses tells when people are home. It is **off** until an administrator turns it on, only administrators see it, it stays on your Home Assistant and feeds no sensor and no notification. It has no time limit; a use, or all of them, can be deleted.
+
+- **Machines**: the cycle going on beside the programme it follows, with the time left; the month of each machine and its cost per cycle. The programmes are learnt from the power, you only name them.
+- **Appliances without a metering plug**: recognised on the main meter when it reports at least every 45 seconds. One seen 5 times on 3 days is proposed for naming. These are estimates, checked against your plugs; under 150 W or with a power that varies (heat pump, car), an appliance needs a metering plug.
 
 ## Supported integrations
 
@@ -134,7 +160,7 @@ Each integration below is detected automatically.
 ## Prerequisites
 
 - Home Assistant 2024.12 or later
-- A solar production sensor (or the demo mode)
+- A solar production sensor or a grid meter (or the demo mode)
 - Recommended: the Energy dashboard set up, a grid meter, a solar forecast integration and the orientation of your panels (`planes:` in YAML)
 
 <!-- ha-marketplace:exclude-start -->
@@ -170,7 +196,7 @@ Copy `custom_components/energy_hub/` to `/config/custom_components/energy_hub/`,
 
 ### YAML
 
-YAML is **optional**: use it to complete or correct what was detected. It wins over the detection, except for what you save in the panel's **Settings** tab (the entity of each role, and the roof planes, strings and panels), which wins over YAML.
+YAML is **optional**: use it to complete or correct what was detected. It wins over the detection, except for the entity of each role and the roof planes, strings and panels you save in the panel's **Settings** tab, which win over YAML. For the prices of water and gas, the budgets and the people in the home, YAML wins and the panel completes it.
 
 - Put the `energy_hub:` block in your `configuration.yaml` (or in a [package](https://www.home-assistant.io/docs/configuration/packages/)), never inside `custom_components/`.
 - It is read **at startup only**: check the configuration, then **restart** Home Assistant.
@@ -198,10 +224,11 @@ energy_hub:
 |---|---|
 | `demo`, `show_panel` | Simulated installation (without solar with `view: home`); show or hide the panel |
 | `view` | `auto` (default), `solar` or `home` (without solar panels) |
-| `budget` | Monthly electricity budget, subscription included (view without solar) |
+| `budget` | Budget of a month: electricity alone, or one per energy and in total |
+| `occupants` | People in the home, for the water per person |
 | `planes` | Size and orientation of each roof side |
 | `inverter_max_kw`, `export_limit_kw` | Inverter maximum and grid feed-in limit |
-| `entities` | Replace a detected sensor (solar, grid, home, forecast, irradiance, export price, EcoWatt, water and gas meters) |
+| `entities` | Replace a detected sensor (solar, grid, home, forecast, irradiance, prices, EcoWatt, water and gas meters, outdoor temperature) |
 | `batteries` | Add or complete batteries (charge, power, capacity, health, cells…) |
 | `consumers` | Large consumers shown apart, with their own price or meter |
 | `panels`, `strings` | Panel or string inputs no profile finds |
@@ -209,6 +236,9 @@ energy_hub:
 | `tariff` | Prices, EDF contract (Base, HP/HC, Tempo, EJP, Zen…), offers to compare, prices of water and gas |
 | `weather` | Weather entity used for cloud cover |
 | `installation` | Cost, subsidy and date, for the payback |
+| `tank` | Heating oil, pellet or propane [tank](#a-heating-tank) |
+| `surplus` | Appliances [switched with the solar surplus](#share-the-solar-surplus) |
+| `mute_alerts` | Alerts never raised, by [kind](#events) |
 | `notify` | Where alerts are sent |
 
 <details>
@@ -219,7 +249,13 @@ energy_hub:
   demo: false                     # simulated installation, to try the panel
   show_panel: true
   view: auto                      # auto, solar, or home (without solar panels)
-  budget: 170                     # monthly electricity budget, subscription included (view without solar)
+  budget:                         # of a month, subscription included; a plain number is the electricity's
+    electricity: 170
+    water: 45
+    gas: 60
+    # tank: 90                    # the fuel of the heating tank, as it burns
+    total: 290                    # all energies
+  occupants: 4
   planes:                         # one per roof side; drives the expected production and the losses
     - kwp: 3.28
       tilt: 30                    # degrees from horizontal
@@ -240,6 +276,9 @@ energy_hub:
     ecowatt: [sensor.ecowatt_day_0, sensor.ecowatt_day_1]   # one per day, today first (detected)
     water_meter: sensor.water_index         # total of the meter (detected with the Energy dashboard)
     gas_meter: sensor.gas_index
+    outdoor_temperature: sensor.garden_temperature   # default: the weather entity's
+    price_forecast: sensor.electricity_prices        # hourly or quarter-hour prices ahead
+    forecast_energy_tomorrow: sensor.solcast_forecast_tomorrow
   batteries:                      # one key per battery, any brand
     house:
       name: House
@@ -261,7 +300,7 @@ energy_hub:
     wallbox:
       name: EV charger
       power: sensor.wallbox_power           # or energy: sensor.wallbox_energy
-      kind: ev_charger            # ev_charger, heat_pump, climate, water_heater, other
+      kind: ev_charger            # ev_charger, heat_pump, climate, heating, water_heater, other
     heat_pump:
       name: Heat pump
       energy: sensor.heat_pump_energy
@@ -296,8 +335,15 @@ energy_hub:
     price: sensor.tarif_actuel_tempo_9kva_ttc    # price now (detected with Tarif EDF)
     color: sensor.rte_tempo_couleur_actuelle     # Tempo colour, EJP or Zen Flex day (detected, except EJP)
     color_next: sensor.rte_tempo_prochaine_couleur   # the next one (detected)
-    water: 4.30                   # price per unit of the water meter (m³)
-    gas: 1.12                     # price per unit of the gas meter
+    water:                        # or a plain number: the price of a m³
+      subscription: 62.40         # per year
+      tiers:                      # price of the first m³ of the year…
+        - {up_to: 80, price: 3.90}
+      price: 4.60                 # …and above the last tier
+    gas:                          # or a plain number: the price of a unit of the meter
+      subscription: 257.04
+      price_kwh: 0.1056           # the bill's price
+      kwh_per_m3: 11.2            # the factor on the bill (11.2 by default)
     offers:                       # change the built-in prices, or add an offer to compare
       zen_weekend:
         prices: {week: 0.2285, weekend: 0.1710}
@@ -313,6 +359,19 @@ energy_hub:
     commissioned: 2023-04-12
     inverter_replacement_cost: 1400
     inverter_lifetime_years: 12
+  tank:                           # heating oil, pellets or propane
+    fuel: oil                     # oil (L), pellets (kg) or propane (kg)
+    level: sensor.oil_tank_level  # in %, or in L / kg
+    capacity: 2000                # L or kg
+    reserve: 200                  # order before it goes under (a tenth of the capacity by default)
+    price: 1.15                   # per L or kg
+  surplus:                        # switched with the solar surplus, the most important first
+    - entity: switch.water_heater
+      power: 1.8                  # kW
+      minutes: 30                 # shortest run (10 by default)
+    - entity: switch.pool_pump
+      power: 0.7
+  mute_alerts: [refill]
   notify: notify.mobile_app_phone # default: Notify Hub when installed
 ```
 
@@ -335,6 +394,18 @@ Good to know:
 - A YAML panel or string that reads the same sensor as a detected one just renames or positions it (without adding a second reading); a shared meter with `panels:` draws a group on the roof while counting its energy once; the others are added.
 - An input that has never produced (nothing wired to it) is hidden until it does.
 - If the YAML is invalid, the error shows in **Settings → System → Logs** (`Invalid config for 'energy_hub'`).
+
+### A heating tank
+
+`tank:` reads the level of an oil, pellet or propane tank. After two weeks, the Heating tab says when it will be empty and before which day to order to keep the `reserve`; an alert comes when that is less than 3 weeks away. Its fuel counts in the budget and the report as it burns, not when it is delivered.
+
+### Share the solar surplus
+
+`surplus:` lists the switches Energy Hub may turn on with what you would otherwise sell, the most important first. **Nothing is ever switched without this list.**
+
+- An appliance starts once the surplus covers its `power` over the last four readings, and stops when the home draws from the grid instead, after at least `minutes`. The home battery is served first.
+- Only what was started here is stopped here. What you switch on by hand is left alone; what you switch off by hand is not started again for an hour.
+- Only `switch` and `input_boolean` entities. Do not list an appliance that must not lose its power in the middle of a cycle.
 
 ### Your own profiles
 
@@ -362,9 +433,47 @@ A profile that works for an integration is welcome as a pull request.
 | Savings today | currency |
 | Alerts (count, list in the `alerts` attribute) | |
 
+These come as soon as the home has what they show:
+
+| Sensor | Unit |
+|---|---|
+| Electricity price | currency/kWh |
+| Price level (`cheap`, `normal`, `dear`) | |
+| Next off-peak hours | date and time |
+| Electricity cost today, this month, and forecast of the month | currency |
+| Standby use | W |
+| Solar surplus | kW |
+| Solar forecast tomorrow | kWh |
+| Soiling loss: the share of the production the dirt costs | % |
+| Heating of the next 7 days | kWh |
+| Heating tank: order before | date |
+| Water today, gas today | unit of the meter |
+| Water and gas: cost this month and forecast | currency |
+| All energies forecast this month | currency |
+| Binary sensors: water leak, off-peak hours | |
+
+> [!TIP]
+> **Soiling loss** is meant for a reminder to clean the panels, in an automation or as a level-based task of [Maintenance](https://github.com/juju35/ha-maintenance).
+
+### Best time
+
+`energy_hub.best_time` answers with the cheapest moment of the next 24 hours to run an appliance, from the price of each half hour, the solar surplus expected and EcoWatt:
+
+```yaml
+actions:
+  - action: energy_hub.best_time
+    data:
+      duration: "02:30:00"
+      energy: 1.2               # kWh over that time
+      before: "07:00:00"        # optional
+    response_variable: best
+```
+
+The answer gives `start`, `end`, `cost`, `cost_now`, `saving`, `solar_kwh` and `tense` (whether the grid is tense then); `start` is empty when nothing fits before the time given.
+
 ### Events
 
-`energy_hub_alert` is fired once per alert and per day, with `kind` (`clipping`, `string_lagging`, `shading`, `soiling`, `cell_drift`, `battery_exchange`, `stale`), `severity` and the details.
+`energy_hub_alert` is fired once per alert and per day, with `kind` (`clipping`, `string_lagging`, `shading`, `soiling`, `cell_drift`, `battery_exchange`, `leak`, `refill`, `long_flow`, `unusual_water`, `unusual_gas`, `heating_drift`, `tank`, `budget`, `standby`, `scarce_day`, `power`, `laundry`, `appliance_drift`, `stale`), `severity` and the details.
 
 The same alerts are sent as notifications in Home Assistant's language: to `notify:` when set, otherwise through [Notify Hub](https://github.com/juju35/ha-notify-hub) when installed. Nothing is sent in demo mode.
 
@@ -391,6 +500,12 @@ The same alerts are sent as notifications in Home Assistant's language: to `noti
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-consumption.png" alt="consumption without solar" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-consumption.png" alt="consumption without solar dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-budget.png" alt="budget without solar" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-budget.png" alt="budget without solar dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-meters.png" alt="meters without solar" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-meters.png" alt="meters without solar dark" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-heating.png" alt="heating" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-heating.png" alt="heating dark" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-planner.png" alt="planner" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-planner.png" alt="planner dark" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-simulator.png" alt="simulator" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-simulator.png" alt="simulator dark" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-usages.png" alt="journal of uses" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-usages.png" alt="journal of uses dark" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-machines.png" alt="machines" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-machines.png" alt="machines dark" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-home-settings-tariffs.png" alt="prices and budgets" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-home-settings-tariffs.png" alt="prices and budgets dark" width="480"> |
 
 ## How it works
 

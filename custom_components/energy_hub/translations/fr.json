@@ -44,7 +44,10 @@
           "tariff_color_next": "Couleur du lendemain",
           "ecowatt": "EcoWatt, un par jour",
           "water_meter": "Compteur d'eau",
-          "gas_meter": "Compteur de gaz"
+          "gas_meter": "Compteur de gaz",
+          "forecast_energy_tomorrow": "Prévision solaire de demain (énergie)",
+          "price_forecast": "Prix horaires à venir",
+          "outdoor_temperature": "Température extérieure"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Alertes"
+      },
+      "price": {
+        "name": "Prix de l’électricité"
+      },
+      "next_offpeak": {
+        "name": "Prochaines heures creuses"
+      },
+      "cost_today": {
+        "name": "Coût de l’électricité aujourd’hui"
+      },
+      "month_cost": {
+        "name": "Coût de l’électricité ce mois-ci"
+      },
+      "month_forecast": {
+        "name": "Prévision de l’électricité ce mois-ci"
+      },
+      "standby": {
+        "name": "Consommation de veille"
+      },
+      "surplus": {
+        "name": "Surplus solaire"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Prévision solaire de demain"
+      },
+      "water_today": {
+        "name": "Eau aujourd’hui"
+      },
+      "water_month_cost": {
+        "name": "Coût de l’eau ce mois-ci"
+      },
+      "water_month_forecast": {
+        "name": "Prévision de l’eau ce mois-ci"
+      },
+      "gas_today": {
+        "name": "Gaz aujourd’hui"
+      },
+      "gas_month_cost": {
+        "name": "Coût du gaz ce mois-ci"
+      },
+      "gas_month_forecast": {
+        "name": "Prévision du gaz ce mois-ci"
+      },
+      "total_month_forecast": {
+        "name": "Prévision de toutes les énergies ce mois-ci"
+      },
+      "price_level": {
+        "name": "Niveau de prix",
+        "state": {
+          "cheap": "Bon marché",
+          "normal": "Normal",
+          "dear": "Cher"
+        }
+      },
+      "heating_week": {
+        "name": "Chauffage, 7 prochains jours"
+      },
+      "tank_order": {
+        "name": "Cuve de chauffage : commander avant"
+      },
+      "soiling_loss": {
+        "name": "Perte par encrassement"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Fuite d’eau"
+      },
+      "offpeak": {
+        "name": "Heures creuses"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "Une source d'Energy Hub ne se met plus à jour : {entities}"
+    },
+    "alert_leak": {
+      "message": "Fuite d’eau possible : au moins {use} par heure, sans arrêt depuis {hours} heures."
+    },
+    "alert_unusual_water": {
+      "message": "Consommation d’eau inhabituelle : {use} en une journée au lieu de {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Consommation de gaz inhabituelle : {use} en une journée au lieu de {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "Le chauffage consomme {ratio} % de plus que d’habitude pour cette météo."
+    },
+    "alert_budget": {
+      "message": "Le mois part pour dépasser le budget de {eur}."
+    },
+    "alert_standby": {
+      "message": "La veille est passée de {before} W à {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Demain est un jour au prix fort : {price} par kWh en heures pleines."
+    },
+    "alert_power": {
+      "message": "Proche de la puissance souscrite : {kw} kW tirés sur {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "Une chasse d’eau fuit peut-être : elle prend {use} encore et encore."
+    },
+    "alert_long_flow": {
+      "message": "L’eau coule depuis {hours} heures."
+    },
+    "alert_laundry": {
+      "message": "{name} : le linge est prêt et encore dedans."
+    },
+    "not_loaded": {
+      "message": "Energy Hub n’est pas chargé."
+    },
+    "no_price": {
+      "message": "Aucun prix connu pour les heures à venir : indiquez votre contrat ou une entité de prix horaires."
+    },
+    "alert_tank": {
+      "message": "La cuve de chauffage atteint sa réserve vers le {day} : il est temps de commander."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} consomme {ratio} % de plus que d’habitude depuis deux semaines."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Meilleur moment",
+      "description": "Trouve le moment le moins cher des prochaines 24 heures pour lancer un appareil, selon le prix de chaque demi-heure, le surplus solaire attendu et EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Durée",
+          "description": "Combien de temps l’appareil tourne."
+        },
+        "energy": {
+          "name": "Énergie",
+          "description": "Ce qu’il consomme pendant ce temps."
+        },
+        "before": {
+          "name": "Terminé avant",
+          "description": "L’heure à laquelle il doit avoir fini."
+        }
+      }
     }
   }
 }

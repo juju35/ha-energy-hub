@@ -44,7 +44,10 @@
           "tariff_color_next": "Next day’s tariff colour",
           "ecowatt": "EcoWatt, one entity per day (today first)",
           "water_meter": "Water meter",
-          "gas_meter": "Gas meter"
+          "gas_meter": "Gas meter",
+          "forecast_energy_tomorrow": "Solar forecast energy tomorrow",
+          "price_forecast": "Hourly prices ahead",
+          "outdoor_temperature": "Outdoor temperature"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Alerts"
+      },
+      "price": {
+        "name": "Electricity price"
+      },
+      "next_offpeak": {
+        "name": "Next off-peak hours"
+      },
+      "cost_today": {
+        "name": "Electricity cost today"
+      },
+      "month_cost": {
+        "name": "Electricity cost this month"
+      },
+      "month_forecast": {
+        "name": "Electricity forecast this month"
+      },
+      "standby": {
+        "name": "Standby use"
+      },
+      "surplus": {
+        "name": "Solar surplus"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Solar forecast tomorrow"
+      },
+      "water_today": {
+        "name": "Water today"
+      },
+      "water_month_cost": {
+        "name": "Water cost this month"
+      },
+      "water_month_forecast": {
+        "name": "Water forecast this month"
+      },
+      "gas_today": {
+        "name": "Gas today"
+      },
+      "gas_month_cost": {
+        "name": "Gas cost this month"
+      },
+      "gas_month_forecast": {
+        "name": "Gas forecast this month"
+      },
+      "total_month_forecast": {
+        "name": "All energies forecast this month"
+      },
+      "price_level": {
+        "name": "Price level",
+        "state": {
+          "cheap": "Cheap",
+          "normal": "Normal",
+          "dear": "Expensive"
+        }
+      },
+      "heating_week": {
+        "name": "Heating, next 7 days"
+      },
+      "tank_order": {
+        "name": "Heating tank: order before"
+      },
+      "soiling_loss": {
+        "name": "Soiling loss"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Water leak"
+      },
+      "offpeak": {
+        "name": "Off-peak hours"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "A source of Energy Hub stopped updating: {entities}"
+    },
+    "alert_leak": {
+      "message": "Water may be leaking: at least {use} an hour, without a stop for {hours} hours."
+    },
+    "alert_unusual_water": {
+      "message": "Unusual water use: {use} in a day instead of {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Unusual gas use: {use} in a day instead of {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "The heating uses {ratio} % more than usual for this weather."
+    },
+    "alert_budget": {
+      "message": "The month is heading {eur} over the budget."
+    },
+    "alert_standby": {
+      "message": "The standby use went from {before} W to {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Tomorrow is a day at the high price: {price} per kWh at peak hours."
+    },
+    "alert_power": {
+      "message": "Close to the subscribed power: {kw} kW drawn out of {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "A cistern may be leaking: it takes {use} again and again."
+    },
+    "alert_long_flow": {
+      "message": "Water has been running for {hours} hours."
+    },
+    "alert_laundry": {
+      "message": "{name}: the laundry is ready and still inside."
+    },
+    "not_loaded": {
+      "message": "Energy Hub is not loaded."
+    },
+    "no_price": {
+      "message": "No price is known for the hours ahead: set your contract or an hourly price entity."
+    },
+    "alert_tank": {
+      "message": "The heating tank reaches its reserve around {day}: time to order."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} uses {ratio} % more than usual over two weeks."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Best time",
+      "description": "Finds the cheapest moment of the next 24 hours to run an appliance, from the price of each half hour, the solar surplus expected and EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long the appliance runs."
+        },
+        "energy": {
+          "name": "Energy",
+          "description": "What it uses over that time."
+        },
+        "before": {
+          "name": "Finished before",
+          "description": "The time it must be done by."
+        }
+      }
     }
   }
 }

@@ -44,7 +44,10 @@
           "tariff_color_next": "Nākamās dienas krāsa",
           "ecowatt": "EcoWatt, viens dienā",
           "water_meter": "Ūdens skaitītājs",
-          "gas_meter": "Gāzes skaitītājs"
+          "gas_meter": "Gāzes skaitītājs",
+          "forecast_energy_tomorrow": "Saules enerģijas prognoze rītdienai",
+          "price_forecast": "Nākamo stundu cenas",
+          "outdoor_temperature": "Āra temperatūra"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Brīdinājumi"
+      },
+      "price": {
+        "name": "Elektrības cena"
+      },
+      "next_offpeak": {
+        "name": "Nākamās lētās stundas"
+      },
+      "cost_today": {
+        "name": "Elektrības izmaksas šodien"
+      },
+      "month_cost": {
+        "name": "Elektrības izmaksas šomēnes"
+      },
+      "month_forecast": {
+        "name": "Elektrības prognoze šim mēnesim"
+      },
+      "standby": {
+        "name": "Gaidstāves patēriņš"
+      },
+      "surplus": {
+        "name": "Saules pārpalikums"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Saules prognoze rītdienai"
+      },
+      "water_today": {
+        "name": "Ūdens šodien"
+      },
+      "water_month_cost": {
+        "name": "Ūdens izmaksas šomēnes"
+      },
+      "water_month_forecast": {
+        "name": "Ūdens prognoze šim mēnesim"
+      },
+      "gas_today": {
+        "name": "Gāze šodien"
+      },
+      "gas_month_cost": {
+        "name": "Gāzes izmaksas šomēnes"
+      },
+      "gas_month_forecast": {
+        "name": "Gāzes prognoze šim mēnesim"
+      },
+      "total_month_forecast": {
+        "name": "Visu enerģiju prognoze šim mēnesim"
+      },
+      "price_level": {
+        "name": "Cenas līmenis",
+        "state": {
+          "cheap": "Lēti",
+          "normal": "Normāli",
+          "dear": "Dārgi"
+        }
+      },
+      "heating_week": {
+        "name": "Apkure, nākamās 7 dienas"
+      },
+      "tank_order": {
+        "name": "Apkures tvertne: pasūtīt pirms"
+      },
+      "soiling_loss": {
+        "name": "Zudumi netīrumu dēļ"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Ūdens noplūde"
+      },
+      "offpeak": {
+        "name": "Lētās stundas"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "Energy Hub avots vairs netiek atjaunināts: {entities}"
+    },
+    "alert_leak": {
+      "message": "Iespējama ūdens noplūde: vismaz {use} stundā, bez pārtraukuma jau {hours} h."
+    },
+    "alert_unusual_water": {
+      "message": "Neparasts ūdens patēriņš: {use} dienā, nevis {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Neparasts gāzes patēriņš: {use} dienā, nevis {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "Apkure tērē par {ratio} % vairāk nekā parasti šādos laikapstākļos."
+    },
+    "alert_budget": {
+      "message": "Mēnesis tuvojas {eur} pārtēriņam."
+    },
+    "alert_standby": {
+      "message": "Gaidstāves patēriņš mainījies no {before} W uz {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Rīt ir diena ar augstu cenu: {price} par kWh maksimumstundās."
+    },
+    "alert_power": {
+      "message": "Tuvu pieslēguma jaudai: tiek lietoti {kw} kW no {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "Iespējams, tek skalojamā kaste: tā atkal un atkal paņem {use}."
+    },
+    "alert_long_flow": {
+      "message": "Ūdens tek jau {hours} h."
+    },
+    "alert_laundry": {
+      "message": "{name}: veļa ir gatava un joprojām iekšā."
+    },
+    "not_loaded": {
+      "message": "Energy Hub nav ielādēts."
+    },
+    "no_price": {
+      "message": "Tuvākajām stundām nav zināma cena: norādiet savu līgumu vai entītiju ar stundu cenām."
+    },
+    "alert_tank": {
+      "message": "Apkures tvertne sasniegs rezervi ap {day}: laiks pasūtīt."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} jau divas nedēļas tērē par {ratio} % vairāk nekā parasti."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Labākais laiks",
+      "description": "Atrod lētāko brīdi nākamajās 24 stundās ierīces darbināšanai pēc katras pusstundas cenas, gaidāmā saules pārpalikuma un EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Ilgums",
+          "description": "Cik ilgi ierīce darbojas."
+        },
+        "energy": {
+          "name": "Enerģija",
+          "description": "Cik tā šajā laikā patērē."
+        },
+        "before": {
+          "name": "Pabeigts pirms",
+          "description": "Laiks, līdz kuram jābūt pabeigtam."
+        }
+      }
     }
   }
 }

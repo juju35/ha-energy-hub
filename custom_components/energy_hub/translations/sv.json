@@ -44,7 +44,10 @@
           "tariff_color_next": "Nästa dags färg",
           "ecowatt": "EcoWatt, en per dag",
           "water_meter": "Vattenmätare",
-          "gas_meter": "Gasmätare"
+          "gas_meter": "Gasmätare",
+          "forecast_energy_tomorrow": "Solprognos i morgon (energi)",
+          "price_forecast": "Kommande timpriser",
+          "outdoor_temperature": "Utomhustemperatur"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Varningar"
+      },
+      "price": {
+        "name": "Elpris"
+      },
+      "next_offpeak": {
+        "name": "Nästa lågtid"
+      },
+      "cost_today": {
+        "name": "Elkostnad i dag"
+      },
+      "month_cost": {
+        "name": "Elkostnad den här månaden"
+      },
+      "month_forecast": {
+        "name": "Elprognos den här månaden"
+      },
+      "standby": {
+        "name": "Standbyförbrukning"
+      },
+      "surplus": {
+        "name": "Solöverskott"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Solprognos i morgon"
+      },
+      "water_today": {
+        "name": "Vatten i dag"
+      },
+      "water_month_cost": {
+        "name": "Vattenkostnad den här månaden"
+      },
+      "water_month_forecast": {
+        "name": "Vattenprognos den här månaden"
+      },
+      "gas_today": {
+        "name": "Gas i dag"
+      },
+      "gas_month_cost": {
+        "name": "Gaskostnad den här månaden"
+      },
+      "gas_month_forecast": {
+        "name": "Gasprognos den här månaden"
+      },
+      "total_month_forecast": {
+        "name": "Prognos för alla energier den här månaden"
+      },
+      "price_level": {
+        "name": "Prisnivå",
+        "state": {
+          "cheap": "Billigt",
+          "normal": "Normalt",
+          "dear": "Dyrt"
+        }
+      },
+      "heating_week": {
+        "name": "Värme, kommande 7 dagar"
+      },
+      "tank_order": {
+        "name": "Värmetank: beställ före"
+      },
+      "soiling_loss": {
+        "name": "Förlust av smuts"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Vattenläcka"
+      },
+      "offpeak": {
+        "name": "Lågtid"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "En källa i Energy Hub uppdateras inte längre: {entities}"
+    },
+    "alert_leak": {
+      "message": "Det kan finnas en vattenläcka: minst {use} i timmen, utan uppehåll i {hours} timmar."
+    },
+    "alert_unusual_water": {
+      "message": "Ovanlig vattenförbrukning: {use} på en dag i stället för {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Ovanlig gasförbrukning: {use} på en dag i stället för {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "Värmen drar {ratio} % mer än vanligt i det här vädret."
+    },
+    "alert_budget": {
+      "message": "Månaden är på väg mot {eur} över budgeten."
+    },
+    "alert_standby": {
+      "message": "Standbyförbrukningen gick från {before} W till {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "I morgon är en dag med högt pris: {price} per kWh under höglasttid."
+    },
+    "alert_power": {
+      "message": "Nära den avtalade effekten: {kw} kW används av {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "En toalettcistern kanske läcker: den tar {use} om och om igen."
+    },
+    "alert_long_flow": {
+      "message": "Vattnet har runnit i {hours} timmar."
+    },
+    "alert_laundry": {
+      "message": "{name}: tvätten är klar och ligger kvar."
+    },
+    "not_loaded": {
+      "message": "Energy Hub är inte inläst."
+    },
+    "no_price": {
+      "message": "Inget pris är känt för de kommande timmarna: ange ditt avtal eller en entitet med timpriser."
+    },
+    "alert_tank": {
+      "message": "Värmetanken når sin reserv omkring {day}: dags att beställa."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} har dragit {ratio} % mer än vanligt i två veckor."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Bästa tid",
+      "description": "Hittar den billigaste tidpunkten under de kommande 24 timmarna att köra en apparat, utifrån priset varje halvtimme, det väntade solöverskottet och EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Varaktighet",
+          "description": "Hur länge apparaten går."
+        },
+        "energy": {
+          "name": "Energi",
+          "description": "Vad den använder under den tiden."
+        },
+        "before": {
+          "name": "Klar före",
+          "description": "Tiden då den måste vara klar."
+        }
+      }
     }
   }
 }

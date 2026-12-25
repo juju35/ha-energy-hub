@@ -9,6 +9,8 @@ process.env.TZ = 'Europe/Paris';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const source = read('../custom_components/energy_hub/frontend/energy-hub-panel.js');
 const fixtures = { home: JSON.parse(read('./fixtures/demo-home.json')), solar: JSON.parse(read('./fixtures/demo.json')) };
+const usages = JSON.parse(read('./fixtures/demo-usages.json'));
+const simulation = JSON.parse(read('./fixtures/demo-simulation.json'));
 
 const context = {
   HTMLElement: class {
@@ -24,7 +26,7 @@ const context = {
   URL, URLSearchParams, console, Date, Intl, setTimeout,
 };
 vm.createContext(context);
-vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs };`, context);
+vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs, ehCsv, ehPayback, ehHomeMessage };`, context);
 const E = context.e;
 const I18N = new URL('../custom_components/energy_hub/frontend/i18n/', import.meta.url);
 for (const f of readdirSync(I18N)) E.EH_I18N[f.slice(0, -5)] = JSON.parse(readFileSync(new URL(f, I18N), 'utf8'));
@@ -62,14 +64,14 @@ test('every tab of the view without solar renders in every language, for every p
 
 test('the tabs follow the view, and Batteries needs a battery', () => {
   const tabs = (html) => [...html.matchAll(/class="tab [^"]*" data-tab="(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabs(render(panel('home'), 'overview')), ['overview', 'consumption', 'budget', 'meters', 'settings']);
+  assert.deepEqual(tabs(render(panel('home'), 'overview')), ['overview', 'consumption', 'budget', 'meters', 'heating', 'planner', 'settings']);
   const battery = panel('home', (d) => {
     d.batteries = structuredClone(fixtures.solar.snapshot.batteries);
     d.live.battery_kw = 0.5;
   });
   assert.ok(tabs(render(battery, 'overview')).includes('batteries'));
   clean(render(battery, 'overview'), 'battery');
-  assert.deepEqual(tabs(render(panel('solar'), 'overview')), ['overview', 'production', 'batteries', 'losses', 'finances', 'settings']);
+  assert.deepEqual(tabs(render(panel('solar'), 'overview')), ['overview', 'production', 'batteries', 'losses', 'finances', 'heating', 'planner', 'settings']);
   for (const sub of ['sources', 'installation', 'tariffs', 'alerts', 'yaml']) {
     const s = panel('home');
     s._sub = sub;
@@ -103,10 +105,10 @@ test('solar households can add meters and hide losses without losing alerts', ()
 const tabsOf = (d) => E.ehTabs(d).map(([key]) => key).join(' ');
 test('the tabs: what was detected, else the choice of the household in its order', () => {
   const { _data: solar } = panel('solar');
-  assert.equal(tabsOf(solar), 'overview production batteries losses finances settings');
+  assert.equal(tabsOf(solar), 'overview production batteries losses finances heating planner settings');
   // A water or a gas meter found: Meters by itself
   solar.utility_meters = true;
-  assert.equal(tabsOf(solar), 'overview production batteries losses finances meters settings');
+  assert.equal(tabsOf(solar), 'overview production batteries losses finances meters heating planner settings');
   solar.panel_modules = ['meters', 'losses', 'production'];
   assert.equal(tabsOf(solar), 'overview meters losses production settings');
   const layout = E.ehModuleLayout(solar);
@@ -115,13 +117,13 @@ test('the tabs: what was detected, else the choice of the household in its order
   assert.deepEqual([...E.ehModuleChoice(layout)], solar.panel_modules);
   // Without solar panels: its own tabs only, whatever was chosen before
   const { _data: home } = panel('home', (d) => { d.batteries.items = []; });
-  assert.equal(tabsOf(home), 'overview consumption budget meters settings');
+  assert.equal(tabsOf(home), 'overview consumption budget meters heating planner settings');
   home.panel_modules = ['production', 'meters'];
   assert.equal(tabsOf(home), 'overview meters settings');
   assert.deepEqual([...E.ehModuleLayout(home)].map((g) => g.key), ['home']);
   // Nothing left of a choice made with panels: the tabs detected, not an empty panel; an empty choice stays empty
   home.panel_modules = ['production', 'losses'];
-  assert.equal(tabsOf(home), 'overview consumption budget meters settings');
+  assert.equal(tabsOf(home), 'overview consumption budget meters heating planner settings');
   home.panel_modules = [];
   assert.equal(tabsOf(home), 'overview settings');
   delete home.panel_modules;
@@ -136,7 +138,7 @@ test('Settings > Modules: administrators only, a draft until Save, in every lang
   const calls = [];
   Object.assign(p._hass, { user: { is_admin: true }, callWS: async (msg) => { calls.push(msg); } });
   let html = main(render(p, 'settings'));
-  assert.equal(html.match(/role="switch"/g).length, 7);
+  assert.equal(html.match(/role="switch"/g).length, 10);
   assert.match(html, /aria-checked="true" aria-label="Meters"/);
   assert.match(html, /aria-checked="false" aria-label="Budget"/);
   assert.match(html, /Meters<span class="cap">detected/);
@@ -148,7 +150,7 @@ test('Settings > Modules: administrators only, a draft until Save, in every lang
   assert.match(html, /data-modules="discard"[\s\S]*data-modules="save"/);
   assert.equal(calls.length, 0);
   await p._saveModules(E.ehModuleChoice(p._moduleDraft));
-  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ type: 'energy_hub/set_panel_modules', panel_modules: ['finances', 'losses', 'batteries', 'production'] }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ type: 'energy_hub/set_panel_modules', panel_modules: ['heating', 'planner', 'usages', 'finances', 'losses', 'batteries', 'production'] }]);
   assert.equal(p._moduleDraft, null);
   // A choice saved can be undone; a refusal keeps the draft and says why
   p._data.panel_modules = ['production'];
@@ -198,6 +200,11 @@ const unknown = (d) => {
   Object.assign(d.home, { month: null, offer: null, advice: null, ecowatt: null, eur_per_hour: null, savings: [] });
   d.home.today.eur = null;
   d.home.standby.eur_month = null;
+  // What the engine sends then: no cost to add up, no budget to go over
+  d.alerts = d.alerts.filter((x) => x.kind !== 'budget');
+  d.utilities.total = null;
+  for (const i of d.utilities.items) i.eur = i.projected_eur = null;
+  d.months = { rows: [], report: null };
   for (const rows of Object.values(d.home.ranking)) for (const r of rows) r.eur = null;
   for (const rows of Object.values(d.home.periods)) for (const r of rows) Object.assign(r, { eur: null, off: null });
   for (const m of d.home.meters) m.month_eur = null;
@@ -309,5 +316,249 @@ test('the alert rules listed are those that apply, with the missing entities nam
   for (const k of ['clipping', 'string_lagging', 'shading', 'soiling', 'cell_drift', 'battery_exchange']) assert.ok(!home.includes(K[k]), k);
   assert.ok(home.includes(K.stale) && home.includes('<code>sensor.meter</code>'));
   const solar = rules('solar');
-  for (const k of Object.keys(K)) assert.ok(solar.includes(K[k]), k);
+  // No water or gas meter in the solar demo, and no tank in either
+  const utility = ['leak', 'refill', 'long_flow', 'laundry', 'unusual_water', 'unusual_gas', 'tank', 'appliance_drift'];
+  for (const k of Object.keys(K)) assert.equal(solar.includes(K[k]), !utility.includes(k), k);
+  for (const k of [...utility.filter((k) => !['laundry', 'tank'].includes(k)), 'heating_drift', 'budget', 'standby', 'scarce_day', 'power']) assert.ok(home.includes(K[k]), k);
+});
+
+const admin = (which, answer, lang) => {
+  const p = panel(which, undefined, lang);
+  const calls = [];
+  Object.assign(p._hass, { user: { is_admin: true }, callWS: async (msg) => { calls.push(msg); return answer; } });
+  p._usages = structuredClone(answer);
+  return [p, calls];
+};
+
+test('the journal of uses: administrators only, in every language', () => {
+  const other = panel('home');
+  other._usages = usages;
+  const refused = render(other, 'usages');
+  assert.equal(other._tab, 'overview');
+  assert.doesNotMatch(refused, /data-use-/);
+  for (const lang of Object.keys(E.EH_I18N)) {
+    for (const which of ['home', 'solar']) {
+      const html = render(admin(which, usages, lang)[0], 'usages');
+      clean(html, `${lang} ${which}`);
+      assert.doesNotMatch(html, />us\.\w+/, lang);
+    }
+  }
+  const html = render(admin('home', usages)[0], 'usages');
+  for (const text of ['Shower', 'Washing machine', 'Hob', 'Kettle', 'It is Towel rail', 'administrators only', 'Show older days']) assert.ok(html.includes(text), text);
+  assert.match(html, /To confirm, Thursday at \d/);
+});
+
+test('the journal turned off only offers to turn it on; names are escaped', () => {
+  const off = { ...usages, enabled: false, events: [], loads: [], month: [], pending: [], older: false };
+  const html = render(admin('home', off)[0], 'usages');
+  assert.match(html, /data-use-switch="on"/);
+  assert.doesNotMatch(html, /data-use-clear/);
+  const [p] = admin('home', { ...usages, loads: [{ ...usages.loads[0], name: '<img src=x>' }] });
+  assert.doesNotMatch(render(p, 'usages'), /<img/);
+});
+
+test('machines at work and the laundry waiting, on the overview', () => {
+  const p = panel('home', (d) => {
+    const now = Date.parse(d.generated) / 1000;
+    d.appliances = [
+      { key: 'a', name: 'Washer', kind: 'washing', running: true, started: now - 3600, minutes_left: 31, ready: null },
+      { key: 'b', name: 'Dryer', kind: 'dryer', running: false, started: null, minutes_left: null, ready: now - 1500 },
+    ];
+  });
+  const html = render(p, 'overview');
+  assert.match(html, /31 min left, over at/);
+  assert.match(html, /The laundry is still inside/);
+  assert.doesNotMatch(render(panel('home'), 'overview'), /Running now/);
+});
+
+test('Meters: the hours of the water, the gas by temperature, each meter and the subscribed power', () => {
+  const html = render(panel('home'), 'meters');
+  for (const text of ['Last 24 hours', 'Heating ', '126 L/day', 'House', 'Garden', '6 kVA would be enough', 'over 2 weeks at the same weather']) assert.ok(html.includes(text), text);
+  const leak = panel('home', (d) => { d.alerts = [{ kind: 'refill', severity: 'warning', use: '6 L' }, { kind: 'standby', severity: 'info', before: 90, after: 120 }]; });
+  const main = render(leak, 'meters').split('<main')[1];
+  assert.match(main, /It takes 6 L again and again/);
+  assert.doesNotMatch(main, /Standby use up/);
+  // A meter read once a day by a supplier: no hours, no model, nothing broken
+  const bare = panel('home', (d) => {
+    for (const i of d.utilities.items) Object.assign(i, { hours: null, heating: null, drift: null, by_meter: [], last_year: null, last_month: null, per_person: null, projected: null });
+    d.utilities.power = { verdict: null, days: 12, needed: 60, kva: 9 };
+  });
+  clean(render(bare, 'meters'), 'bare');
+});
+
+test('Budget: all energies, this year and the last, and the report', () => {
+  const p = panel('home');
+  let html = render(p, 'budget');
+  for (const text of ['December, all energies', '€306 expected', '€16 over budget', 'This year and the last', 'data-csv']) assert.ok(html.includes(text), text);
+  p._budgetView = 'report';
+  html = render(p, 'budget');
+  for (const text of ['Report of November 2026', '€30 under budget', 'Water heater', 'at the same weather']) assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html, /[+−]0%/);
+  // The first month of a home: no report, no comparison
+  const young = panel('home', (d) => { d.months = { rows: d.months.rows.slice(-1), report: null }; });
+  young._budgetView = 'report';
+  html = render(young, 'budget');
+  clean(html, 'young');
+  assert.doesNotMatch(html, /data-budget="report"|This year and the last/);
+});
+
+test('the CSV opens in the spreadsheet of the language', () => {
+  const [head, first, ...rest] = E.ehCsv(panel('home')).split('\r\n');
+  assert.equal(head, 'Month,Electricity (kWh),Electricity (EUR),Water (m³),Water (EUR),Gas (m³),Gas (EUR),Total (EUR)');
+  assert.match(first, /^2025-11,647\.4,/);
+  assert.equal(rest.length, 13);
+  const french = E.ehCsv(panel('home', (d) => { delete d.months.rows[0].gas; }, 'fr')).split('\r\n');
+  assert.match(french[0], /^Mois;/);
+  assert.match(french[1], /^2025-11;647,4;[\d,]+;[\d,]+;[\d,]+;;;[\d,]+$/);
+});
+
+test('Planner: the levels of price, the best moments, the surplus shared', () => {
+  let html = render(panel('home'), 'planner');
+  clean(html, 'planner');
+  for (const text of ['cheap', 'normal', 'tense grid', 'Washing machine', 'less']) assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html, /Surplus shared/);
+  html = render(panel('home', (d) => {
+    d.planner.sharing = { kw: 0.4, devices: [{ name: 'Heater', kw: 1.8, state: 'waiting' }, { name: '<b>Pump', kw: 0.7, state: 'running' }, { name: 'Gone', kw: 1, state: 'missing' }] };
+    d.planner.slots.forEach((s, i) => { s[2] = i > 40 ? 0.5 : 0; });
+    d.planner.tomorrow = { pv_kwh: 21.4, surplus_kwh: 12 };
+    d.home.tariff.tomorrow = { color: 'red', price: 0.73 };
+  }), 'planner');
+  for (const text of ['waits for 1.4 kW more', '&lt;b&gt;Pump', 'entity not found', 'solar surplus', 'of sun expected', 'A day at the high price']) assert.ok(html.includes(text), text);
+  // Without a price there is no tab
+  assert.ok(!tabsOf(panel('home', (d) => { d.planner.slots = []; })._data).includes('planner'));
+  for (const which of ['home', 'solar']) for (const lang of Object.keys(E.EH_I18N)) clean(render(panel(which, undefined, lang), 'planner'), `${lang} ${which}`);
+});
+
+test('Simulator: in Budget, and in Finances with panels', () => {
+  for (const [which, tab] of [['home', 'budget'], ['solar', 'finances']]) {
+    const p = panel(which);
+    p._budgetView = 'simulator';
+    p._sim = { kwp: 3, battery_kwh: 5, offer: null, cost: 9500, answer: simulation, asked: 1 };
+    const html = render(p, tab);
+    clean(html, which);
+    for (const text of ['less a year', '15 to 21 years', 'Straight from the roof', 'yours', 'count 15 % either way']) assert.ok(html.includes(text), `${which} ${text}`);
+  }
+  const p = panel('home');
+  p._budgetView = 'simulator';
+  p._sim = { kwp: 0, battery_kwh: 0, offer: null, cost: 0, asked: 1, answer: { ...simulation, days: 4, result: null } };
+  assert.match(render(p, 'budget'), /4[^<]*30/);
+  assert.deepEqual([...E.ehPayback(9500, 648)], [13, 17]);
+  assert.equal(E.ehPayback(9500, -20), null);
+  assert.equal(E.ehPayback(9500, 100), null);
+});
+
+test('Heating: the week ahead, two winters, the tank', () => {
+  const tank = { fuel: 'oil', unit: 'L', capacity: 2000, reserve: 200, level: 760, share: 0.38, used_30: 210, eur_30: 241.5, learning: false, order_before: '2027-02-09', empty_on: '2027-03-02' };
+  let html = render(panel('home'), 'heating');
+  clean(html, 'heating');
+  for (const text of ['The 7 days ahead', 'At the same weather, you use', '1 °C less outside', 'Day of strong wind', 'Sunny day', 'Gas', 'Electricity']) assert.ok(html.includes(text), text);
+  assert.equal((html.match(/class="hbars"/g) || []).length, 7);
+  html = render(panel('home', (d) => { d.heating.tank = tank; }), 'heating');
+  for (const text of ['760 L', '38 % of 2,000 L', 'Empty around', 'March 2', 'Order before', '200 L']) assert.ok(html.includes(text) || html.includes(text.replace(' %', '%')), text);
+  const low = { ...tank, level: 150, share: 0.075 };
+  assert.match(render(panel('home', (d) => { d.heating.tank = low; }), 'heating'), /order now/);
+  // Nothing to heat in summer, and what is missing is said
+  assert.match(render(panel('solar'), 'heating'), /No heating expected this week/);
+  assert.match(render(panel('home', (d) => { d.heating.week = []; d.heating.forecast = false; }), 'heating'), /weather entity/);
+  const learning = render(panel('home', (d) => { d.heating.week = []; d.heating.items = [{ kind: 'gas', days: 12, needed: 30, known: false }]; }), 'heating');
+  assert.match(learning, /12/);
+  clean(learning, 'learning');
+  assert.ok(!tabsOf(panel('home', (d) => { d.heating = null; })._data).includes('heating'));
+  for (const lang of Object.keys(E.EH_I18N)) clean(render(panel('home', (d) => { d.heating.tank = tank; d.alerts = [{ kind: 'tank', severity: 'warning', day: '2027-01-02' }]; }, lang), 'heating'), lang);
+});
+
+test('Machines: the cycle beside its programme, the month, the programme to name', async () => {
+  const [p, calls] = admin('home', usages);
+  p._usesView = 'machines';
+  const html = render(p, 'usages');
+  clean(html, 'machines');
+  for (const text of ['Cotton 40 °C', '31 min', 'expected', 'Per cycle', 'At the low price', 'Which programme was it?', 'data-uses="journal"']) assert.ok(html.includes(text), text);
+  assert.match(html, /data-programme="\d+" data-programme-ignore/);
+  // Not recognised yet, a name that is not HTML, and an old answer without the machines
+  const [other] = admin('home', { ...usages, at_work: [{ ...usages.at_work[0], programme: null }], programmes: [{ ...usages.programmes[0], known: ['<img src=x>'] }] });
+  other._usesView = 'machines';
+  const text = render(other, 'usages');
+  assert.match(text, /not recognised yet/);
+  assert.doesNotMatch(text, /<img/);
+  const [none] = admin('home', { ...usages, at_work: [], machines: [], programmes: [] });
+  none._usesView = 'machines';
+  assert.doesNotMatch(render(none, 'usages'), /data-uses/);
+  for (const lang of Object.keys(E.EH_I18N)) {
+    const [q] = admin('home', usages, lang);
+    q._usesView = 'machines';
+    clean(render(q, 'usages'), lang);
+  }
+  assert.ok(Array.isArray(calls));
+});
+
+test('Uses: the electricity explained and the estimates checked', () => {
+  const html = render(admin('home', usages)[0], 'usages');
+  for (const text of ['electricity explained', 'recognised without a plug', '27 runs found out of 30']) assert.ok(html.includes(text), text);
+  const none = render(admin('home', { ...usages, check: null, loads: [] })[0], 'usages');
+  assert.doesNotMatch(none, /electricity explained|runs found/);
+});
+
+const settingsOf = (more) => ({ ...fixtures.home.settings, locked: [], contracts: {}, budget: null, budgets: {}, occupants: null, ...more });
+
+test('Settings: prices and budgets saved from the panel, the YAML left alone', () => {
+  const form = (more, draft, lang = 'en') => {
+    const [p] = admin('home', usages, lang);
+    p._settings = settingsOf(more);
+    p._homeDraft = draft;
+    p._sub = 'tariffs';
+    return p;
+  };
+  const p = form({}, { 'water.sub': '4,58', 'water.low': '3.60', 'water.limit': '120', 'water.price': '4,2', occupants: '2' });
+  const html = render(p, 'settings');
+  clean(html, 'form');
+  assert.match(html, /data-home-save="water"/);
+  const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
+  same(E.ehHomeMessage(p, 'water'), { occupants: 2, water: { price: 4.2, subscription: 54.96, tiers: [{ up_to: 120, price: 3.6 }] } });
+  same(E.ehHomeMessage(form({}, { 'gas.price': '0,081', 'gas.heat': '11,2' }), 'gas'), { gas: { price_kwh: 0.081, kwh_per_m3: 11.2 } });
+  same(E.ehHomeMessage(form({ gas_unit: 'kWh' }, { 'gas.price': '0,081' }), 'gas'), { gas: { price: 0.081 } });
+  same(E.ehHomeMessage(form({}, {}), 'gas'), { gas: null });
+  // Nothing the YAML holds is sent
+  same(E.ehHomeMessage(form({ locked: ['water', 'budget.gas'], budgets: { gas: 60 } }, { 'budget.total': '260' }), 'budget'), { budget: { total: 260 } });
+  same(E.ehHomeMessage(form({ locked: ['water'] }, { occupants: '3' }), 'water'), { occupants: 3 });
+  assert.throws(() => E.ehHomeMessage(form({}, { 'water.price': 'abc' }), 'water'), /abc/);
+  assert.throws(() => E.ehHomeMessage(form({}, { 'water.sub': '4' }), 'water'), /price/);
+  assert.throws(() => E.ehHomeMessage(form({}, { 'water.price': '4', 'water.low': '3' }), 'water'), /limit/);
+  for (const lang of Object.keys(E.EH_I18N)) clean(render(form({ tank: true, locked: ['gas'] }, null, lang), 'settings'), lang);
+  // Another user reads them without a way to change them
+  const reader = panel('home');
+  reader._settings = settingsOf({});
+  reader._sub = 'tariffs';
+  assert.doesNotMatch(render(reader, 'settings'), /data-home-save/);
+});
+
+test('Alerts: a switch each for administrators, not under the YAML', () => {
+  const [p] = admin('home', usages);
+  p._sub = 'alerts';
+  p._data.muted = ['standby'];
+  assert.match(render(p, 'settings'), /aria-checked="false"[^>]*data-mute="standby"/);
+  p._settings = settingsOf({ locked: ['mute_alerts'] });
+  const held = render(p, 'settings');
+  assert.doesNotMatch(held, /data-mute/);
+  assert.ok(held.includes(E.EH_I18N.en.muted));
+  const reader = panel('home');
+  reader._sub = 'alerts';
+  assert.doesNotMatch(render(reader, 'settings'), /data-mute/);
+});
+
+test('Overview: the moment, what runs, what to look at and the month', () => {
+  let html = render(panel('home'), 'overview');
+  for (const text of ['To look at', 'price of the kWh', 'next low price', 'allbar']) assert.ok(html.includes(text), text);
+  html = render(panel('solar'), 'overview');
+  assert.ok(html.includes('A good moment to run an appliance') && html.includes('of solar surplus'));
+  html = render(panel('home', (d) => {
+    Object.assign(d.outlook, { price_level: 'cheap', surplus: null });
+    d.alerts = [];
+    d.appliances = [{ key: 'w', name: '<b>Washer', kind: 'washing', running: true, started: Date.parse(d.generated) / 1000 - 3600, minutes_left: 30, ready: null, eur: 0.21 }];
+    d.utilities.tank = { kind: 'tank', used: 90, eur: 108, projected_eur: 180, budget: 150, over: 30 };
+  }), 'overview');
+  clean(html, 'cheap');
+  for (const text of ['The price is at its lowest', '&lt;b&gt;Washer', '€0.21', 'Tank']) assert.ok(html.includes(text), text);
+  assert.ok(!html.includes('To look at'));
+  // No price, no surplus: nothing to say of the moment
+  assert.doesNotMatch(render(panel('home', (d) => { d.home.advice = null; Object.assign(d.outlook, { price_level: 'normal', surplus: null }); }), 'overview'), /class="moment"/);
 });

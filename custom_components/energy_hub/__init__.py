@@ -21,17 +21,22 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.typing import ConfigType
 
-from .config import INSTALLATION_SCHEMA, ROLES, YAML_SCHEMA, entity_ids, parse
+from .actions import async_setup_actions
+from .config import HOUSEHOLD_SCHEMA, INSTALLATION_SCHEMA, ROLES, YAML_SCHEMA, entity_ids, parse
 from .const import (
+    ALERT_KINDS,
     BADGE_FILENAME,
     CONF_ENTITIES,
+    CONF_HOUSEHOLD,
     CONF_IGNORE,
+    CONF_MUTE_ALERTS,
     CONF_PANEL_MODULES,
     CONF_PANELS,
     CONF_PHONE_HEADER,
     CONF_PLANES,
     CONF_SHOW_PANEL,
     CONF_STRINGS,
+    CONF_USAGES,
     DOMAIN,
     FRONTEND_URL,
     PANEL_FILENAME,
@@ -44,11 +49,13 @@ from .const import (
     VERSION,
 )
 from .coordinator import EnergyHubConfigEntry, EnergyHubCoordinator
+from .simulator import async_setup_simulator
 from .sources import role_entities
+from .usages_ws import async_setup_usages
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 FRONTEND_DIR = Path(__file__).parent / "frontend"
 PANEL_REMOVE_DELAY = 10
 DATA_YAML = f"{DOMAIN}_yaml"
@@ -61,6 +68,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await hass.http.async_register_static_paths([StaticPathConfig(FRONTEND_URL, str(FRONTEND_DIR), True)])
     _base, badge_url = await _file_url(hass, BADGE_FILENAME)
     add_extra_js_url(hass, badge_url)
+    async_setup_actions(hass)
+    async_setup_usages(hass)
+    async_setup_simulator(hass)
     websocket_api.async_register_command(hass, ws_snapshot)
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_settings)
@@ -68,6 +78,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket_api.async_register_command(hass, ws_set_phone_header)
     websocket_api.async_register_command(hass, ws_set_panel_modules)
     websocket_api.async_register_command(hass, ws_set_installation)
+    websocket_api.async_register_command(hass, ws_set_household)
+    websocket_api.async_register_command(hass, ws_mute_alerts)
     websocket_api.async_register_command(hass, ws_rebuild_history)
     if DOMAIN in config:
         # Kept unvalidated: config.parse validates it again with the entry's options.
@@ -106,6 +118,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) ->
 
 async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> bool:
     entry.runtime_data.closed = True
+    entry.runtime_data.tracker.stop()
+    await entry.runtime_data.sharing.async_stop()
     await entry.runtime_data.async_save()
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
@@ -115,9 +129,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -
     return unloaded
 
 
+# What is followed as it changes, without a reload.
+LIVE_OPTIONS = (CONF_PHONE_HEADER, CONF_PANEL_MODULES, CONF_USAGES, CONF_MUTE_ALERTS)
+
+
 def _applied(entry: EnergyHubConfigEntry) -> dict[str, Any]:
-    """The options the integration runs on: all of them but the panel's look."""
-    return {k: v for k, v in entry.options.items() if k not in (CONF_PHONE_HEADER, CONF_PANEL_MODULES)}
+    """The options the integration runs on: all of them but the panel's look, the journal and the
+    alerts turned off."""
+    return {k: v for k, v in entry.options.items() if k not in LIVE_OPTIONS}
 
 
 async def _async_reload(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> None:
@@ -355,6 +374,60 @@ async def ws_set_installation(
 
 
 @websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "energy_hub/set_household", **HOUSEHOLD_SCHEMA})
+@callback
+def ws_set_household(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Save the prices of the water and the gas, the budgets and the people; the integration reloads.
+
+    Only the keys of the message change. None, or no budget at all, forgets the choice. What the YAML says is refused:
+    it would be saved without ever being used."""
+    entries = _loaded_entries(hass)
+    if not entries:
+        connection.send_error(msg["id"], "not_loaded", "Energy Hub is not loaded")
+        return
+    entry = entries[0]
+    locked = entry.runtime_data.cfg.locked
+    asked = {key for key in ("water", "gas", "occupants") if key in msg}
+    asked |= {f"budget.{kind}" for kind in msg.get("budget", {})}
+    if held := sorted(asked & locked):
+        connection.send_error(msg["id"], "yaml", f"Set in configuration.yaml: {', '.join(held)}")
+        return
+    saved = dict(entry.options.get(CONF_HOUSEHOLD) or {})
+    saved |= {key: msg[key] for key in ("water", "gas", "budget", "occupants") if key in msg}
+    saved = {key: value for key, value in saved.items() if value}
+    options = {k: v for k, v in entry.options.items() if k != CONF_HOUSEHOLD}
+    hass.config_entries.async_update_entry(entry, options=options | ({CONF_HOUSEHOLD: saved} if saved else {}))
+    connection.send_result(msg["id"], saved)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "energy_hub/mute_alerts",
+        vol.Required("kinds"): vol.All([vol.In(ALERT_KINDS)], vol.Unique()),
+    }
+)
+@websocket_api.async_response
+async def ws_mute_alerts(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Choose the alerts turned off: neither shown nor notified."""
+    entries = _loaded_entries(hass)
+    if not entries:
+        connection.send_error(msg["id"], "not_loaded", "Energy Hub is not loaded")
+        return
+    entry = entries[0]
+    if CONF_MUTE_ALERTS in entry.runtime_data.cfg.locked:
+        connection.send_error(msg["id"], "yaml", "Set in configuration.yaml: mute_alerts")
+        return
+    options = {k: v for k, v in entry.options.items() if k != CONF_MUTE_ALERTS}
+    if msg["kinds"]:
+        options[CONF_MUTE_ALERTS] = sorted(msg["kinds"])
+    if hass.config_entries.async_update_entry(entry, options=options):
+        # At once, not debounced: the panel gets its alerts before the answer
+        await entry.runtime_data.async_refresh()
+    connection.send_result(msg["id"], {"kinds": options.get(CONF_MUTE_ALERTS, [])})
+
+
+@websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): "energy_hub/rebuild_history"})
 @websocket_api.async_response
 async def ws_rebuild_history(
@@ -385,6 +458,20 @@ async def ws_rebuild_history(
 UNIT_ENTITIES = ("power", "voltage", "current")
 
 
+def _meter_yaml(kind: str, price: float, contract: dict[str, Any]) -> list[str]:
+    """The price of the water or the gas, alone or with the rest of its contract."""
+    if not contract:
+        return [f"    {kind}: {price:g}"]
+    lines = [f"    {kind}:"]
+    if "price_kwh" not in contract:
+        lines.append(f"      price: {price:g}")
+    lines += [f"      {k}: {v:g}" for k, v in contract.items() if k != "tiers"]
+    if tiers := contract.get("tiers"):
+        lines.append("      tiers:")
+        lines += [f"        - {{up_to: {t['up_to']:g}, price: {t['price']:g}}}" for t in tiers]
+    return lines
+
+
 def _unit_payload(unit) -> dict[str, Any]:
     """A declared string or panel, as the Settings tab edits it."""
     return {
@@ -406,6 +493,16 @@ def _unit_payload(unit) -> dict[str, Any]:
         **({"position": unit.position} if unit.position else {}),
         "system": unit.system,
     }
+
+
+def _meters_payload(inst) -> list[dict[str, str]]:
+    """The water and gas meters found, and whether they are read live or once a day from the supplier."""
+    out = []
+    for kind in ("water", "gas"):
+        live = [e for e in (inst.roles.get(f"{kind}_meter"), *inst.more_meters.get(kind, [])) if e]
+        out += [{"kind": kind, "name": inst.meter_names.get(e, e), "how": "live"} for e in live]
+        out += [{"kind": kind, "name": s, "how": "daily"} for s in inst.meter_statistics.get(kind, [])]
+    return out
 
 
 def settings_payload(
@@ -445,6 +542,21 @@ def settings_payload(
         "tariff": {"import": cfg.import_price, "export": cfg.export_price, "currency": cfg.currency},
         "view": cfg.view,
         "budget": cfg.budget,
+        "budgets": cfg.budgets,
+        "occupants": cfg.occupants,
+        "contracts": {
+            kind: {
+                **({"price": price} if "price_kwh" not in cfg.meter_contracts.get(kind, {}) else {}),
+                **cfg.meter_contracts.get(kind, {}),
+            }
+            for kind, price in cfg.meter_prices.items()
+        },
+        # The prices of the Energy dashboard, used while none is given here.
+        "found_prices": inst.meter_prices,
+        "gas_unit": inst.meter_units.get("gas"),
+        "locked": sorted(cfg.locked),
+        "tank": bool(cfg.tank),
+        "meters": _meters_payload(inst),
         "installation": {
             "cost": cfg.cost,
             "subsidy": cfg.subsidy,
@@ -468,8 +580,15 @@ def settings_yaml(cfg, inst) -> str:
         lines.append(f"  export_limit_kw: {cfg.export_limit_kw:g}")
     if cfg.view != "auto":
         lines.append(f"  view: {cfg.view}")
-    if cfg.budget:
+    if cfg.budgets:
+        electricity = {"electricity": cfg.budget} if cfg.budget else {}
+        lines += ["  budget:", *(f"    {kind}: {v:g}" for kind, v in {**electricity, **cfg.budgets}.items())]
+    elif cfg.budget:
         lines.append(f"  budget: {cfg.budget:g}")
+    if cfg.mute_alerts:
+        lines.append(f"  mute_alerts: [{', '.join(sorted(cfg.mute_alerts))}]")
+    if cfg.occupants:
+        lines.append(f"  occupants: {cfg.occupants}")
     roles = {k: role_entities(inst, k) for k in inst.roles if not k.startswith("forecast") and k != "weather"}
     if roles:
         lines.append("  entities:")
@@ -541,6 +660,15 @@ def settings_yaml(cfg, inst) -> str:
                 lines.append(f"      import_price: {c.import_price:g}")
             if c.separate_meter:
                 lines.append("      separate_meter: true")
+    if cfg.surplus:
+        lines.append("  surplus:")
+        for d in cfg.surplus:
+            lines += [f"    - entity: {d['entity']}", f"      power: {d['power']:g}"]
+            if d.get("name"):
+                lines.append(f'      name: "{d["name"]}"')
+            lines.append(f"      minutes: {d['minutes']:g}")
+    if cfg.tank:
+        lines += ["  tank:", *(f"    {key}: {value}" for key, value in cfg.tank.items())]
     if inst.excluded:
         lines.append("  ignore:")
         lines += [f"    - {e}" for e in sorted(inst.excluded)]
@@ -552,7 +680,7 @@ def settings_yaml(cfg, inst) -> str:
     if cfg.offpeak:
         lines.append(f'    offpeak: "{cfg.offpeak}"')
     for kind, price in {**inst.meter_prices, **cfg.meter_prices}.items():
-        lines.append(f"    {kind}: {price:g}")
+        lines += _meter_yaml(kind, price, cfg.meter_contracts.get(kind) or {})
     if inst.roles.get("weather"):
         lines.append(f"  weather: {inst.roles['weather']}")
     if cfg.cost or cfg.systems:

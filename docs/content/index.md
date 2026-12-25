@@ -2,13 +2,13 @@
 title: Welcome
 order: 1
 icon: mdiBookOpenPageVariantOutline
-subtitle: Your solar installation in Home Assistant, in a few minutes
+subtitle: The energy of your home in Home Assistant, in a few minutes
 ---
 
 > [!SUMMARY]
-> Install Energy Hub, add it, and an **Energy** page appears in your sidebar, already filled with *your* installation: what your panels produce, what your home uses, your batteries, your losses and your savings. Nothing to build, no YAML needed to start.
+> Install Energy Hub, add it, and an **Energy** page appears in your sidebar, already filled with *your* home: what your panels produce, what you use and what it costs, your batteries, your water, your gas and your heating. Nothing to build, no YAML needed to start.
 
-Energy Hub adds an **Energy** panel to the Home Assistant sidebar. It shows what your solar panels produce, what your home uses, how your batteries are doing, what you lose and what you save.
+Energy Hub adds an **Energy** panel to the Home Assistant sidebar. It shows what your solar panels produce, what your home uses, how your batteries are doing, what you lose and what you save. It works without solar panels too: price, budget, meters, heating, and the best moment to run your appliances.
 
 You don't build anything: Energy Hub finds the solar, battery and meter integrations you already have and fills the panel by itself.
 
