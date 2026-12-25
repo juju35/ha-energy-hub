@@ -1,8 +1,10 @@
 # User guide
 
-The user guide of this project, built with [Astro](https://astro.build) like the
-[showcase site](https://juju35.github.io/homeassistant-projects/) and published on GitHub Pages by the
-`pages.yml` workflow. Every ha-* user guide shares this layout; only `guide.config.mjs` and `content/` differ.
+The user guide of this project. It is read on the [showcase site](https://juju35.github.io/homeassistant-projects/projects/ha-energy-hub/manual/), which takes
+the Markdown of `content/` at each of its deployments (every day, at each merge there and at each release of a project).
+The `pages.yml` workflow checks the guide and publishes https://juju35.github.io/ha-energy-hub/, whose pages only
+lead to the chapters there. `npm run dev` shows the guide here while writing it. Every ha-* user guide shares this
+layout; only `guide.config.mjs` and `content/` differ.
 
 ```sh
 cd docs

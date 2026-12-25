@@ -1,11 +1,33 @@
 ---
 // One page of the guide per file of content/ (the one with order: 1 is the home page, index.html).
+// The guide is read on the showcase site, which takes these same Markdown files at each of its deployments
+// (https://juju35.github.io/homeassistant-projects/projects/<repo>/manual/). What is published here only sends the old
+// addresses there, chapter by chapter; `npm run dev` still shows the guide, to write it.
 import Guide from "../layouts/Guide.astro";
-import { pages } from "../lib/guide.mjs";
+import { SITE, pages, renderPage } from "../lib/guide.mjs";
+import guide from "../../guide.config.mjs";
 
 export function getStaticPaths() {
   return pages.map((page) => ({ params: { slug: page.slug }, props: { page } }));
 }
 const { page } = Astro.props;
+// Fails on a link to a missing page or an unknown icon
+renderPage(page);
+const to = `${SITE}projects/${guide.repo}/manual/${page.slug ? `${page.slug}/` : ""}`;
 ---
-<Guide page={page} />
+{import.meta.env.DEV ? <Guide page={page} /> : (
+  <html lang="en">
+    <head>
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <meta name="color-scheme" content="light dark" />
+      <title>{`${page.title} · ${guide.name} user manual`}</title>
+      <meta name="description" content={page.subtitle} />
+      <link rel="canonical" href={to} />
+      {/* The section asked for is kept: #install is #m-install there */}
+      <script is:inline define:vars={{ to }}>location.replace(to + (location.hash.length > 1 ? "#m-" + location.hash.slice(1) : ""));</script>
+      <noscript><meta http-equiv="refresh" content={`0; url=${to}`} /></noscript>
+    </head>
+    <body><p><a href={to}>{page.title}, {guide.name} user manual</a></p></body>
+  </html>
+)}

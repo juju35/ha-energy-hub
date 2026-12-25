@@ -74,7 +74,7 @@ carries the new version, updated together in one commit:
   logos of the integrations it builds on, each linking to the integration.
 - Keep image `width`/`height` bounded so it doesn't render oversized (HACS/Marketplace).
 - Keep the **user guide** badge and the "Read the user guide" button under the intro, linking to
-  https://juju35.github.io/ha-energy-hub/.
+  https://juju35.github.io/homeassistant-projects/projects/ha-energy-hub/manual/.
 - The README is consumed by the **homeassistant-projects** showcase site at build — keep its
   structure intact. Keep the **Marketplace** install section (badge/button, "Settings →
   Marketplace → Add from link") and the **Buy Me a Coffee** link; the public description must
@@ -102,8 +102,8 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 - Tests check that every language has exactly the English keys and placeholders.
 
 ## User guide (docs/) — keep it in step with every change
-The user guide at https://juju35.github.io/ha-energy-hub/ is built with Astro (`cd docs && npm ci && npm run build`,
-into `docs/dist/`, not committed) and published on GitHub Pages by `pages.yml` at each merge on `main` that touches
+The user guide at https://juju35.github.io/homeassistant-projects/projects/ha-energy-hub/manual/ is built with Astro (`cd docs && npm ci && npm run build`,
+into `docs/dist/`, not committed) to check it; `pages.yml` publishes the old addresses, which lead there, at each merge on `main` that touches
 `docs/` and at each release (`release.yml` calls it) — but **nothing updates its content by itself**: the agent does.
 It shares its layout with every ha-* user guide (`docs/src/`, shared: change only `docs/guide.config.mjs` and
 `docs/content/` here; see `docs/README.md`).
