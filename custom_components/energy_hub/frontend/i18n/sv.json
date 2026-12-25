@@ -680,7 +680,7 @@
     "note_short": "Genomräknat på {n} registrerade dagar, utsträckta till ett år: uppskattningen blir bättre med tiden.",
     "note_sun": "Solen är en uppskattning för din plats, mot söder i 30°: räkna med 15 % åt båda hållen.",
     "note_battery": "Utan paneler laddas batteriet under de billigaste timmarna.",
-    "learning_solar": "Vad du säljer varje halvtimme registreras sedan version 3.0: {d} dagar av {n}."
+    "learning_solar": "Vad du säljer varje halvtimme registreras sedan version 2.0: {d} dagar av {n}."
   },
   "mt": {
     "energy_cost": "Kostnad utan abonnemang",

@@ -680,7 +680,7 @@
     "note_short": "Ricalcolato su {n} giorni registrati, estesi a un anno: la stima migliora con il tempo.",
     "note_sun": "Il sole è una stima per il vostro luogo, verso sud a 30°: contate il 15 % in più o in meno.",
     "note_battery": "Senza pannelli, la batteria si carica nelle ore più economiche.",
-    "learning_solar": "Ciò che vendete in ogni mezz'ora è registrato dalla versione 3.0: {d} giorni su {n}."
+    "learning_solar": "Ciò che vendete in ogni mezz'ora è registrato dalla versione 2.0: {d} giorni su {n}."
   },
   "mt": {
     "energy_cost": "Costo, senza quota fissa",

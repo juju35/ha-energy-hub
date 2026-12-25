@@ -680,7 +680,7 @@
     "note_short": "Przeliczone na {n} zapisanych dniach, rozciągniętych na rok: szacunek z czasem się poprawia.",
     "note_sun": "Słońce jest oszacowane dla Twojego miejsca, na południe pod kątem 30°: licz się z 15 % różnicy.",
     "note_battery": "Bez paneli bateria ładuje się w najtańszych godzinach.",
-    "learning_solar": "To, co sprzedajesz w każdej półgodzinie, jest zapisywane od wersji 3.0: {d} dni z {n}."
+    "learning_solar": "To, co sprzedajesz w każdej półgodzinie, jest zapisywane od wersji 2.0: {d} dni z {n}."
   },
   "mt": {
     "energy_cost": "Koszt bez abonamentu",

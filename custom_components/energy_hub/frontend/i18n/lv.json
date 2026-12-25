@@ -680,7 +680,7 @@
     "note_short": "Pārrēķināts {n} reģistrētās dienās, izstiepts līdz gadam: aplēse ar laiku uzlabojas.",
     "note_sun": "Saule ir aplēse jūsu vietai, uz dienvidiem 30° leņķī: rēķinieties ar 15 % novirzi.",
     "note_battery": "Bez paneļiem akumulators uzlādējas lētākajās stundās.",
-    "learning_solar": "Katrā pusstundā pārdotais tiek reģistrēts kopš versijas 3.0: {d} dienas no {n}."
+    "learning_solar": "Katrā pusstundā pārdotais tiek reģistrēts kopš versijas 2.0: {d} dienas no {n}."
   },
   "mt": {
     "energy_cost": "Izmaksas bez abonēšanas maksas",

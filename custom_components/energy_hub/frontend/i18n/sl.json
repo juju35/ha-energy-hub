@@ -680,7 +680,7 @@
     "note_short": "Preračunano na {n} zabeleženih dneh, raztegnjenih na leto: ocena je sčasoma boljša.",
     "note_sun": "Sonce je ocena za vaš kraj, proti jugu pri 30°: računajte na 15 % odstopanja.",
     "note_battery": "Brez panelov se baterija polni v najcenejših urah.",
-    "learning_solar": "Kar prodate vsake pol ure, se beleži od različice 3.0: {d} dni od {n}."
+    "learning_solar": "Kar prodate vsake pol ure, se beleži od različice 2.0: {d} dni od {n}."
   },
   "mt": {
     "energy_cost": "Strošek brez naročnine",
