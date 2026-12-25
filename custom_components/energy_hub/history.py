@@ -473,6 +473,11 @@ class History:
             else:
                 used = value - last
             record[kind] = record.get(kind, 0.0) + used
+            if reading.more_meters:
+                # Each meter apart, by its entity ("": the main one), for a home that has several.
+                apart = record.setdefault("by_meter", {}).setdefault(kind, {})
+                entity = name.partition(":")[2]
+                apart[entity] = round(apart.get(entity, 0.0) + used, 5)
             if kind == "water":
                 # Per hour, for the leaks; None: the meter was not read during that hour.
                 hours = record.setdefault("water24", [None] * 24)

@@ -2,6 +2,7 @@
 import { EH_ICONS, ENERGY_HUB_PANEL_VERSION, ehCopyText } from "./core.js";
 import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehTicks, ehTint } from "./colours-helpers.js";
+import { ehBindEnergies } from "./energies-view.js";
 import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
 import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
 import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHouseholdRules, ehHomeOverview } from "./home-view.js";
@@ -288,10 +289,12 @@ export class EnergyHubPanel extends HTMLElement {
     return `<section class="box"><div class="hd"><h3>${ehEsc(title)}</h3>${hint ? `<span class="hint">${ehEsc(hint)}</span>` : ''}</div>${body}</section>`;
   }
 
-  _alertTiles() {
+  /** The alerts as tiles; `kinds` keeps only some of them. */
+  _alertTiles(kinds = null) {
     const d = this._data;
-    if (!d.alerts.length) return '';
-    const tiles = d.alerts.map((a) => {
+    const alerts = kinds ? d.alerts.filter((a) => kinds.includes(a.kind)) : d.alerts;
+    if (!alerts.length) return '';
+    const tiles = alerts.map((a) => {
       const tpl = this._t(`alerts.${a.kind}`);
       if (!Array.isArray(tpl)) return '';
       const p = {
@@ -1888,6 +1891,7 @@ export class EnergyHubPanel extends HTMLElement {
     const root = this.shadowRoot;
     this._bindModules(root);
     ehBindUsages(this, root);
+    ehBindEnergies(this, root);
     for (const el of root.querySelectorAll('[data-tab]')) {
       el.addEventListener('click', () => {
         // The bell and the alerts of a home without solar open the alerts of the settings.

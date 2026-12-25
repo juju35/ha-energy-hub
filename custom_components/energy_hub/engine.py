@@ -13,6 +13,7 @@ from typing import Any
 
 from . import home_view, views
 from . import household as household_view
+from . import months as months_view
 from .analytics.battery import (
     BatteryState,
     autonomy_hours,
@@ -528,6 +529,8 @@ def build_snapshot(
     home = home_view.is_home_view(cfg, inst)
     household = home_view.build(history, inst, cfg, reading, now, comparator, ages or {})
     utilities = household_view.build(history, inst, cfg, reading, now, household)
+    day_kinds = home_view.day_colors(history, reading, now)
+    monthly = months_view.build(history, inst, cfg, household, day_kinds, today)
     alerts += household_view.alerts(household, utilities, reading, today)
     planner = household_view.planner(
         history,
@@ -535,7 +538,7 @@ def build_snapshot(
         cfg,
         reading,
         now,
-        home_view.day_colors(history, reading, now),
+        day_kinds,
         cfg.planes or ([Plane(kwp)] if kwp else []),
         latitude,
         longitude,
@@ -558,6 +561,7 @@ def build_snapshot(
         "home": household if home else None,
         # Every home: water and gas, their budgets, the subscribed power (household.py), and the hours ahead.
         "utilities": utilities,
+        "months": monthly,
         "planner": planner,
         # What the sensors of the electricity read, whatever the view.
         "outlook": {

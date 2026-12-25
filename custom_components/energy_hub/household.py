@@ -22,6 +22,8 @@ KINDS = ("water", "gas")
 PROJECTION_DAYS = 14
 PROJECTION_MIN_DAYS = 3
 SLOTS_AHEAD = 48
+HEATING_DAYS = 730
+HEATING_POINTS = 90
 # A supplier's statistics come a day or two late: an unusual day is looked for in the last three.
 UNUSUAL_LOOKBACK = 3
 # The heating is said to drift from this gap with the weather's part taken off.
@@ -65,12 +67,13 @@ def month_cost(history: History, inst: Installation, cfg: HubConfig, kind: str, 
     """Cost of the water or gas of this month, without the subscription (None: no price)."""
     month = [_iso(today.replace(day=n)) for n in range(1, today.day + 1)]
     used = sum(meter_used(history, kind, k) or 0.0 for k in month)
-    return _cost(history, inst, cfg, kind, today, used)
+    return cost(history, inst, cfg, kind, today, used)
 
 
-def _cost(
+def cost(
     history: History, inst: Installation, cfg: HubConfig, kind: str, today: date, month_used: float
 ) -> float | None:
+    """What the use of the month of ``today`` costs, after the tiers already used since January."""
     price = {**inst.meter_prices, **cfg.meter_prices}.get(kind)
     if price is None:
         return None
@@ -85,14 +88,29 @@ def _cost(
     return utilities.tiered_cost(before, month_used, price, tiers)
 
 
-def _heating(history: History, today: date, factor: float) -> tuple[list[tuple[float, float]], dict[str, Any] | None]:
-    """The (kWh, °C) of the gas's past days of a year, and what the degree-day model makes of them."""
+def gas_days(history: History, today: date, factor: float) -> list[tuple[str, float, float]]:
+    """The past days whose gas (kWh) and outdoor temperature are both known, over two years."""
     days = []
-    for n in range(365, 0, -1):
+    for n in range(HEATING_DAYS, 0, -1):
         key = _iso(today - timedelta(days=n))
         used, temp = meter_used(history, "gas", key), (history.days.get(key) or {}).get("temp")
         if used is not None and temp and temp[1]:
-            days.append((used * factor, temp[0] / temp[1]))
+            days.append((key, used * factor, temp[0] / temp[1]))
+    return days
+
+
+def gas_factor(cfg: HubConfig, inst: Installation) -> float | None:
+    """The kWh of a unit of the gas meter; None for a unit that is neither kWh nor m³."""
+    unit = inst.meter_units.get("gas") or "m³"
+    if unit == "kWh":
+        return 1.0
+    return cfg.meter_contracts.get("gas", {}).get("kwh_per_m3", KWH_PER_M3) if unit == "m³" else None
+
+
+def _heating(history: History, today: date, factor: float) -> tuple[list[tuple[float, float]], dict[str, Any] | None]:
+    """The (kWh, °C) of the gas's past days of a year, and what the degree-day model makes of them."""
+    first = _iso(today - timedelta(days=365))
+    days = [(kwh, temp) for key, kwh, temp in gas_days(history, today, factor) if key >= first]
     model = utilities.heating_model(days)
     if model is None:
         return days, None
@@ -103,16 +121,37 @@ def _heating(history: History, today: date, factor: float) -> tuple[list[tuple[f
         "base": _r(model.base, 1),
         "per_degree": _r(model.slope),
         "share": _r(min(heating / total, 1.0), 3) if total > 0 else None,
+        # The last days as points, the newest last: [°C, kWh].
+        "points": [[_r(temp, 1), _r(kwh, 1)] for kwh, temp in days[-HEATING_POINTS:]],
+        "recent": utilities.DRIFT_DAYS,
+        "from_c": utilities.HEATING_BASE_C,
     }
 
 
-def _leak(history: History, now: datetime) -> dict[str, Any] | None:
-    """The hours of water before this one, which is not over."""
+def _water_hours(history: History, now: datetime) -> list[float | None]:
+    """The water of each hour since the day before yesterday, up to this one, which is not over."""
     hours: list[float | None] = []
     for n in (2, 1, 0):
         day = history.days.get(_iso(now.date() - timedelta(days=n))) or {}
         hours += day.get("water24") or [None] * 24
-    found = utilities.leak(hours[: 48 + now.hour])
+    return hours[: 49 + now.hour]
+
+
+def _by_meter(history: History, inst: Installation, kind: str, month: list[str]) -> list[dict[str, Any]]:
+    """The month of each meter, when the home has several."""
+    totals: dict[str, float] = {}
+    for key in month:
+        for name, used in ((history.days.get(key) or {}).get("by_meter") or {}).get(kind, {}).items():
+            totals[name] = totals.get(name, 0.0) + used
+    if len(totals) < 2:
+        return []
+    entities = {name: name or inst.roles.get(METERS[kind]) or "" for name in totals}
+    rows = [{"name": inst.meter_names.get(e, e), "used": _r(totals[n], 2)} for n, e in entities.items()]
+    return sorted(rows, key=lambda x: -x["used"])
+
+
+def _leak(hours: list[float | None]) -> dict[str, Any] | None:
+    found = utilities.leak(hours[:-1])
     return {"per_hour": _r(found.per_hour, 4), "hours": found.hours} if found else None
 
 
@@ -151,8 +190,8 @@ def _utility(
         projected = used + max(daily - (today_used or 0.0), 0.0) + daily * (length - today.day + missing)
     subscription = contract.get("subscription")
     fixed = (subscription or 0.0) / 12
-    cost = _cost(history, inst, cfg, kind, today, used)
-    projected_eur = _cost(history, inst, cfg, kind, today, projected) if projected is not None else None
+    spent = cost(history, inst, cfg, kind, today, used)
+    projected_eur = cost(history, inst, cfg, kind, today, projected) if projected is not None else None
     budget = cfg.budgets.get(kind)
     out: dict[str, Any] = {
         "kind": kind,
@@ -162,15 +201,20 @@ def _utility(
         "projected": _r(projected, 2),
         "last_month": _r(_total(history, kind, _same_days(today, 1)), 2),
         "last_year": _r(_total(history, kind, _same_days(today, 12)), 2),
-        "eur": _r(cost + fixed) if cost is not None else None,
+        "eur": _r(spent + fixed) if spent is not None else None,
         "projected_eur": _r(projected_eur + fixed) if projected_eur is not None else None,
         "subscription": _r(fixed) if subscription else None,
         "budget": budget,
         "over": _r(projected_eur + fixed - budget) if budget and projected_eur is not None else None,
         "unusual": _unusual(history, kind, today),
+        "by_meter": _by_meter(history, inst, kind, month),
     }
     if kind == "water":
-        out["leak"] = _leak(history, now)
+        hours = _water_hours(history, now)
+        out["leak"] = _leak(hours)
+        # Only a meter read several times a day says at what time the water was used.
+        read = [h for h in hours[-24:] if h is not None]
+        out["hours"] = [_r(h, 4) for h in hours[-24:]] if len(read) >= 12 else None
         if cfg.occupants and past and out["unit"] in ("m³", "L"):
             litres = mean(past) * (1000 if out["unit"] == "m³" else 1)
             out["per_person"] = _r(litres / cfg.occupants, 0)

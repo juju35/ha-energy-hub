@@ -2,6 +2,7 @@
 // Its tabs (Overview, Consumption, Budget, Meters), drawn from the `home` section of the snapshot (home_view.py). Costs
 // are shown only when a tariff is known; the tariff and EcoWatt bands, water and gas only when their entities exist.
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_OK, EH_RED, EH_SCARCE, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehPill, ehTicks } from "./colours-helpers.js";
+import { ehAllEnergies, ehMeterMore, ehPowerBox, ehReport, ehWaterAlerts, ehYears } from "./energies-view.js";
 import { ehFlowLink, ehPortraitCard, ehStretchedLink } from "./flow-portrait.js";
 
 const EH_OFFPEAK = EH_TEAL;
@@ -355,21 +356,14 @@ const ehSavingsBox = (p) => {
   return p._box(p._t('hv.where_save'), p._t('hv.a_month'), rows.join('') || `<div class="hint">${ehEsc(p._t('no_data'))}</div>`);
 };
 
-const ehYearBox = (p) => {
-  const H = ehHousehold(p);
-  const rows = H.periods['12m'];
-  const sub = H.month.subscription || 0;
-  const months = rows.map((r, i) => {
-    const current = i === rows.length - 1;
-    return { d: r.d, current: current && H.month.projected != null, eur: current && H.month.projected != null ? H.month.projected : (r.eur || 0) + sub };
-  });
-  const max = Math.max(...months.map((m) => m.eur), 1);
-  const bars = months.map((m) => `<div><span>${ehEsc(p._eur(m.eur, 0))}</span><i style="height:${((m.eur / max) * 120).toFixed(0)}px;${m.current ? `background:repeating-linear-gradient(135deg,color-mix(in srgb, ${EH_SPENT} 70%, var(--card-background-color)) 0 5px,color-mix(in srgb, ${EH_SPENT} 30%, var(--card-background-color)) 5px 10px)` : `background:${EH_SPENT}`}"></i><em>${ehEsc(ehPeriodLabel(p, '12m', m.d))}</em></div>`).join('');
-  const last = months[months.length - 1];
-  return p._box(p._t('months_12'), last?.current ? p._t('hv.forecast_month', { m: new Date(`${last.d}-01T12:00`).toLocaleString(p._locale, { month: 'long' }) }) : '', `<div class="year">${bars}</div>`);
+/** The month going on, or the report of the one that ended. */
+export const ehHomeBudget = (p) => {
+  const report = p._budgetView === 'report' && p._data.months?.report;
+  const nav = p._data.months?.report ? `<div class="seg">${['month', 'report'].map((k) => `<button class="${(report ? 'report' : 'month') === k ? 'on' : ''}" data-budget="${k}">${ehEsc(p._t(k === 'month' ? 'this_month' : 'mt.report'))}</button>`).join('')}</div>` : '';
+  return `${nav}${report ? ehReport(p) : `${ehAllEnergies(p)}${ehElectricityBudget(p)}`}`;
 };
 
-export const ehHomeBudget = (p) => {
+const ehElectricityBudget = (p) => {
   const H = ehHousehold(p);
   const m = H.month;
   if (!m) return `${p._box(p._t('tabs.budget'), '', `<div class="hint">${ehEsc(p._t('hv.no_tariff'))}</div>${p._snip('energy_hub:\n  budget: 120\n  tariff:\n    contract: hphc\n    kva: 6\n    offpeak: "22:00-06:00"\n')}`)}${p._comparator()}`;
@@ -380,7 +374,7 @@ export const ehHomeBudget = (p) => {
   const snip = m.budget ? '' : p._snip('energy_hub:\n  budget: 120\n');
   return `<div class="monthrow">${p._box(month.charAt(0).toUpperCase() + month.slice(1), m.budget ? p._t('hv.budget_line', { v: p._eur(m.budget, 0) }) : '', `${ehGauge(p, m)}<div class="grid2 tight">${ehStat(p._t('hv.month_end'), p._eur(m.projected, 0), m.projected == null ? p._t('hv.month_learning', { n: m.needed }) : gap, colour)}${right}</div>${snip}`)}${p._box(p._t('hv.month_spend'), included, ehMonthCurve(p, m))}</div>
     <div class="grid2">${ehRankingBox(p, p._t('hv.where_goes'), H.ranking.month, p._eur(m.spent, 0), 'eur')}${ehSavingsBox(p)}</div>
-    ${ehYearBox(p)}${p._comparator()}`;
+    ${ehYears(p)}${p._comparator()}`;
 };
 
 // ---------- Meters
@@ -407,7 +401,7 @@ const ehMeterBox = (p, m) => {
   const [whole, decimals] = m.index == null ? ['–', ''] : [String(Math.floor(m.index)).padStart(6, '0').replace(/(\d{3})(\d{3})$/, '$1 $2'), unit === 'kWh' ? '' : `${p._num(m.index % 1, 2)}`.slice(1)];
   const bars = m.days.map(([d, v]) => `<i style="height:${(((v || 0) / max) * 100).toFixed(0)}%;background:${colour}" title="${ehEsc(`${ehDate(p, d, { day: 'numeric', month: 'short' })} · ${amount(v)}`)}"></i>`).join('');
   const cell = (label, value) => `<div><div class="k1">${ehEsc(label)}</div><b>${ehEsc(value)}</b></div>`;
-  return `<section class="box"><div class="hd"><h3 class="mname"><span style="color:${colour}">${ehIcon(icon, 18)}</span>${ehEsc(p._t(`hv.meter.${m.kind}`))}</h3>${m.age != null ? `<span class="hint">${ehEsc(p._t('last_seen', { v: ehDelay(p, Math.max(Math.round(m.age / 60), 1)) }))}</span>` : ''}</div><div class="index">${whole}<small>${decimals} ${ehEsc(unit)}</small></div><div class="mvals">${cell(p._t('periods.today'), amount(m.today))}${cell(p._t('this_month'), amount(m.month))}${m.month_eur != null ? cell(p._t('hv.month_cost'), p._eur(m.month_eur, m.month_eur < 100 ? 2 : 0)) : ''}</div><div class="nights mdays">${bars}</div><div class="hint">${ehEsc(p._t('hv.last_14'))}</div></section>`;
+  return `<section class="box"><div class="hd"><h3 class="mname"><span style="color:${colour}">${ehIcon(icon, 18)}</span>${ehEsc(p._t(`hv.meter.${m.kind}`))}</h3>${m.age != null ? `<span class="hint">${ehEsc(p._t('last_seen', { v: ehDelay(p, Math.max(Math.round(m.age / 60), 1)) }))}</span>` : ''}</div><div class="index">${whole}<small>${decimals} ${ehEsc(unit)}</small></div><div class="mvals">${cell(p._t('periods.today'), amount(m.today))}${cell(p._t('this_month'), amount(m.month))}${m.month_eur != null ? cell(p._t('hv.month_cost'), p._eur(m.month_eur, m.month_eur < 100 ? 2 : 0)) : ''}</div><div class="nights mdays">${bars}</div><div class="hint">${ehEsc(p._t('hv.last_14'))}</div>${ehMeterMore(p, m.kind)}</section>`;
 };
 
 export const ehHomeMeters = (p) => {
@@ -426,5 +420,5 @@ export const ehHomeMeters = (p) => {
   );
   const tiles = `<div class="kpis">${power}${ehStat(p._t('hv.max_power'), today.peak_kw != null ? `${p._num(today.peak_kw, 1)} k${H.unit}` : '–', today.peak_at ? p._time(Date.parse(today.peak_at) / 1000) : '')}${ehStat(p._t('hv.period'), period, t.next ? p._t('hv.until', { v: p._time(Date.parse(t.next.at) / 1000) }) : '')}${ehStat(p._t('contract'), H.offer ? H.offer.name.split(' · ').pop() : '–', `${H.kva} kVA${H.kva_assumed ? ` · ${p._t('assumed')}` : ''}`)}</div>`;
   const name = d.layout.meter || p._t('grid');
-  return `${p._box(name, H.meter_age != null ? p._t('last_seen', { v: H.meter_age < 60 ? `${H.meter_age} s` : ehDelay(p, Math.round(H.meter_age / 60)) }) : '', tiles)}<div class="meters">${H.meters.map((m) => ehMeterBox(p, m)).join('')}</div>`;
+  return `${ehWaterAlerts(p)}${p._box(name, H.meter_age != null ? p._t('last_seen', { v: H.meter_age < 60 ? `${H.meter_age} s` : ehDelay(p, Math.round(H.meter_age / 60)) }) : '', tiles)}<div class="meters">${H.meters.map((m) => ehMeterBox(p, m)).join('')}</div>${ehPowerBox(p)}`;
 };

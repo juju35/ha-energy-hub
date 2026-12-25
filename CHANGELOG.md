@@ -14,6 +14,9 @@
 - **Appliances without a metering plug**, recognised on the main meter when it reports at least every 45 seconds. One seen 5 times on 3 days is proposed for naming, with the light or the switch that goes with it.
 - **Machines at work** on the Overview, with the time left, and a reminder when the laundry is still inside 30 minutes after the end (door sensor needed).
 - Alerts for a cistern that keeps refilling itself and for water running for 2 hours.
+- **Budget**: electricity, water and gas in one month with its forecast, each against its budget and a year ago; this year against the last one, month by month, with a CSV export.
+- **Monthly report** in Budget: the month that ended against its budget and a year ago, the gas at the same weather, what each appliance that can wait gained at low prices, and the standby use.
+- **Meters**: the last 24 hours of the water, its use per person, the gas by outdoor temperature with the heating's share, each meter apart when there are several, last month and a year ago, and whether the subscribed power fits.
 - **Best time** action (`energy_hub.best_time`): the cheapest moment of the next 24 hours to run an appliance, from the price, the solar surplus expected and EcoWatt.
 - **Hourly prices** (`price_forecast` entity) and tomorrow's solar forecast are read.
 - **Sensors**: electricity price, next off-peak hours, cost of the day, cost and forecast of the month, standby use, solar surplus, solar forecast of tomorrow, use, cost and forecast of the water and the gas, and an off-peak hours binary sensor. Each is added once the home has what it shows.

@@ -39,7 +39,7 @@ from .analytics.usages import (
 from .config import KWH_PER_M3
 from .const import DOMAIN, STORAGE_VERSION
 from .journal import Journal
-from .sources import ConsumerSource, role_entities
+from .sources import ConsumerSource, appliance_kind, role_entities
 
 if TYPE_CHECKING:
     from .coordinator import EnergyHubCoordinator
@@ -54,35 +54,9 @@ MACHINE_LITRES = 30
 CHANGES_KEPT = 200
 SWITCHED_DOMAINS = frozenset(("light", "switch", "fan", "climate", "media_player", "humidifier", "input_boolean"))
 _B, _E = r"(?:^|_)", r"(?:_|$)"
-APPLIANCES = (
-    (
-        "dishwasher",
-        re.compile(r"lave_?vaisselle|dish_?wash|geschirrspul|spulmaschine|lavavaj|lavastov|vaatwas|zmywark|opvask"),
-    ),
-    (
-        "dryer",
-        re.compile(r"seche_?linge|(?<!hair_)dryer|trockner|secadora|asciugatrice|wasdroger|suszark|torktumlare"),
-    ),
-    (
-        "washing",
-        re.compile(
-            r"lave_?linge|machine_a_laver|wasch_?masch|washing|washer|lavadora|lavatrice|wasmachine|pralk|tvatt"
-        ),
-    ),
-    (
-        "cooking",
-        re.compile(rf"{_B}(?:four|oven|hob|plaques?|cuisson|cuisiniere|horno|forno){_E}|cooktop|backofen|kochfeld"),
-    ),
-)
 BATHROOM = re.compile(
     rf"salle_de_bain|{_B}sdb|bath_?room|badezimmer|{_B}bad{_E}|banheiro|bagno|badkamer|lazienk|bano{_E}"
 )
-
-
-def appliance_kind(*names: str | None) -> str | None:
-    """washing, dryer, dishwasher or cooking, from the name or the entity of a consumer; None for anything else."""
-    text = slugify(" ".join(n.partition(".")[2] or n for n in names if n))
-    return next((kind for kind, pattern in APPLIANCES if pattern.search(text)), None)
 
 
 @dataclass(slots=True)

@@ -25,7 +25,7 @@ const context = {
   URL, URLSearchParams, console, Date, Intl, setTimeout,
 };
 vm.createContext(context);
-vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs };`, context);
+vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs, ehCsv };`, context);
 const E = context.e;
 const I18N = new URL('../custom_components/energy_hub/frontend/i18n/', import.meta.url);
 for (const f of readdirSync(I18N)) E.EH_I18N[f.slice(0, -5)] = JSON.parse(readFileSync(new URL(f, I18N), 'utf8'));
@@ -199,6 +199,11 @@ const unknown = (d) => {
   Object.assign(d.home, { month: null, offer: null, advice: null, ecowatt: null, eur_per_hour: null, savings: [] });
   d.home.today.eur = null;
   d.home.standby.eur_month = null;
+  // What the engine sends then: no cost to add up, no budget to go over
+  d.alerts = d.alerts.filter((x) => x.kind !== 'budget');
+  d.utilities.total = null;
+  for (const i of d.utilities.items) i.eur = i.projected_eur = null;
+  d.months = { rows: [], report: null };
   for (const rows of Object.values(d.home.ranking)) for (const r of rows) r.eur = null;
   for (const rows of Object.values(d.home.periods)) for (const r of rows) Object.assign(r, { eur: null, off: null });
   for (const m of d.home.meters) m.month_eur = null;
@@ -363,4 +368,45 @@ test('machines at work and the laundry waiting, on the overview', () => {
   assert.match(html, /31 min left, over at/);
   assert.match(html, /The laundry is still inside/);
   assert.doesNotMatch(render(panel('home'), 'overview'), /Running now/);
+});
+
+test('Meters: the hours of the water, the gas by temperature, each meter and the subscribed power', () => {
+  const html = render(panel('home'), 'meters');
+  for (const text of ['Last 24 hours', 'Heating ', '126 L/day', 'House', 'Garden', '6 kVA would be enough', 'over 2 weeks at the same weather']) assert.ok(html.includes(text), text);
+  const leak = panel('home', (d) => { d.alerts = [{ kind: 'refill', severity: 'warning', use: '6 L' }, { kind: 'standby', severity: 'info', before: 90, after: 120 }]; });
+  const main = render(leak, 'meters').split('<main')[1];
+  assert.match(main, /It takes 6 L again and again/);
+  assert.doesNotMatch(main, /Standby use up/);
+  // A meter read once a day by a supplier: no hours, no model, nothing broken
+  const bare = panel('home', (d) => {
+    for (const i of d.utilities.items) Object.assign(i, { hours: null, heating: null, drift: null, by_meter: [], last_year: null, last_month: null, per_person: null, projected: null });
+    d.utilities.power = { verdict: null, days: 12, needed: 60, kva: 9 };
+  });
+  clean(render(bare, 'meters'), 'bare');
+});
+
+test('Budget: all energies, this year and the last, and the report', () => {
+  const p = panel('home');
+  let html = render(p, 'budget');
+  for (const text of ['December, all energies', '€295 expected', '€5 over budget', 'This year and the last', 'data-csv']) assert.ok(html.includes(text), text);
+  p._budgetView = 'report';
+  html = render(p, 'budget');
+  for (const text of ['Report of November 2026', '€58 under budget', 'Water heater', 'at the same weather']) assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html, /[+−]0%/);
+  // The first month of a home: no report, no comparison
+  const young = panel('home', (d) => { d.months = { rows: d.months.rows.slice(-1), report: null }; });
+  young._budgetView = 'report';
+  html = render(young, 'budget');
+  clean(html, 'young');
+  assert.doesNotMatch(html, /data-budget=|This year and the last/);
+});
+
+test('the CSV opens in the spreadsheet of the language', () => {
+  const [head, first, ...rest] = E.ehCsv(panel('home')).split('\r\n');
+  assert.equal(head, 'Month,Electricity (kWh),Electricity (EUR),Water (m³),Water (EUR),Gas (m³),Gas (EUR),Total (EUR)');
+  assert.match(first, /^2025-11,561\.5,/);
+  assert.equal(rest.length, 13);
+  const french = E.ehCsv(panel('home', (d) => { delete d.months.rows[0].gas; }, 'fr')).split('\r\n');
+  assert.match(french[0], /^Mois;/);
+  assert.match(french[1], /^2025-11;561,5;[\d,]+;[\d,]+;[\d,]+;;;[\d,]+$/);
 });

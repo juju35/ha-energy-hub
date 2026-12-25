@@ -23,6 +23,7 @@ import yaml
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import slugify
 
 from .config import MULTI_ROLES, BatteryConfig, ConsumerConfig, HubConfig, UnitConfig
 
@@ -214,6 +215,35 @@ def consumer_kind(entity_id: str | None) -> str:
     return next((kind for kind, pattern in CONSUMER_KIND_PATTERNS if pattern.search(object_id)), "other")
 
 
+# The machines whose cycles are followed.
+APPLIANCES = (
+    (
+        "dishwasher",
+        re.compile(r"lave_?vaisselle|dish_?wash|geschirrspul|spulmaschine|lavavaj|lavastov|vaatwas|zmywark|opvask"),
+    ),
+    (
+        "dryer",
+        re.compile(r"seche_?linge|(?<!hair_)dryer|trockner|secadora|asciugatrice|wasdroger|suszark|torktumlare"),
+    ),
+    (
+        "washing",
+        re.compile(
+            r"lave_?linge|machine_a_laver|wasch_?masch|washing|washer|lavadora|lavatrice|wasmachine|pralk|tvatt"
+        ),
+    ),
+    (
+        "cooking",
+        re.compile(rf"{_W0}(?:four|oven|hob|plaques?|cuisson|cuisiniere|horno|forno){_W1}|cooktop|backofen|kochfeld"),
+    ),
+)
+
+
+def appliance_kind(*names: str | None) -> str | None:
+    """washing, dryer, dishwasher or cooking, from the name or the entity of a consumer; None for anything else."""
+    text = slugify(" ".join(n.partition(".")[2] or n for n in names if n))
+    return next((kind for kind, pattern in APPLIANCES if pattern.search(text)), None)
+
+
 @dataclass(slots=True)
 class SourceInfo:
     """A source integration as the Settings tab shows it."""
@@ -254,6 +284,8 @@ class Installation:
     meter_statistics: dict[str, list[str]] = field(default_factory=dict)
     # Unit of the kinds known by statistics only.
     meter_units: dict[str, str] = field(default_factory=dict)
+    # What the user calls each water and gas meter, when there are several.
+    meter_names: dict[str, str] = field(default_factory=dict)
     # Strings or panels were found (even left out since: never produced yet), or the home produced these last days: a
     # detection that misses the solar source for a while does not turn a solar home into one without panels.
     produces: bool = False

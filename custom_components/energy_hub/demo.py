@@ -478,7 +478,10 @@ def backfill(history: History, now: datetime, lat: float, lon: float, days: int 
 # ---- a home without solar panels (``demo: true`` with ``view: home``)
 HOME_KVA = 9
 HOME_BUDGET = 210.0
+HOME_BUDGETS = {"water": 45.0, "gas": 60.0, "total": 290.0}
+HOME_OCCUPANTS = 2
 HOME_METER_PRICES = {"water": 4.2, "gas": 1.13}
+HOME_GARDEN = "sensor.demo_garden_water"
 # (key, name, kind, W while the home sleeps)
 HOME_CONSUMERS = (
     ("heat_pump", "Heat pump", "heat_pump", 0),
@@ -507,6 +510,8 @@ def home_installation() -> Installation:
         "water_meter": "sensor.demo_water_meter",
         "gas_meter": "sensor.demo_gas_meter",
     }
+    inst.more_meters = {"water": [HOME_GARDEN]}
+    inst.meter_names = {"sensor.demo_water_meter": "House", HOME_GARDEN: "Garden"}
     inst.tariff = {"contract": "tempo", "kva": HOME_KVA}
     inst.consumers = [
         ConsumerSource(key, name, "energy", power=f"sensor.demo_{key}_power", kind=kind)
@@ -539,7 +544,9 @@ class DemoHome:
 
     def __init__(self, now: datetime) -> None:
         self.awake = (now - timedelta(days=TV_AWAKE_DAYS)).date()
+        self.drifted = (now - timedelta(days=14)).date()
         self.water = 880.0
+        self.garden = 214.0
         self.gas = 12210.0
 
     def powers(self, local: datetime) -> dict[str, float]:
@@ -573,7 +580,11 @@ class DemoHome:
         hours = seconds / 3600
         use = _peak(h, 7.3, 0.8) + 0.4 * _peak(h, 12.5, 0.8) + _peak(h, 19.6, 1.3)
         self.water += 0.055 * use * hours * _rng(day, 13).uniform(0.7, 1.5)
-        self.gas += 0.36 * use * hours * _rng(day, 14).uniform(0.8, 1.3)
+        dry = _rng(day, 16).random() < 0.4 and 4 <= day.month <= 9
+        self.garden += 0.16 * _peak(h, 21, 0.5) * hours if dry else 0.0
+        # The hot water, and the boiler that helps the heat pump: more when it is cold, and more since a fortnight.
+        cold = max(18.0 - outdoor(day), 0.0) * (1.2 if day >= self.drifted else 1.0)
+        self.gas += (0.12 * use + 0.0042 * cold * _rng(day, 14).uniform(0.85, 1.15)) * hours
         colors = {day.isoformat(): tempo_color(day)}
         tomorrow = day + timedelta(days=1)
         tense = tempo_color(day) in ("white", "red")
@@ -595,6 +606,7 @@ class DemoHome:
                 "water": (round(self.water, 3), "m³"),
                 "gas": (round(self.gas, 2), "m³"),
             },
+            more_meters={("water", HOME_GARDEN): round(self.garden, 3)},
             outdoor_c=outdoor(day),
             grid_unit="VA",
         )

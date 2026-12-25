@@ -50,7 +50,13 @@ DEMO_YAML = {
     "installation": {"cost": 9800, "subsidy": 1140, "commissioned": "2023-04-12"},
 }
 
-HOME_YAML = {"demo": True, "view": "home", "budget": 210, "tariff": {"kva": 9, "water": 4.2, "gas": 1.13}}
+HOME_YAML = {
+    "demo": True,
+    "view": "home",
+    "budget": {"electricity": 210, "water": 45, "gas": 60, "total": 290},
+    "occupants": 2,
+    "tariff": {"kva": 9, "water": 4.2, "gas": 1.13},
+}
 
 PAGE = """<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;height:100%%;font-family:Roboto,Arial,sans-serif}

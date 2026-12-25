@@ -235,6 +235,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.cfg.kva = self.cfg.kva or demo.HOME_KVA
                 self.cfg.budget = self.cfg.budget or demo.HOME_BUDGET
                 self.cfg.meter_prices = self.cfg.meter_prices or dict(demo.HOME_METER_PRICES)
+                self.cfg.budgets = self.cfg.budgets or dict(demo.HOME_BUDGETS)
+                self.cfg.occupants = self.cfg.occupants or demo.HOME_OCCUPANTS
                 self._plant = await self.hass.async_add_executor_job(demo.backfill_home, self.history, now)
                 self._last_t = now.timestamp()
                 self.installation = demo.home_installation()
@@ -273,6 +275,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         }
         if dropped := drop_unused_units(inst, self.history.days, producing, unwired_strings(voltages)):
             _LOGGER.debug("Energy Hub: inputs that never produced left out: %s", dropped)
+        meters = [inst.roles.get("water_meter"), inst.roles.get("gas_meter")]
+        meters += [e for ids in inst.more_meters.values() for e in ids]
+        inst.meter_names = {e: state.name for e in meters if e and (state := self.hass.states.get(e))}
         self.installation = inst
         if inst.meter_statistics and "recorder" in self.hass.config.components:
             try:

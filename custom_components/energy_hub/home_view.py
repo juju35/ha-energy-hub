@@ -188,7 +188,7 @@ def _cached_off_kwh(history: History, key: str, offer: Offer | None, today: date
     return cache[key][1]
 
 
-def _day_eur(d: dict[str, Any], cfg: HubConfig, known: bool) -> float | None:
+def day_eur(d: dict[str, Any], cfg: HubConfig, known: bool) -> float | None:
     if not known:
         return None
     return d["import_eur"] if "import_eur" in d else d.get("import", 0.0) * cfg.import_price
@@ -211,7 +211,7 @@ def _periods(history: History, cfg: HubConfig, offer: Offer | None, known: bool,
     rows = []
     for k in keys:
         d = history.days[k]
-        rows.append((k, d.get("import", 0.0), _cached_off_kwh(history, k, offer, today), _day_eur(d, cfg, known)))
+        rows.append((k, d.get("import", 0.0), _cached_off_kwh(history, k, offer, today), day_eur(d, cfg, known)))
     months: dict[str, list[Any]] = {}
     for k, kwh, off, eur in rows:
         m = months.setdefault(k[:7], [0.0, None, None, 0.0])
@@ -241,7 +241,7 @@ def _periods(history: History, cfg: HubConfig, offer: Offer | None, known: bool,
 
 
 # ---- standby
-def _rise(nights: list[tuple[str, float]]) -> tuple[int, float, float] | None:
+def standby_rise(nights: list[tuple[str, float]]) -> tuple[int, float, float] | None:
     """The night the standby went up and stayed up: (index, W before, W since), or None."""
     best = None
     for i in range(STANDBY_NIGHTS_BEFORE, len(nights) - STANDBY_NIGHTS_AFTER + 1):
@@ -275,7 +275,7 @@ def _standby(history: History, inst: Installation, today: date, avg_price: float
     rest = max(watts - sum(i["w"] for i in items), 0.0)
     full = [d["import"] for k, d in history.days.items() if k < today.isoformat() and k >= keys[0] and d["import"] > 0]
     rise = None
-    if found := _rise(nights):
+    if found := standby_rise(nights):
         i, before, after = found
         gains = {}
         for c in inst.consumers:
@@ -317,7 +317,7 @@ def _ranking(
     total = sum(d.get("import", 0.0) for d in records)
     # Drawn from the grid: a battery gives part of the home's consumption back later.
     total = max(total, sum(d.get("load", 0.0) for d in records))
-    total_eur = sum(_day_eur(d, cfg, known) or 0.0 for d in records) if known else None
+    total_eur = sum(day_eur(d, cfg, known) or 0.0 for d in records) if known else None
     rows = []
 
     def add(key: str, kind: str, kwh: float, eur: float | None, name: str | None = None) -> None:
@@ -355,13 +355,13 @@ def _month(history: History, cfg: HubConfig, offer: Offer | None, known: bool, n
     points = []
     for n in range(1, today.day + 1):
         d = history.days.get(today.replace(day=n).isoformat())
-        spent += (_day_eur(d, cfg, known) or 0.0) if d else 0.0
+        spent += (day_eur(d, cfg, known) or 0.0) if d else 0.0
         points.append([n, _r(spent)])
     past = [k for k in sorted(history.days) if k < today.isoformat()][-PROJECTION_DAYS:]
     projected = None
     if len(past) >= PROJECTION_MIN_DAYS:
-        daily = mean(_day_eur(history.days[k], cfg, known) or 0.0 for k in past)
-        so_far = _day_eur(history.days[today.isoformat()], cfg, known) or 0.0
+        daily = mean(day_eur(history.days[k], cfg, known) or 0.0 for k in past)
+        so_far = day_eur(history.days[today.isoformat()], cfg, known) or 0.0
         # The days of the month without a record (Energy Hub installed since, Home Assistant off) cost something too.
         missing = sum(first.replace(day=n).isoformat() not in history.days for n in range(1, today.day))
         projected = spent + max(daily - so_far, 0.0) + daily * (length - today.day + missing)
@@ -471,7 +471,7 @@ def _meters(
         total = sum(used(k) or 0.0 for k in month)
         if kind == "electricity":
             unit = "kWh"
-            cost = sum(_day_eur(history.days.get(k) or {}, cfg, known) or 0.0 for k in month) if known else None
+            cost = sum(day_eur(history.days.get(k) or {}, cfg, known) or 0.0 for k in month) if known else None
         else:
             unit = unit or inst.meter_units.get(kind)
             cost = household.month_cost(history, inst, cfg, kind, today)
@@ -527,7 +527,7 @@ def build(
     recent = [d for k, d in history.days.items() if k < key][-30:]
     recent_kwh = sum(d.get("import", 0.0) for d in recent)
     avg_price = (
-        (sum(_day_eur(d, cfg, known) or 0.0 for d in recent) / recent_kwh if recent_kwh > 0.1 else tariff["price"])
+        (sum(day_eur(d, cfg, known) or 0.0 for d in recent) / recent_kwh if recent_kwh > 0.1 else tariff["price"])
         if known
         else None
     )
@@ -566,7 +566,7 @@ def build(
         else None,
         "today": {
             "kwh": _r(rec["import"]),
-            "eur": _r(_day_eur(rec, cfg, known)),
+            "eur": _r(day_eur(rec, cfg, known)),
             "off_share": _r(off / slots, 3) if off is not None and slots > 0.01 else None,
             "hours": _today_hours(rec, now),
             "yesterday": _hours(yesterday.get("imp48") if yesterday else None),
