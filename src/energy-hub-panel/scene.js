@@ -2,6 +2,7 @@
 // The illustrated header: the sky, the hills, the house (its solar panels, its battery or its Linky), the pylon and what
 // flows on its wire, and one element for the tab shown. On a dark theme the same scene is dimmed, windows and dots lit.
 import { EH_SCENE_DEFS, EH_TREE, ehAt, ehBattery, ehBatteryLevel, ehBush, ehClouds, ehHedge, ehHouse, ehLamp, ehLinky, ehLongere, ehPylon, ehTabElement, ehTurbine, ehVillage } from "./scene-parts.js";
+import { ehHouseholdElement, ehHouseholdLight, ehSmoke } from "./scene-tabs.js";
 
 /** The sky's two colours: top, bottom. */
 export const ehSceneSky = (m) => {
@@ -16,10 +17,10 @@ const ehQuad = ([a, b, c], t) => [0, 1].map((i) => (1 - t) ** 2 * a[i] + 2 * t *
 /**
  * m: dark, still (no animation), solar, producing, cloudy, sun (0-1 along its arc), alert, soc (null: no battery), charging,
  * discharging, flow (-1 sold, 0, 1 bought), hot (tense grid), led (the Linky's light), and for the tabs: tab, levels,
- * kinds, meters, shading, soiling.
+ * kinds, meters, shading, soiling, and heating, planner, uses (see ehHouseholdScene).
  */
 export const ehSceneDrawing = (m) => {
-  const element = ehTabElement(m);
+  const element = ehHouseholdElement(m) || ehTabElement(m);
   const battery = m.soc != null;
   const win = m.dark ? '#6d6a5c' : '#a9cfe6';
   let o = `<defs>${EH_SCENE_DEFS}</defs>`;
@@ -68,6 +69,7 @@ export const ehSceneDrawing = (m) => {
   // What gives light is drawn over the dimmed scene.
   if (m.dark) {
     o += '<g fill="#ffd75e"><circle cx="498" cy="60" r="22" fill="url(#ehs-glow)" opacity=".7"/><circle cx="552" cy="60" r="20" fill="url(#ehs-glow)" opacity=".7"/><path d="M488 53.2h9.2v12.7h-9.2zM498.9 53.2h9.2v12.7h-9.2zM544.7 53.2h7.5v12.7h-7.5zM553.9 53.2h7.5v12.7h-7.5z"/></g>';
+    if (element) o += ehAt(ehHouseholdLight(m), 268, 83, 0.97);
     if (battery) o += `<g transform="translate(${bx} 82)">${ehBatteryLevel(m.soc, m.charging)}</g>`;
     if (!m.solar) o += `<circle cx="596.5" cy="65" r="2" fill="${m.led}"/><path d="M586 54.5h11" stroke="#b9f08a" stroke-width="2.2" stroke-dasharray="2.2 1"/>`;
     if (!m.solar && !element) o += '<path d="M217.5 67h6.5v7h-6.5zM246 67h6.5v7h-6.5zM298 55.5h5.5v7h-5.5zM282 69h5.5v7h-5.5zM336.5 58.5h7v6h-7zM359 68.5h8.5v6.5h-8.5z" fill="#ffd75e" opacity=".9"/><circle cx="397" cy="35" r="14" fill="url(#ehs-glow)"/><path d="M392 31H402L400 36H393Z" fill="#ffe28a"/>';
@@ -75,6 +77,7 @@ export const ehSceneDrawing = (m) => {
   } else if (m.producing && !m.cloudy) {
     o += `<path d="M516 29L520 29L530 40H525ZM537 29H540L550 40H546Z" fill="#fff" opacity=".55">${m.still ? '' : '<animate attributeName="opacity" values=".1;.75;.1" dur="3.2s" repeatCount="indefinite"/>'}</path>`;
   }
+  o += ehSmoke(m);
   // Dots along a path: moving from its start to its end, or still at fixed places.
   const dots = (pts, colour, n, r, seconds) => {
     let out = '';

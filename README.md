@@ -46,7 +46,7 @@ A ready-made sidebar panel (no dashboard to build), with these tabs in a home wi
 
 And also:
 
-- An **illustrated header** that follows the moment (sun, clouds, battery level, tariff period, tense grid, alerts) and the tab: solar field, batteries, piggy bank, meters…
+- An **illustrated header** that follows the moment (sun, clouds, battery level, tariff period, tense grid, alerts) and the tab: solar field, batteries, piggy bank, meters, boiler and tank, tariff clock…
 - **Automatic detection** from the Energy dashboard and 27 integration profiles; YAML to override anything
 - **Loss detection** using proven PV monitoring methods (see [How it works](#how-it-works))
 - **Large consumers** (EV charger, heat pump, water heater…) shown apart, each with its own tariff if needed

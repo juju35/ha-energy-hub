@@ -277,8 +277,10 @@ test('the scene changes with the tab and shows only what there is', () => {
     return E.ehSceneDrawing(E.ehSceneModel(p, E.ehHeaderState(p)));
   };
   const tabs = E.EH_TABS.map(([tab]) => scene('solar', tab));
-  // Overview and Settings share the base scene; the four others have their own
-  assert.equal(new Set(tabs).size, 5);
+  // Overview and Settings share the base scene; every other tab has its own
+  assert.equal(new Set(tabs).size, E.EH_TABS.length - 1);
+  const home = E.EH_HOME_TABS.map(([tab]) => scene('home', tab));
+  assert.ok(new Set(home).size >= E.EH_HOME_TABS.length - 2);
   const cabinets = (svg) => svg.match(/height="50" rx="4"/g)?.length ?? 0;
   assert.equal(cabinets(scene('solar', 'batteries')), 3);
   const warnings = (svg) => svg.match(/M0 -8L8\.5 6\.5/g)?.length ?? 0;
@@ -291,6 +293,31 @@ test('the scene changes with the tab and shows only what there is', () => {
   assert.match(scene('home', 'overview'), /animateMotion/);
   const p = panel('home');
   assert.doesNotMatch(E.ehSceneDrawing({ ...E.ehSceneModel(p, E.ehHeaderState(p)), still: true }), /<animate/);
+});
+
+test('the scenes of Heating, Planner and Uses tell the truth of the home', () => {
+  const scene = (tab, change) => {
+    const p = panel('home', change);
+    p._tab = tab;
+    return E.ehSceneDrawing(E.ehSceneModel(p, E.ehHeaderState(p)));
+  };
+  const has = (svg, ...parts) => parts.map((x) => svg.includes(x));
+  const [flame, clip, fan, smoke] = ['#ff8a1f', 'ehs-tankclip', '#3c4956', 'cx="507"'];
+  // Gas on a cold day: the boiler burns, the chimney smokes, no tank
+  assert.deepEqual(has(scene('heating'), flame, clip, fan, smoke), [true, false, false, true]);
+  const tank = (d) => { d.heating.tank = { share: 0.38 }; };
+  assert.ok(scene('heating', tank).includes(clip) && scene('heating', tank).includes('38'));
+  const mild = (d) => { d.heating.week[0].temp = 19; };
+  assert.deepEqual(has(scene('heating', mild), flame, smoke), [false, false]);
+  const electric = (d) => { d.heating.items = d.heating.items.filter((i) => i.kind !== 'gas'); };
+  assert.deepEqual(has(scene('heating', electric), flame, fan, smoke), [false, true, false]);
+  assert.ok(!scene('heating', (d) => { electric(d); d.consumers = []; }).includes(fan));
+  // The laundry waits for its hour, unless nothing is worth waiting for
+  assert.match(scene('planner'), /22:00|10:00/);
+  assert.doesNotMatch(scene('planner', (d) => { d.planner.machines = []; }), /22:00|10:00/);
+  // A room lights up with a machine at work; the bathroom never does
+  const lit = (kind) => (scene('usages', (d) => { d.appliances = kind ? [{ kind, running: true }] : []; }).match(/#fff0bf/g) || []).length;
+  assert.deepEqual([lit(), lit('washing'), lit('cooking'), lit('shower')], [0, 1, 1, 0]);
 });
 
 test('a battery whose level is unknown shows a dash, not 0 %', () => {

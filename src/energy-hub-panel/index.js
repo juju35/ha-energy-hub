@@ -6,6 +6,7 @@ import "./colours-helpers.js";
 import "./flow-portrait.js";
 import "./phone.js";
 import "./scene-parts.js";
+import "./scene-tabs.js";
 import "./scene.js";
 import "./header.js";
 import "./energies-view.js";

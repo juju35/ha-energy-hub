@@ -119,7 +119,7 @@ const EH_MONEY = (() => {
 })();
 
 // Drawn side by side and centred in the 192 px of the element: [markup, width] of those there are.
-const ehRow = (parts, gap) => {
+export const ehRow = (parts, gap) => {
   const width = parts.reduce((a, [, w]) => a + w + gap, -gap);
   let x = 96 - width / 2;
   return parts.map(([svg, w]) => {
@@ -130,7 +130,7 @@ const ehRow = (parts, gap) => {
 };
 
 // The large consumers there are: heat pump (or air conditioning), water heater, charger and car.
-const EH_APPLIANCES = {
+export const EH_APPLIANCES = {
   heat_pump: ['<path d="M6 0V-4M48 0V-4" stroke="#6d7884" stroke-width="5"/><rect y="-42" width="55" height="39" rx="3" fill="#eef2f5" stroke="#a9b5c1"/><circle cx="21" cy="-22.5" r="16" fill="#3c4956"/><g fill="#93a2b1">' + [0, 72, 144, 216, 288].map((a) => `<path d="M0 0Q3 -9 0 -14Q-8 -11 0 0Z" transform="translate(21 -22.5) rotate(${a})"/>`).join('') + '</g><g fill="none" stroke="#dfe6ec" stroke-width=".8"><circle cx="21" cy="-22.5" r="5"/><circle cx="21" cy="-22.5" r="10"/><path d="M5 -22.5H37M21 -38.5V-6.5"/></g><circle cx="21" cy="-22.5" r="2.6" fill="#dfe6ec"/><path d="M42 -36h9M42 -32h9M42 -28h9M42 -24h9" stroke="#b9c4ce" stroke-width="1.5"/><circle cx="46.5" cy="-10" r="1.8" fill="#22b07d"/>', 55],
   water_heater: ['<path d="M5 0V-6M23 0V-6" stroke="#6d7884" stroke-width="3"/><rect y="-56" width="28" height="51" rx="9" fill="url(#ehs-tank)" stroke="#a9b5c1"/><path d="M0 -44H28M0 -16H28" stroke="#cbd4dc"/><rect x="8.5" y="-38" width="11" height="7" rx="1.2" fill="#2b3947"/><path d="M10.5 -34.5h5" stroke="#ff9a57" stroke-width="1.6"/><circle cx="14" cy="-23" r="3.6" fill="#fff" stroke="#a9b5c1"/><path d="M14 -23l1.8 -1.9" stroke="#d2452f"/><path d="M8 -56V-62M20 -56V-62" stroke="#c9783a" stroke-width="2.4"/>', 28],
   ev_charger: ['<rect y="-36" width="14" height="36" rx="3.5" fill="#3a4654"/><rect x="2.5" y="-32" width="9" height="8" rx="1.2" fill="#7fe3b0"/><path d="M7.5 -31l-2.5 3.6h2.2l-.8 2.4l2.7 -3.5h-2.2z" fill="#1f3b30"/><path d="M14 -18Q24 -17 22 -8Q22 -1 32 -12" stroke="#1f2833" stroke-width="2" fill="none"/><g transform="translate(28 0)"><path d="M0 -7V-15Q1 -19 7 -20L15 -29Q17 -31 21 -31H36Q40 -31 43 -28L51 -20Q61 -19 63 -14V-7Z" fill="#e9eef3" stroke="#aab6c2"/><path d="M15 -20L21 -27.5H28V-20ZM31 -27.5H37Q39 -27.5 41 -25.5L46 -20H31Z" fill="#5f7f9c"/><g fill="#1c1f24"><circle cx="14" cy="-6" r="6"/><circle cx="49" cy="-6" r="6"/></g><g fill="#c3ccd5"><circle cx="14" cy="-6" r="2.6"/><circle cx="49" cy="-6" r="2.6"/></g><path d="M60 -15h3" stroke="#ff6a5c" stroke-width="2"/></g>', 91],
