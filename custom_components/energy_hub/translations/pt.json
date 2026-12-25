@@ -44,7 +44,10 @@
           "tariff_color_next": "Cor do dia seguinte",
           "ecowatt": "EcoWatt, um por dia",
           "water_meter": "Contador de água",
-          "gas_meter": "Contador de gás"
+          "gas_meter": "Contador de gás",
+          "forecast_energy_tomorrow": "Energia solar prevista amanhã",
+          "price_forecast": "Preços horários futuros",
+          "outdoor_temperature": "Temperatura exterior"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Alertas"
+      },
+      "price": {
+        "name": "Preço da eletricidade"
+      },
+      "next_offpeak": {
+        "name": "Próximas horas de vazio"
+      },
+      "cost_today": {
+        "name": "Custo da eletricidade hoje"
+      },
+      "month_cost": {
+        "name": "Custo da eletricidade este mês"
+      },
+      "month_forecast": {
+        "name": "Previsão da eletricidade este mês"
+      },
+      "standby": {
+        "name": "Consumo em repouso"
+      },
+      "surplus": {
+        "name": "Excedente solar"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Previsão solar amanhã"
+      },
+      "water_today": {
+        "name": "Água hoje"
+      },
+      "water_month_cost": {
+        "name": "Custo da água este mês"
+      },
+      "water_month_forecast": {
+        "name": "Previsão da água este mês"
+      },
+      "gas_today": {
+        "name": "Gás hoje"
+      },
+      "gas_month_cost": {
+        "name": "Custo do gás este mês"
+      },
+      "gas_month_forecast": {
+        "name": "Previsão do gás este mês"
+      },
+      "total_month_forecast": {
+        "name": "Previsão de todas as energias este mês"
+      },
+      "price_level": {
+        "name": "Nível de preço",
+        "state": {
+          "cheap": "Barato",
+          "normal": "Normal",
+          "dear": "Caro"
+        }
+      },
+      "heating_week": {
+        "name": "Aquecimento, próximos 7 dias"
+      },
+      "tank_order": {
+        "name": "Depósito de aquecimento: encomendar antes de"
+      },
+      "soiling_loss": {
+        "name": "Perda por sujidade"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Fuga de água"
+      },
+      "offpeak": {
+        "name": "Horas de vazio"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "Uma fonte do Energy Hub deixou de atualizar: {entities}"
+    },
+    "alert_leak": {
+      "message": "Pode haver uma fuga de água: pelo menos {use} por hora, sem parar há {hours} horas."
+    },
+    "alert_unusual_water": {
+      "message": "Consumo de água invulgar: {use} num dia em vez de {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Consumo de gás invulgar: {use} num dia em vez de {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "O aquecimento gasta {ratio} % mais do que o habitual com este tempo."
+    },
+    "alert_budget": {
+      "message": "O mês caminha para {eur} acima do orçamento."
+    },
+    "alert_standby": {
+      "message": "O consumo em repouso passou de {before} W para {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Amanhã é um dia a preço alto: {price} por kWh nas horas de ponta."
+    },
+    "alert_power": {
+      "message": "Perto da potência contratada: {kw} kW em uso de {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "Um autoclismo pode estar a perder água: consome {use} repetidamente."
+    },
+    "alert_long_flow": {
+      "message": "A água corre há {hours} horas."
+    },
+    "alert_laundry": {
+      "message": "{name}: a roupa está pronta e ainda lá dentro."
+    },
+    "not_loaded": {
+      "message": "O Energy Hub não está carregado."
+    },
+    "no_price": {
+      "message": "Nenhum preço conhecido para as próximas horas: indique o seu contrato ou uma entidade de preços horários."
+    },
+    "alert_tank": {
+      "message": "O depósito de aquecimento atinge a reserva por volta de {day}: é altura de encomendar."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} gasta {ratio} % mais do que o habitual há duas semanas."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Melhor momento",
+      "description": "Encontra o momento mais barato das próximas 24 horas para ligar um aparelho, a partir do preço de cada meia hora, do excedente solar previsto e do EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Duração",
+          "description": "Quanto tempo o aparelho funciona."
+        },
+        "energy": {
+          "name": "Energia",
+          "description": "O que consome nesse tempo."
+        },
+        "before": {
+          "name": "Terminado antes das",
+          "description": "A hora a que tem de estar terminado."
+        }
+      }
     }
   }
 }

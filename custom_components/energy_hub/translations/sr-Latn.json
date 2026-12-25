@@ -44,7 +44,10 @@
           "tariff_color_next": "Boja narednog dana",
           "ecowatt": "EcoWatt, jedan po danu",
           "water_meter": "Vodomer",
-          "gas_meter": "Gasno brojilo"
+          "gas_meter": "Gasno brojilo",
+          "forecast_energy_tomorrow": "Prognoza solarne energije za sutra",
+          "price_forecast": "Buduće satne cene",
+          "outdoor_temperature": "Spoljna temperatura"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Upozorenja"
+      },
+      "price": {
+        "name": "Cena struje"
+      },
+      "next_offpeak": {
+        "name": "Sledeća niža tarifa"
+      },
+      "cost_today": {
+        "name": "Trošak struje danas"
+      },
+      "month_cost": {
+        "name": "Trošak struje ovog meseca"
+      },
+      "month_forecast": {
+        "name": "Prognoza struje ovog meseca"
+      },
+      "standby": {
+        "name": "Potrošnja u pripravnosti"
+      },
+      "surplus": {
+        "name": "Solarni višak"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Solarna prognoza za sutra"
+      },
+      "water_today": {
+        "name": "Voda danas"
+      },
+      "water_month_cost": {
+        "name": "Trošak vode ovog meseca"
+      },
+      "water_month_forecast": {
+        "name": "Prognoza vode ovog meseca"
+      },
+      "gas_today": {
+        "name": "Gas danas"
+      },
+      "gas_month_cost": {
+        "name": "Trošak gasa ovog meseca"
+      },
+      "gas_month_forecast": {
+        "name": "Prognoza gasa ovog meseca"
+      },
+      "total_month_forecast": {
+        "name": "Prognoza svih energija ovog meseca"
+      },
+      "price_level": {
+        "name": "Nivo cene",
+        "state": {
+          "cheap": "Jeftino",
+          "normal": "Normalno",
+          "dear": "Skupo"
+        }
+      },
+      "heating_week": {
+        "name": "Grejanje, narednih 7 dana"
+      },
+      "tank_order": {
+        "name": "Rezervoar za grejanje: poručiti pre"
+      },
+      "soiling_loss": {
+        "name": "Gubitak zbog prljavštine"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Curenje vode"
+      },
+      "offpeak": {
+        "name": "Niža tarifa"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "Izvor Energy Hub-a se više ne ažurira: {entities}"
+    },
+    "alert_leak": {
+      "message": "Voda možda curi: najmanje {use} na sat, bez prekida već {hours} sati."
+    },
+    "alert_unusual_water": {
+      "message": "Neuobičajena potrošnja vode: {use} za dan umesto {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Neuobičajena potrošnja gasa: {use} za dan umesto {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "Grejanje troši {ratio} % više nego obično po ovom vremenu."
+    },
+    "alert_budget": {
+      "message": "Mesec ide ka {eur} iznad budžeta."
+    },
+    "alert_standby": {
+      "message": "Potrošnja u pripravnosti porasla je sa {before} W na {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Sutra je dan po visokoj ceni: {price} po kWh u višoj tarifi."
+    },
+    "alert_power": {
+      "message": "Blizu ugovorene snage: povučeno {kw} kW od {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "Vodokotlić možda curi: uzima {use} iznova i iznova."
+    },
+    "alert_long_flow": {
+      "message": "Voda teče već {hours} sati."
+    },
+    "alert_laundry": {
+      "message": "{name}: veš je gotov i još je unutra."
+    },
+    "not_loaded": {
+      "message": "Energy Hub nije učitan."
+    },
+    "no_price": {
+      "message": "Nije poznata cena za naredne sate: podesite ugovor ili entitet sa satnim cenama."
+    },
+    "alert_tank": {
+      "message": "Rezervoar za grejanje dostiže rezervu oko {day}: vreme je za porudžbinu."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} već dve nedelje troši {ratio} % više nego obično."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Najbolje vreme",
+      "description": "Pronalazi najjeftiniji trenutak u naredna 24 sata za rad uređaja, na osnovu cene svakih pola sata, očekivanog solarnog viška i EcoWatt-a.",
+      "fields": {
+        "duration": {
+          "name": "Trajanje",
+          "description": "Koliko dugo uređaj radi."
+        },
+        "energy": {
+          "name": "Energija",
+          "description": "Koliko troši za to vreme."
+        },
+        "before": {
+          "name": "Gotovo pre",
+          "description": "Vreme do kog mora biti gotovo."
+        }
+      }
     }
   }
 }

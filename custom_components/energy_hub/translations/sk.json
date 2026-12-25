@@ -44,7 +44,10 @@
           "tariff_color_next": "Farba nasledujúceho dňa",
           "ecowatt": "EcoWatt, jeden na deň",
           "water_meter": "Vodomer",
-          "gas_meter": "Plynomer"
+          "gas_meter": "Plynomer",
+          "forecast_energy_tomorrow": "Predpoveď solárnej energie na zajtra",
+          "price_forecast": "Budúce hodinové ceny",
+          "outdoor_temperature": "Vonkajšia teplota"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Upozornenia"
+      },
+      "price": {
+        "name": "Cena elektriny"
+      },
+      "next_offpeak": {
+        "name": "Najbližšia nízka tarifa"
+      },
+      "cost_today": {
+        "name": "Náklady na elektrinu dnes"
+      },
+      "month_cost": {
+        "name": "Náklady na elektrinu tento mesiac"
+      },
+      "month_forecast": {
+        "name": "Predpoveď elektriny na tento mesiac"
+      },
+      "standby": {
+        "name": "Pohotovostná spotreba"
+      },
+      "surplus": {
+        "name": "Solárne prebytky"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Solárna predpoveď na zajtra"
+      },
+      "water_today": {
+        "name": "Voda dnes"
+      },
+      "water_month_cost": {
+        "name": "Náklady na vodu tento mesiac"
+      },
+      "water_month_forecast": {
+        "name": "Predpoveď vody na tento mesiac"
+      },
+      "gas_today": {
+        "name": "Plyn dnes"
+      },
+      "gas_month_cost": {
+        "name": "Náklady na plyn tento mesiac"
+      },
+      "gas_month_forecast": {
+        "name": "Predpoveď plynu na tento mesiac"
+      },
+      "total_month_forecast": {
+        "name": "Predpoveď všetkých energií na tento mesiac"
+      },
+      "price_level": {
+        "name": "Cenová úroveň",
+        "state": {
+          "cheap": "Lacno",
+          "normal": "Normálne",
+          "dear": "Draho"
+        }
+      },
+      "heating_week": {
+        "name": "Kúrenie, najbližších 7 dní"
+      },
+      "tank_order": {
+        "name": "Nádrž na kúrenie: objednať pred"
+      },
+      "soiling_loss": {
+        "name": "Strata znečistením"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Únik vody"
+      },
+      "offpeak": {
+        "name": "Nízka tarifa"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "Zdroj Energy Hub sa prestal aktualizovať: {entities}"
+    },
+    "alert_leak": {
+      "message": "Možný únik vody: najmenej {use} za hodinu, bez prestávky už {hours} h."
+    },
+    "alert_unusual_water": {
+      "message": "Nezvyčajná spotreba vody: {use} za deň namiesto {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Nezvyčajná spotreba plynu: {use} za deň namiesto {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "Kúrenie spotrebuje o {ratio} % viac ako zvyčajne pri tomto počasí."
+    },
+    "alert_budget": {
+      "message": "Mesiac smeruje k prekročeniu rozpočtu o {eur}."
+    },
+    "alert_standby": {
+      "message": "Pohotovostná spotreba sa zmenila z {before} W na {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Zajtra je deň s vysokou cenou: {price} za kWh vo vysokej tarife."
+    },
+    "alert_power": {
+      "message": "Blízko dohodnutého výkonu: odoberaných {kw} kW z {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "Splachovač možno preteká: znova a znova berie {use}."
+    },
+    "alert_long_flow": {
+      "message": "Voda tečie už {hours} h."
+    },
+    "alert_laundry": {
+      "message": "{name}: bielizeň je hotová a stále vnútri."
+    },
+    "not_loaded": {
+      "message": "Energy Hub nie je načítaný."
+    },
+    "no_price": {
+      "message": "Pre najbližšie hodiny nie je známa žiadna cena: nastavte zmluvu alebo entitu s hodinovými cenami."
+    },
+    "alert_tank": {
+      "message": "Nádrž na kúrenie dosiahne rezervu okolo {day}: čas objednať."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} už dva týždne spotrebuje o {ratio} % viac ako zvyčajne."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Najlepší čas",
+      "description": "Nájde najlacnejší okamih najbližších 24 hodín na spustenie spotrebiča podľa ceny každej polhodiny, očakávaných solárnych prebytkov a EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Trvanie",
+          "description": "Ako dlho spotrebič beží."
+        },
+        "energy": {
+          "name": "Energia",
+          "description": "Koľko za ten čas spotrebuje."
+        },
+        "before": {
+          "name": "Hotovo pred",
+          "description": "Čas, do ktorého musí byť hotovo."
+        }
+      }
     }
   }
 }

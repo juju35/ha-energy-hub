@@ -44,7 +44,10 @@
           "tariff_color_next": "Barva naslednjega dne",
           "ecowatt": "EcoWatt, eden na dan",
           "water_meter": "Vodomer",
-          "gas_meter": "Plinomer"
+          "gas_meter": "Plinomer",
+          "forecast_energy_tomorrow": "Napoved sončne energije za jutri",
+          "price_forecast": "Prihodnje urne cene",
+          "outdoor_temperature": "Zunanja temperatura"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Opozorila"
+      },
+      "price": {
+        "name": "Cena elektrike"
+      },
+      "next_offpeak": {
+        "name": "Naslednja nižja tarifa"
+      },
+      "cost_today": {
+        "name": "Strošek elektrike danes"
+      },
+      "month_cost": {
+        "name": "Strošek elektrike ta mesec"
+      },
+      "month_forecast": {
+        "name": "Napoved elektrike ta mesec"
+      },
+      "standby": {
+        "name": "Poraba v pripravljenosti"
+      },
+      "surplus": {
+        "name": "Sončni presežek"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Sončna napoved za jutri"
+      },
+      "water_today": {
+        "name": "Voda danes"
+      },
+      "water_month_cost": {
+        "name": "Strošek vode ta mesec"
+      },
+      "water_month_forecast": {
+        "name": "Napoved vode ta mesec"
+      },
+      "gas_today": {
+        "name": "Plin danes"
+      },
+      "gas_month_cost": {
+        "name": "Strošek plina ta mesec"
+      },
+      "gas_month_forecast": {
+        "name": "Napoved plina ta mesec"
+      },
+      "total_month_forecast": {
+        "name": "Napoved vseh energij ta mesec"
+      },
+      "price_level": {
+        "name": "Raven cene",
+        "state": {
+          "cheap": "Poceni",
+          "normal": "Normalno",
+          "dear": "Drago"
+        }
+      },
+      "heating_week": {
+        "name": "Ogrevanje, naslednjih 7 dni"
+      },
+      "tank_order": {
+        "name": "Rezervoar za ogrevanje: naročite pred"
+      },
+      "soiling_loss": {
+        "name": "Izguba zaradi umazanije"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Puščanje vode"
+      },
+      "offpeak": {
+        "name": "Nižja tarifa"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "Vir Energy Hub se ne posodablja več: {entities}"
+    },
+    "alert_leak": {
+      "message": "Voda morda pušča: vsaj {use} na uro, brez prekinitve že {hours} h."
+    },
+    "alert_unusual_water": {
+      "message": "Neobičajna poraba vode: {use} v dnevu namesto {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Neobičajna poraba plina: {use} v dnevu namesto {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "Ogrevanje porabi {ratio} % več kot običajno ob takem vremenu."
+    },
+    "alert_budget": {
+      "message": "Mesec gre proti {eur} čez proračun."
+    },
+    "alert_standby": {
+      "message": "Poraba v pripravljenosti je narasla s {before} W na {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Jutri je dan po visoki ceni: {price} na kWh v višji tarifi."
+    },
+    "alert_power": {
+      "message": "Blizu dogovorjene moči: v uporabi {kw} kW od {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "Kotliček morda pušča: znova in znova vzame {use}."
+    },
+    "alert_long_flow": {
+      "message": "Voda teče že {hours} h."
+    },
+    "alert_laundry": {
+      "message": "{name}: perilo je končano in še vedno notri."
+    },
+    "not_loaded": {
+      "message": "Energy Hub ni naložen."
+    },
+    "no_price": {
+      "message": "Za prihodnje ure ni znane cene: nastavite pogodbo ali entiteto z urnimi cenami."
+    },
+    "alert_tank": {
+      "message": "Rezervoar za ogrevanje doseže rezervo okoli {day}: čas za naročilo."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} že dva tedna porabi {ratio} % več kot običajno."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Najboljši čas",
+      "description": "Poišče najcenejši trenutek v naslednjih 24 urah za zagon naprave glede na ceno vsake pol ure, pričakovani sončni presežek in EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Trajanje",
+          "description": "Kako dolgo naprava deluje."
+        },
+        "energy": {
+          "name": "Energija",
+          "description": "Koliko porabi v tem času."
+        },
+        "before": {
+          "name": "Končano pred",
+          "description": "Čas, do katerega mora biti končano."
+        }
+      }
     }
   }
 }

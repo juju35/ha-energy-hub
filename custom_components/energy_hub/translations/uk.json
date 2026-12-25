@@ -44,7 +44,10 @@
           "tariff_color_next": "Колір наступного дня",
           "ecowatt": "EcoWatt, по одному на день",
           "water_meter": "Лічильник води",
-          "gas_meter": "Лічильник газу"
+          "gas_meter": "Лічильник газу",
+          "forecast_energy_tomorrow": "Прогноз сонячної енергії на завтра",
+          "price_forecast": "Погодинні ціни наперед",
+          "outdoor_temperature": "Зовнішня температура"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Сповіщення"
+      },
+      "price": {
+        "name": "Ціна електрики"
+      },
+      "next_offpeak": {
+        "name": "Наступні пільгові години"
+      },
+      "cost_today": {
+        "name": "Вартість електрики сьогодні"
+      },
+      "month_cost": {
+        "name": "Вартість електрики за цей місяць"
+      },
+      "month_forecast": {
+        "name": "Прогноз електрики на цей місяць"
+      },
+      "standby": {
+        "name": "Витрата в режимі очікування"
+      },
+      "surplus": {
+        "name": "Сонячний надлишок"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Сонячний прогноз на завтра"
+      },
+      "water_today": {
+        "name": "Вода сьогодні"
+      },
+      "water_month_cost": {
+        "name": "Вартість води за цей місяць"
+      },
+      "water_month_forecast": {
+        "name": "Прогноз води на цей місяць"
+      },
+      "gas_today": {
+        "name": "Газ сьогодні"
+      },
+      "gas_month_cost": {
+        "name": "Вартість газу за цей місяць"
+      },
+      "gas_month_forecast": {
+        "name": "Прогноз газу на цей місяць"
+      },
+      "total_month_forecast": {
+        "name": "Прогноз усіх енергій на цей місяць"
+      },
+      "price_level": {
+        "name": "Рівень ціни",
+        "state": {
+          "cheap": "Дешево",
+          "normal": "Нормально",
+          "dear": "Дорого"
+        }
+      },
+      "heating_week": {
+        "name": "Опалення, найближчі 7 днів"
+      },
+      "tank_order": {
+        "name": "Паливний бак: замовити до"
+      },
+      "soiling_loss": {
+        "name": "Wрати через забруднення"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Витік води"
+      },
+      "offpeak": {
+        "name": "Пільгові години"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "Джерело Energy Hub перестало оновлюватися: {entities}"
+    },
+    "alert_leak": {
+      "message": "Можливий витік води: щонайменше {use} на годину, без зупинки вже {hours} год."
+    },
+    "alert_unusual_water": {
+      "message": "Незвична витрата води: {use} за день замість {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Незвична витрата газу: {use} за день замість {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "Опалення витрачає на {ratio} % більше, ніж зазвичай за такої погоди."
+    },
+    "alert_budget": {
+      "message": "Місяць іде до перевищення бюджету на {eur}."
+    },
+    "alert_standby": {
+      "message": "Витрата в режимі очікування зросла з {before} W до {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Завтра день із високою ціною: {price} за kWh у години пік."
+    },
+    "alert_power": {
+      "message": "Близько до договірної потужності: використовується {kw} kW із {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "Можливо, підтікає бачок: він знову і знову бере {use}."
+    },
+    "alert_long_flow": {
+      "message": "Вода тече вже {hours} год."
+    },
+    "alert_laundry": {
+      "message": "{name}: білизна готова й досі всередині."
+    },
+    "not_loaded": {
+      "message": "Energy Hub не завантажено."
+    },
+    "no_price": {
+      "message": "На найближчі години ціна невідома: укажіть договір або об’єкт із погодинними цінами."
+    },
+    "alert_tank": {
+      "message": "Паливний бак сягне резерву приблизно {day}: час замовляти."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} уже два тижні витрачає на {ratio} % більше, ніж зазвичай."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Найкращий час",
+      "description": "Знаходить найдешевший момент у найближчі 24 години для запуску приладу за ціною кожної півгодини, очікуваним сонячним надлишком та EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Тривалість",
+          "description": "Скільки часу працює прилад."
+        },
+        "energy": {
+          "name": "Енергія",
+          "description": "Скільки він витрачає за цей час."
+        },
+        "before": {
+          "name": "Закінчити до",
+          "description": "Час, до якого все має бути готово."
+        }
+      }
     }
   }
 }

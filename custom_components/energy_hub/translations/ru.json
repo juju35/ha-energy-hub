@@ -44,7 +44,10 @@
           "tariff_color_next": "Цвет следующего дня",
           "ecowatt": "EcoWatt, по одному на день",
           "water_meter": "Счётчик воды",
-          "gas_meter": "Счётчик газа"
+          "gas_meter": "Счётчик газа",
+          "forecast_energy_tomorrow": "Прогноз солнечной энергии на завтра",
+          "price_forecast": "Почасовые цены на будущее",
+          "outdoor_temperature": "Наружная температура"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Оповещения"
+      },
+      "price": {
+        "name": "Цена электричества"
+      },
+      "next_offpeak": {
+        "name": "Следующие льготные часы"
+      },
+      "cost_today": {
+        "name": "Стоимость электричества сегодня"
+      },
+      "month_cost": {
+        "name": "Стоимость электричества за этот месяц"
+      },
+      "month_forecast": {
+        "name": "Прогноз электричества на этот месяц"
+      },
+      "standby": {
+        "name": "Расход в режиме ожидания"
+      },
+      "surplus": {
+        "name": "Солнечный излишек"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Солнечный прогноз на завтра"
+      },
+      "water_today": {
+        "name": "Вода сегодня"
+      },
+      "water_month_cost": {
+        "name": "Стоимость воды за этот месяц"
+      },
+      "water_month_forecast": {
+        "name": "Прогноз воды на этот месяц"
+      },
+      "gas_today": {
+        "name": "Газ сегодня"
+      },
+      "gas_month_cost": {
+        "name": "Стоимость газа за этот месяц"
+      },
+      "gas_month_forecast": {
+        "name": "Прогноз газа на этот месяц"
+      },
+      "total_month_forecast": {
+        "name": "Прогноз всех энергий на этот месяц"
+      },
+      "price_level": {
+        "name": "Уровень цены",
+        "state": {
+          "cheap": "Дёшево",
+          "normal": "Нормально",
+          "dear": "Дорого"
+        }
+      },
+      "heating_week": {
+        "name": "Отопление, ближайшие 7 дней"
+      },
+      "tank_order": {
+        "name": "Топливный бак: заказать до"
+      },
+      "soiling_loss": {
+        "name": "Потери из-за загрязнения"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Утечка воды"
+      },
+      "offpeak": {
+        "name": "Льготные часы"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "Источник Energy Hub перестал обновляться: {entities}"
+    },
+    "alert_leak": {
+      "message": "Возможна утечка воды: не менее {use} в час, без остановки уже {hours} ч."
+    },
+    "alert_unusual_water": {
+      "message": "Необычный расход воды: {use} за день вместо {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Необычный расход газа: {use} за день вместо {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "Отопление расходует на {ratio} % больше обычного при такой погоде."
+    },
+    "alert_budget": {
+      "message": "Месяц идёт к превышению бюджета на {eur}."
+    },
+    "alert_standby": {
+      "message": "Расход в режиме ожидания вырос с {before} W до {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Завтра день с высокой ценой: {price} за kWh в часы пик."
+    },
+    "alert_power": {
+      "message": "Близко к договорной мощности: используется {kw} kW из {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "Возможно, подтекает бачок: он снова и снова берёт {use}."
+    },
+    "alert_long_flow": {
+      "message": "Вода течёт уже {hours} ч."
+    },
+    "alert_laundry": {
+      "message": "{name}: бельё готово и всё ещё внутри."
+    },
+    "not_loaded": {
+      "message": "Energy Hub не загружен."
+    },
+    "no_price": {
+      "message": "На ближайшие часы цена неизвестна: укажите договор или объект с почасовыми ценами."
+    },
+    "alert_tank": {
+      "message": "Топливный бак достигнет резерва примерно {day}: пора заказывать."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} уже две недели расходует на {ratio} % больше обычного."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Лучшее время",
+      "description": "Находит самый дешёвый момент в ближайшие 24 часа для запуска прибора по цене каждого получаса, ожидаемому солнечному излишку и EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Длительность",
+          "description": "Сколько времени работает прибор."
+        },
+        "energy": {
+          "name": "Энергия",
+          "description": "Сколько он расходует за это время."
+        },
+        "before": {
+          "name": "Закончить до",
+          "description": "Время, к которому всё должно быть готово."
+        }
+      }
     }
   }
 }

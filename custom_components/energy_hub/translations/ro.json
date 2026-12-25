@@ -44,7 +44,10 @@
           "tariff_color_next": "Culoarea zilei următoare",
           "ecowatt": "EcoWatt, unul pe zi",
           "water_meter": "Contor de apă",
-          "gas_meter": "Contor de gaz"
+          "gas_meter": "Contor de gaz",
+          "forecast_energy_tomorrow": "Energie solară prevăzută mâine",
+          "price_forecast": "Prețuri orare viitoare",
+          "outdoor_temperature": "Temperatura exterioară"
         }
       },
       "installation": {
@@ -98,6 +101,76 @@
       },
       "alerts": {
         "name": "Alerte"
+      },
+      "price": {
+        "name": "Prețul electricității"
+      },
+      "next_offpeak": {
+        "name": "Următoarele ore în afara vârfului"
+      },
+      "cost_today": {
+        "name": "Costul electricității azi"
+      },
+      "month_cost": {
+        "name": "Costul electricității luna aceasta"
+      },
+      "month_forecast": {
+        "name": "Previziune electricitate luna aceasta"
+      },
+      "standby": {
+        "name": "Consum în așteptare"
+      },
+      "surplus": {
+        "name": "Surplus solar"
+      },
+      "pv_energy_tomorrow": {
+        "name": "Previziune solară mâine"
+      },
+      "water_today": {
+        "name": "Apă azi"
+      },
+      "water_month_cost": {
+        "name": "Costul apei luna aceasta"
+      },
+      "water_month_forecast": {
+        "name": "Previziune apă luna aceasta"
+      },
+      "gas_today": {
+        "name": "Gaz azi"
+      },
+      "gas_month_cost": {
+        "name": "Costul gazului luna aceasta"
+      },
+      "gas_month_forecast": {
+        "name": "Previziune gaz luna aceasta"
+      },
+      "total_month_forecast": {
+        "name": "Previziunea tuturor energiilor luna aceasta"
+      },
+      "price_level": {
+        "name": "Nivelul prețului",
+        "state": {
+          "cheap": "Ieftin",
+          "normal": "Normal",
+          "dear": "Scump"
+        }
+      },
+      "heating_week": {
+        "name": "Încălzire, următoarele 7 zile"
+      },
+      "tank_order": {
+        "name": "Rezervor de încălzire: comandați înainte de"
+      },
+      "soiling_loss": {
+        "name": "Pierdere din murdărire"
+      }
+    },
+    "binary_sensor": {
+      "water_leak": {
+        "name": "Scurgere de apă"
+      },
+      "offpeak": {
+        "name": "Ore în afara vârfului"
       }
     }
   },
@@ -122,6 +195,71 @@
     },
     "alert_stale": {
       "message": "O sursă Energy Hub nu se mai actualizează: {entities}"
+    },
+    "alert_leak": {
+      "message": "Este posibilă o scurgere de apă: cel puțin {use} pe oră, fără oprire de {hours} ore."
+    },
+    "alert_unusual_water": {
+      "message": "Consum neobișnuit de apă: {use} într-o zi în loc de {usual}."
+    },
+    "alert_unusual_gas": {
+      "message": "Consum neobișnuit de gaz: {use} într-o zi în loc de {usual}."
+    },
+    "alert_heating_drift": {
+      "message": "Încălzirea consumă cu {ratio} % mai mult decât de obicei pe această vreme."
+    },
+    "alert_budget": {
+      "message": "Luna se îndreaptă spre {eur} peste buget."
+    },
+    "alert_standby": {
+      "message": "Consumul în așteptare a trecut de la {before} W la {after} W."
+    },
+    "alert_scarce_day": {
+      "message": "Mâine este o zi la preț mare: {price} pe kWh la orele de vârf."
+    },
+    "alert_power": {
+      "message": "Aproape de puterea contractată: {kw} kW folosiți din {kva} kVA."
+    },
+    "alert_refill": {
+      "message": "Un rezervor WC poate avea pierderi: consumă {use} din nou și din nou."
+    },
+    "alert_long_flow": {
+      "message": "Apa curge de {hours} ore."
+    },
+    "alert_laundry": {
+      "message": "{name}: rufele sunt gata și încă înăuntru."
+    },
+    "not_loaded": {
+      "message": "Energy Hub nu este încărcat."
+    },
+    "no_price": {
+      "message": "Niciun preț cunoscut pentru orele următoare: setați contractul sau o entitate cu prețuri orare."
+    },
+    "alert_tank": {
+      "message": "Rezervorul de încălzire ajunge la rezervă în jur de {day}: e timpul să comandați."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} consumă cu {ratio} % mai mult decât de obicei de două săptămâni."
+    }
+  },
+  "services": {
+    "best_time": {
+      "name": "Cel mai bun moment",
+      "description": "Găsește cel mai ieftin moment din următoarele 24 de ore pentru a porni un aparat, din prețul fiecărei jumătăți de oră, surplusul solar așteptat și EcoWatt.",
+      "fields": {
+        "duration": {
+          "name": "Durată",
+          "description": "Cât timp funcționează aparatul."
+        },
+        "energy": {
+          "name": "Energie",
+          "description": "Cât consumă în acest timp."
+        },
+        "before": {
+          "name": "Terminat înainte de",
+          "description": "Ora până la care trebuie să fie gata."
+        }
+      }
     }
   }
 }
