@@ -389,12 +389,13 @@ export const ehHouseholdRules = (d) => {
   const kinds = new Set((d.utilities?.items || []).map((i) => i.kind));
   const priced = d.outlook?.month_cost != null;
   return [
-    ...(kinds.has('water') ? ['leak', 'unusual_water'] : []),
+    ...(kinds.has('water') ? ['leak', 'refill', 'long_flow', 'unusual_water'] : []),
     ...(kinds.has('gas') ? ['unusual_gas', 'heating_drift'] : []),
     ...(priced ? ['budget'] : []),
     ...(d.outlook?.standby != null ? ['standby'] : []),
     ...(d.planner?.source === 'contract' ? ['scarce_day'] : []),
     ...(d.utilities?.power ? ['power'] : []),
+    ...(d.laundry ? ['laundry'] : []),
   ];
 };
 

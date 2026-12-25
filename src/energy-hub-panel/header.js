@@ -14,7 +14,7 @@ const EH_LED = { off: '#1fa862', peak: '#f2a516', red: '#e03b3b', none: '#8b9a2b
 /** The modules (tabs that can be turned off) by group: the household ones only for a home without solar panels. */
 const EH_MODULE_GROUPS = [
   { key: 'solar', icon: 'solar-power-variant', modules: ['production', 'batteries', 'losses', 'finances'] },
-  { key: 'home', icon: 'home-lightning-bolt-outline', modules: ['meters', 'consumption', 'budget'] },
+  { key: 'home', icon: 'home-lightning-bolt-outline', modules: ['meters', 'consumption', 'budget', 'usages'] },
 ];
 const ehModuleGroups = (d) => {
   if (!d.home) return EH_MODULE_GROUPS;
@@ -30,7 +30,7 @@ const ehModulesOn = (d) => {
     // Nothing of a choice made for the other view (panels added or removed since) applies here: what was detected.
     if (chosen.length || !d.panel_modules.length) return chosen;
   }
-  return d.home ? groups[0].modules : [...EH_MODULE_GROUPS[0].modules, ...(d.utility_meters ? ['meters'] : [])];
+  return d.home ? groups[0].modules : [...EH_MODULE_GROUPS[0].modules, ...(d.utility_meters ? ['meters'] : []), 'usages'];
 };
 
 /** What Settings > Modules shows: the groups and their modules in the order of the tabs, those turned off last. */
@@ -45,7 +45,8 @@ export const ehModuleLayout = (d) => {
 export const ehModuleChoice = (layout) => layout.flatMap((g) => g.modules.filter((m) => m.on).map((m) => m.key));
 
 const EH_TAB_ICONS = Object.fromEntries([...EH_HOME_TABS, ...EH_TABS]);
-export const ehTabs = (d) => ['overview', ...ehModuleChoice(ehModuleLayout(d)), 'settings'].map((key) => [key, EH_TAB_ICONS[key]]);
+/** The journal of the uses is for administrators: the others have no tab for it, and the server refuses them. */
+export const ehTabs = (d, admin = false) => ['overview', ...ehModuleChoice(ehModuleLayout(d)), 'settings'].filter((key) => admin || key !== 'usages').map((key) => [key, EH_TAB_ICONS[key]]);
 
 export const ehAlertsTab = (d) => ehTabs(d).some(([key]) => key === 'losses') ? 'losses' : 'settings';
 
@@ -151,7 +152,7 @@ export const ehHeader = (p) => {
   const scene = ehSceneModel(p, state);
   const [top, bottom] = ehSceneSky(scene);
   const dark = p._dark ? 1 : 0;
-  const tabs = ehTabs(d);
+  const tabs = ehTabs(d, p._hass?.user?.is_admin);
   const alertsTab = ehAlertsTab(d);
   const mark = (key) => key === alertsTab && d.alerts.length;
   const pills = tabs.map(([key, icon]) => `<button class="tabpill ${p._tab === key ? 'on' : ''}" data-tab="${key}" title="${ehEsc(p._t(`tabs.${key}`))}" aria-label="${ehEsc(p._t(`tabs.${key}`))}">${ehIcon(icon, 20)}${mark(key) && p._tab !== key ? '<span class="dot"></span>' : ''}</button>`).join('');

@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT))
 PANEL = ROOT / "custom_components/energy_hub/frontend/energy-hub-panel.js"
 FIXTURE = ROOT / "test/fixtures/demo.json"
 HOME_FIXTURE = ROOT / "test/fixtures/demo-home.json"
+USAGES_FIXTURE = ROOT / "test/fixtures/demo-usages.json"
 HOME_SHOTS = (
     ("overview", "home-overview"),
     ("consumption", "home-consumption"),
@@ -106,6 +107,17 @@ def home_snapshot() -> tuple[dict, dict]:
     return snap, settings_payload(cfg, inst, yaml_configured=True, show_panel=True)
 
 
+def usages_text() -> str:
+    """The journal of uses of the demo home, as an administrator's panel receives it."""
+    from custom_components.energy_hub import demo_usages
+
+    midnight = HOME_NOW.replace(hour=0, minute=0)
+    payload = demo_usages.journal(HOME_NOW).payload(
+        HOME_NOW.timestamp(), midnight.timestamp(), "2026-12", midnight.replace(day=1).timestamp(), 2, None
+    )
+    return json.dumps(demo_usages.shown(payload), separators=(",", ":"), sort_keys=True) + "\n"
+
+
 def fixture_text(source=snapshot) -> str:
     """The fixture file's content for the current demo plant (or home)."""
     snap, settings = source()
@@ -180,6 +192,7 @@ def main() -> None:
     if args.refresh_fixture:
         FIXTURE.write_text(fixture_text(), encoding="utf-8")
         HOME_FIXTURE.write_text(fixture_text(home_snapshot), encoding="utf-8")
+        USAGES_FIXTURE.write_text(usages_text(), encoding="utf-8")
         return
     from playwright.sync_api import sync_playwright
 

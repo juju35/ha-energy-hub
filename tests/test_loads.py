@@ -67,7 +67,6 @@ def test_two_appliances_at_once():
     assert pairing.feed(Step(0, 1.8)) is None
     assert pairing.feed(Step(600, 2.2)) is None
     assert pairing.feed(Step(780, -2.21)).start == 600
-    assert [s.kw for s in pairing.running()] == [1.8]
     assert pairing.feed(Step(7200, -1.79)).seconds == 7200
     assert pairing.feed(Step(7300, -1.0)) is None
 
@@ -114,3 +113,10 @@ def test_the_pace_of_the_meter():
     assert readings_quality(range(0, 900, 30)) == "fair"
     assert readings_quality(range(0, 3000, 60)) == "poor"
     assert readings_quality([0, 5]) is None
+
+
+def test_a_step_two_meters_disagree_on_for_seconds_is_no_use():
+    pairing = Pairing()
+    pairing.feed(Step(0, 2.0))
+    assert pairing.feed(Step(12, -2.0)) is None
+    assert pairing.feed(Step(400, -2.0)) is None

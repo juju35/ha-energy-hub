@@ -33,6 +33,7 @@ from .const import (
     CONF_PLANES,
     CONF_SHOW_PANEL,
     CONF_STRINGS,
+    CONF_USAGES,
     DOMAIN,
     FRONTEND_URL,
     PANEL_FILENAME,
@@ -46,6 +47,7 @@ from .const import (
 )
 from .coordinator import EnergyHubConfigEntry, EnergyHubCoordinator
 from .sources import role_entities
+from .usages_ws import async_setup_usages
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -63,6 +65,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     _base, badge_url = await _file_url(hass, BADGE_FILENAME)
     add_extra_js_url(hass, badge_url)
     async_setup_actions(hass)
+    async_setup_usages(hass)
     websocket_api.async_register_command(hass, ws_snapshot)
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_settings)
@@ -108,6 +111,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) ->
 
 async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> bool:
     entry.runtime_data.closed = True
+    entry.runtime_data.tracker.stop()
     await entry.runtime_data.async_save()
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
@@ -118,8 +122,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -
 
 
 def _applied(entry: EnergyHubConfigEntry) -> dict[str, Any]:
-    """The options the integration runs on: all of them but the panel's look."""
-    return {k: v for k, v in entry.options.items() if k not in (CONF_PHONE_HEADER, CONF_PANEL_MODULES)}
+    """The options the integration runs on: all of them but the panel's look and the journal,
+    which is turned on without a reload."""
+    return {k: v for k, v in entry.options.items() if k not in (CONF_PHONE_HEADER, CONF_PANEL_MODULES, CONF_USAGES)}
 
 
 async def _async_reload(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> None:

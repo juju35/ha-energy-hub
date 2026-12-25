@@ -203,6 +203,15 @@
     "alert_power": {
       "message": "Proche de la puissance souscrite : {kw} kW tirés sur {kva} kVA."
     },
+    "alert_refill": {
+      "message": "Une chasse d’eau fuit peut-être : elle prend {use} encore et encore."
+    },
+    "alert_long_flow": {
+      "message": "L’eau coule depuis {hours} heures."
+    },
+    "alert_laundry": {
+      "message": "{name} : le linge est prêt et encore dedans."
+    },
     "not_loaded": {
       "message": "Energy Hub n’est pas chargé."
     },

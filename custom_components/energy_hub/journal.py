@@ -1,0 +1,222 @@
+"""The journal of what the energy was used for: showers, baths, meals, appliance cycles, and the appliances recognised
+on the main meter.
+
+It says when people wash and eat: it is kept apart from the snapshot every user of the panel receives, in a file of
+its own, and only administrators can read it (usages_ws.py). Nothing is recorded unless one of them turned it on.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from .analytics.loads import Load, Run, assign
+from .analytics.usages import SMALL_DRAW_LITRES, STEAMY, SURE, USUAL, Cycle, Draw, Learned, classify
+
+DAY = 86400
+# Two uses of the hob or the oven closer than this are the same meal.
+SAME_MEAL_SECONDS = 2700
+# A run seen now and then without ever becoming an appliance is forgotten.
+STRAY_DAYS = 30
+PENDING_DAYS = 14
+PENDING_SHOWN = 5
+# What the user may answer: "mixed" (several draws at once) and "appliance" teach nothing about the usual values.
+ANSWERS = (*USUAL, "mixed", "appliance")
+
+
+def _r(value: float | None, digits: int = 3) -> float | None:
+    return None if value is None else round(value, digits)
+
+
+@dataclass(slots=True)
+class Journal:
+    events: list[dict[str, Any]] = field(default_factory=list)
+    loads: list[Load] = field(default_factory=list)
+    learned: Learned = field(default_factory=Learned)
+    # Flushes and taps are counted per day, not listed: {day: {kind: [times, litres, eur]}}
+    counts: dict[str, dict[str, list[float]]] = field(default_factory=dict)
+    last_id: int = 0
+
+    # ---- storage
+    @classmethod
+    def from_json(cls, data: dict[str, Any] | None) -> Journal:
+        data = data or {}
+        loads = [
+            Load([Run(*r) for r in x["runs"]], x.get("name"), x.get("entity"), x.get("ignored", False), x["id"])
+            for x in data.get("loads", [])
+            if x.get("runs")
+        ]
+        return cls(
+            list(data.get("events", [])),
+            loads,
+            Learned(dict(data.get("learned", {}))),
+            dict(data.get("counts", {})),
+            int(data.get("last_id", 0)),
+        )
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "events": self.events,
+            "loads": [
+                {
+                    "id": x.id,
+                    "name": x.name,
+                    "entity": x.entity,
+                    "ignored": x.ignored,
+                    "runs": [[round(r.start), round(r.end), round(r.kw, 3)] for r in x.runs],
+                }
+                for x in self.loads
+            ],
+            "learned": self.learned.seen,
+            "counts": self.counts,
+            "last_id": self.last_id,
+        }
+
+    def _id(self) -> int:
+        self.last_id += 1
+        return self.last_id
+
+    # ---- recording
+    def add(self, kind: str, start: float, end: float, **values: Any) -> dict[str, Any]:
+        event = {"id": self._id(), "kind": kind, "start": round(start), "end": round(end)}
+        event |= {k: v for k, v in values.items() if v is not None}
+        self.events.append(event)
+        return event
+
+    def add_cycle(self, kind: str, key: str, name: str, cycle: Cycle, litres: float, eur_water: float) -> None:
+        """A cycle of a metered appliance; the uses of the hob and the oven add up to a meal."""
+        eur = _r(cycle.eur + eur_water)
+        if kind != "cooking":
+            self.add(
+                kind,
+                cycle.start,
+                cycle.end,
+                key=key,
+                name=name,
+                kwh=_r(cycle.kwh, 2),
+                litres=_r(litres, 0) if litres else None,
+                eur=eur,
+            )
+            return
+        # A cycle is recorded once closed, so another one may have been recorded since the meal began.
+        meal = next((e for e in reversed(self.events[-10:]) if e["kind"] == "meal"), None)
+        near = meal and cycle.start - meal["end"] < SAME_MEAL_SECONDS and meal["start"] - cycle.end < SAME_MEAL_SECONDS
+        if not near:
+            self.add("meal", cycle.start, cycle.end, name=name, kwh=_r(cycle.kwh, 2), eur=eur)
+            return
+        meal["start"], meal["end"] = min(meal["start"], round(cycle.start)), max(meal["end"], round(cycle.end))
+        meal["kwh"], meal["eur"] = _r(meal["kwh"] + cycle.kwh, 2), _r(meal["eur"] + eur)
+        if name not in meal["name"].split(", "):
+            meal["name"] += f", {name}"
+
+    def add_draw(
+        self,
+        draw: Draw,
+        day: str,
+        humidity_rise: float | None = None,
+        gas_kwh: float | None = None,
+        eur: float | None = None,
+    ) -> None:
+        """A draw of water: counted when small, listed otherwise, with what it may be when unsure."""
+        kind, sure, shares = classify(draw, self.learned, humidity_rise)
+        if kind in ("toilet", "tap") or (kind == "other" and draw.litres <= SMALL_DRAW_LITRES):
+            row = self.counts.setdefault(day, {}).setdefault(kind, [0, 0.0, 0.0])
+            row[0] += 1
+            row[1] = round(row[1] + draw.litres, 1)
+            row[2] = round(row[2] + (eur or 0.0), 4)
+            return
+        self.add(
+            kind,
+            draw.start,
+            draw.end,
+            litres=_r(draw.litres, 0),
+            gas_kwh=_r(gas_kwh, 2) or None,
+            eur=_r(eur),
+            sure=_r(sure, 2),
+            maybe=sorted(shares, key=shares.get, reverse=True)[:2] if sure < SURE else None,
+            steam=(humidity_rise is not None and humidity_rise >= 5) or None,
+        )
+
+    def add_run(self, run: Run) -> Load:
+        load = assign(self.loads, run)
+        if not load.id:
+            load.id = self._id()
+        old = run.end - STRAY_DAYS * DAY
+        self.loads = [x for x in self.loads if x.name or x.ignored or x.to_name or x.runs[-1].end > old]
+        return load
+
+    # ---- the user's corrections
+    def correct(self, event_id: int, kind: str) -> bool:
+        event = next((e for e in self.events if e["id"] == event_id), None)
+        if event is None or "sure" not in event:
+            return False
+        event["kind"], event["sure"] = kind, 1.0
+        event.pop("maybe", None)
+        self.learned.add(kind, Draw(event["start"], event["end"], event.get("litres") or 0.0))
+        return True
+
+    def delete(self, event_id: int) -> bool:
+        kept = [e for e in self.events if e["id"] != event_id]
+        found = len(kept) < len(self.events)
+        self.events = kept
+        return found
+
+    def name_load(self, load_id: int, name: str | None, entity: str | None = None, ignored: bool = False) -> bool:
+        load = next((x for x in self.loads if x.id == load_id), None)
+        if load is None:
+            return False
+        load.name, load.entity, load.ignored = name or None, entity, ignored
+        return True
+
+    # ---- what the panel shows
+    def payload(self, now: float, midnight: float, month: str, month_start: float, days: int, before: float | None):
+        """The journal over ``days`` up to ``before``, the month's cost per use, what to confirm, the appliances."""
+        until = before or now + DAY
+        since = (midnight if before is None else before) - (days - (before is None)) * DAY
+        shown = [e for e in self.events if since <= e["start"] < until]
+        totals: dict[str, list[float]] = {}
+        for e in self.events:
+            if e["start"] >= month_start:
+                row = totals.setdefault(e["kind"], [0, 0.0])
+                row[0] += 1
+                row[1] += e.get("eur") or 0.0
+        for day, kinds in self.counts.items():
+            if day.startswith(month):
+                for kind, (times, _litres, eur) in kinds.items():
+                    row = totals.setdefault(kind, [0, 0.0])
+                    row[0] += times
+                    row[1] += eur
+        pending = [e for e in self.events if e.get("maybe") and e["start"] > now - PENDING_DAYS * DAY]
+        loads = []
+        for x in self.loads:
+            if x.ignored or not (x.name or x.to_name):
+                continue
+            week = [r for r in x.runs if r.end > midnight - 6 * DAY]
+            today = [r for r in x.runs if r.end > midnight]
+            loads.append(
+                {
+                    "id": x.id,
+                    "name": x.name,
+                    "entity": x.entity,
+                    "kw": _r(x.kw, 2),
+                    "minutes": _r(x.seconds / 60, 1),
+                    "times": len(x.runs),
+                    "days": x.days,
+                    "week": [[round(r.start), round(r.end)] for r in week],
+                    "kwh_today": _r(sum(r.kwh for r in today), 2),
+                }
+            )
+        return {
+            "events": sorted(shown, key=lambda e: -e["start"]),
+            "older": any(e["start"] < since for e in self.events),
+            "since": round(since),
+            "month": sorted(
+                ({"kind": k, "times": int(n), "eur": _r(eur / n if n else 0.0)} for k, (n, eur) in totals.items()),
+                key=lambda x: -x["eur"],
+            ),
+            "pending": sorted(pending, key=lambda e: -e["start"])[:PENDING_SHOWN],
+            "loads": sorted(loads, key=lambda x: (x["name"] is None, -x["kwh_today"], -x["kw"])),
+        }
+
+
+__all__ = ["ANSWERS", "STEAMY", "Journal"]

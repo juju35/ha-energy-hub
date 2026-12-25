@@ -13,7 +13,18 @@ CONF_SHOW_PANEL: Final = "show_panel"
 # The panel's header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
 CONF_PHONE_HEADER: Final = "phone_header"
 CONF_PANEL_MODULES: Final = "panel_modules"
-PANEL_MODULES: Final = ("production", "batteries", "losses", "finances", "consumption", "budget", "meters")
+# The journal of what the energy was used for: off until an administrator turns it on.
+CONF_USAGES: Final = "usages"
+PANEL_MODULES: Final = (
+    "production",
+    "batteries",
+    "losses",
+    "finances",
+    "consumption",
+    "budget",
+    "meters",
+    "usages",
+)
 PHONE_HEADERS: Final = ("normal", "tall")
 
 # YAML keys

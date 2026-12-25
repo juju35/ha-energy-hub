@@ -6,6 +6,7 @@ import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
 import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
 import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHouseholdRules, ehHomeOverview } from "./home-view.js";
 import { EH_CSS } from "./styles.js";
+import { ehAppliances, ehBindUsages, ehLoadUsages, ehUsages } from "./usages-view.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -120,6 +121,7 @@ export class EnergyHubPanel extends HTMLElement {
         (data) => {
           this._data = data;
           this._softRender();
+          if (this._tab === 'usages') ehLoadUsages(this);
         },
         { type: 'energy_hub/subscribe' },
       );
@@ -252,6 +254,8 @@ export class EnergyHubPanel extends HTMLElement {
     this._moduleDraft = null;
     this._modulesMessage = '';
     this._chartHover = null;
+    this._clearing = false;
+    if (tab === 'usages') ehLoadUsages(this);
     const url = new URL(location.href);
     url.searchParams.set('tab', tab);
     history.replaceState(history.state, '', url);
@@ -314,7 +318,7 @@ export class EnergyHubPanel extends HTMLElement {
       };
       if (a.kind === 'soiling') p.pct = this._pct(a.loss, 1);
       const color = a.severity === 'error' ? EH_RED : a.severity === 'info' ? EH_BLUE : EH_AMBER;
-      const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline', leak: 'water-outline', unusual_water: 'water-outline', unusual_gas: 'fire', heating_drift: 'fire', budget: 'piggy-bank-outline', standby: 'power-plug-off-outline', scarce_day: 'flash-outline', power: 'flash-outline' }[a.kind];
+      const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline', leak: 'water-outline', unusual_water: 'water-outline', unusual_gas: 'fire', heating_drift: 'fire', budget: 'piggy-bank-outline', standby: 'power-plug-off-outline', scarce_day: 'flash-outline', power: 'flash-outline', refill: 'toilet', long_flow: 'water-outline', laundry: 'washing-machine' }[a.kind];
       const fill = (s) => Object.entries(p).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), s);
       return `<button class="alert" ${ehAlertsTab(this._data) === 'settings' ? 'data-tab="settings" data-alerts' : 'data-tab="losses"'}><div class="pa" style="${ehTint(color)}">${ehIcon(icon, 18)}</div><div class="tt"><div class="a1">${ehEsc(fill(tpl[0]))}</div><div class="a2" style="color:${ehInk(color)}">${ehEsc(fill(tpl[1]))}</div></div>${ehIcon('chevron-right', 18)}</button>`;
     });
@@ -1777,17 +1781,17 @@ export class EnergyHubPanel extends HTMLElement {
     else if (!this._data) body = `<div class="empty">${ehEsc(this._t('loading'))}</div>`;
     else {
       // A tab of the other view (an old link, a home whose panels were just found) shows the Overview.
-      if (!ehTabs(this._data).some(([k]) => k === this._tab)) this._tab = 'overview';
+      if (!ehTabs(this._data, this._hass?.user?.is_admin).some(([k]) => k === this._tab)) this._tab = 'overview';
       this._snips = [];
       const content = {
         overview: this._data.home ? ehHomeOverview : this._overview,
         consumption: ehHomeConsumption, budget: ehHomeBudget, meters: ehHomeMeters,
         production: this._production, losses: this._losses, finances: this._finances,
-        batteries: this._batteries, settings: this._settingsTab,
+        batteries: this._batteries, usages: ehUsages, settings: this._settingsTab,
       }[this._tab];
       const imports = this._data.household && ['consumption', 'budget'].includes(this._tab)
         ? `<div class="hint">${ehEsc(this._t('role.grid_import_energy'))}</div>` : '';
-      body = `${this._header()}<main class="${this._data.home ? 'home' : ''}">${imports}${content.call(this, this)}</main>`;
+      body = `${this._header()}<main class="${this._data.home ? 'home' : ''}">${imports}${this._tab === 'overview' ? ehAppliances(this) : ''}${content.call(this, this)}</main>`;
     }
     const scroll = this.shadowRoot.querySelector('.scroll');
     const top = scroll?.scrollTop || 0;
@@ -1883,6 +1887,7 @@ export class EnergyHubPanel extends HTMLElement {
   _bind() {
     const root = this.shadowRoot;
     this._bindModules(root);
+    ehBindUsages(this, root);
     for (const el of root.querySelectorAll('[data-tab]')) {
       el.addEventListener('click', () => {
         // The bell and the alerts of a home without solar open the alerts of the settings.

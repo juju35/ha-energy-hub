@@ -312,6 +312,30 @@ pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 
 .seg button.on,.copy.on{border-color:color-mix(in srgb, ${EH_AMBER} 60%, transparent);color:color-mix(in srgb, ${EH_AMBER} 40%, var(--primary-text-color, #212121))}
 .seg button.on svg,.copy.on svg{color:${EH_AMBER}}
 a.copy{text-decoration:none}
+.lane{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;font-size:12px;margin:5px 0}
+.lane>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lane>div{position:relative;height:14px;border-radius:4px;background:var(--secondary-background-color)}
+.lane i{position:absolute;top:0;bottom:0;border-radius:3px}
+.lane.hours{margin-top:0}
+.lane.hours>div{height:auto;background:none;display:flex;justify-content:space-between}
+.lane.hours b{font-weight:400;font-size:11px;color:var(--secondary-text-color)}
+.load{display:grid;grid-template-columns:minmax(0,1fr) 60px 70px;gap:10px;align-items:center;font-size:12px}
+.load b{font-weight:500;text-align:right}
+.uses{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start}
+.uses>div{display:flex;flex-direction:column;gap:12px;min-width:0}
+.uses>.asked{order:1}
+.scroll.narrow .uses{grid-template-columns:minmax(0,1fr)}
+@media(max-width:700px){.uses{grid-template-columns:minmax(0,1fr)}.uses>.asked{order:0}}
+.event.use{align-items:center}
+.event.use .tt{flex:1}
+.event.use b{font-weight:500}
+.hint.day{margin-top:10px}
+.copy.bare{border:0;padding:8px}
+.copy.danger{color:color-mix(in srgb, ${EH_RED} 75%, var(--primary-text-color))}
+.box.ask{border-color:${EH_AMBER}}
+.box.ask h3{margin:2px 0 4px}
+.answers{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.answers .copy{min-height:36px;padding:0 14px}
 @media (max-width:600px){.round.refresh{display:none}.refresh-inline{display:flex}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.battrow{grid-template-columns:minmax(0,1fr)}.qrow{grid-template-columns:minmax(0,1fr) 70px}.qrow .qbar{grid-column:1/-1;grid-row:2}.qrow.axis .qaxis{grid-column:1/-1}.cellrow{grid-template-columns:minmax(0,1fr)}
 .kpis,.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.ringrow{grid-template-columns:minmax(0,1fr)}.banner .title{font-size:17px}.banner .bar{gap:9px;padding:0 12px}.banner .badge{width:36px;height:36px}.banner .pill .long,.banner .sub .long,.banner.collapsed .tname{display:none}.banner .pill .short,.banner .sub .short{display:inline}.banner:not(.collapsed) .fade{display:block;width:262px}.banner .scene{width:624px;height:72px;right:-87.6px}.banner.collapsed .titles,.banner.collapsed .round.bell{display:none}.collapsed .tabpills{gap:4px}.collapsed .tabpill{width:40px}.meters,.monthrow{grid-template-columns:minmax(0,1fr)}.barrow.hbar{grid-template-columns:104px minmax(0,1fr) auto}.hbar i{display:none}.year{gap:4px}.year span{font-size:9px}.barrow{grid-template-columns:80px minmax(0,1fr) 90px}}
 `;

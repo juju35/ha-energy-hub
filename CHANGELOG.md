@@ -10,6 +10,10 @@
 - **Budgets** for the water, the gas and all energies together (`budget:` as a mapping), and an alert when the month is heading over one.
 - **Subscribed power**: whether the peaks of the last year fit it, and an alert at 95 %.
 - Alerts when the standby use goes up and when a red, EJP or sobriety day is announced.
+- **Uses** tab, for administrators and off until one of them turns it on: showers, baths, meals and appliance cycles recognised from the meters, with their duration, litres, kWh and cost, and what to confirm when unsure. The journal has no time limit, stays on this Home Assistant and feeds no sensor; a use or all of them can be deleted.
+- **Appliances without a metering plug**, recognised on the main meter when it reports at least every 45 seconds. One seen 5 times on 3 days is proposed for naming, with the light or the switch that goes with it.
+- **Machines at work** on the Overview, with the time left, and a reminder when the laundry is still inside 30 minutes after the end (door sensor needed).
+- Alerts for a cistern that keeps refilling itself and for water running for 2 hours.
 - **Best time** action (`energy_hub.best_time`): the cheapest moment of the next 24 hours to run an appliance, from the price, the solar surplus expected and EcoWatt.
 - **Hourly prices** (`price_forecast` entity) and tomorrow's solar forecast are read.
 - **Sensors**: electricity price, next off-peak hours, cost of the day, cost and forecast of the month, standby use, solar surplus, solar forecast of tomorrow, use, cost and forecast of the water and the gas, and an off-peak hours binary sensor. Each is added once the home has what it shows.

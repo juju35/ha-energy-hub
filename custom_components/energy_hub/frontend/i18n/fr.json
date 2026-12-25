@@ -9,7 +9,8 @@
     "settings": "Réglages",
     "consumption": "Consommation",
     "budget": "Budget",
-    "meters": "Compteurs"
+    "meters": "Compteurs",
+    "usages": "Usages"
   },
   "demo": "Démo",
   "phone_header": "En-tête sur téléphone",
@@ -117,6 +118,18 @@
     "power": [
       "Proche de la puissance souscrite",
       "{kw} sur {kva} kVA"
+    ],
+    "refill": [
+      "Une chasse d’eau fuit peut-être",
+      "Elle prend {use} encore et encore"
+    ],
+    "long_flow": [
+      "Eau restée ouverte ?",
+      "Depuis {hours} heures"
+    ],
+    "laundry": [
+      "{name} : terminé",
+      "Le linge est encore dedans"
     ]
   },
   "yield": "Rendement",
@@ -358,7 +371,8 @@
     "down": "Descendre {name}",
     "unsaved": "Modifications non enregistrées",
     "discard": "Annuler",
-    "found": "détectés"
+    "found": "détectés",
+    "usages": "Repas, douches et cycles d’appareils, pour les administrateurs"
   },
   "subtabs": {
     "sources": "Sources",
@@ -438,7 +452,10 @@
     "budget": "Budget dépassé",
     "standby": "Veille en hausse",
     "scarce_day": "Prix fort demain",
-    "power": "Puissance souscrite"
+    "power": "Puissance souscrite",
+    "refill": "Chasse d’eau qui fuit",
+    "long_flow": "Eau qui coule",
+    "laundry": "Linge en attente"
   },
   "alert_rule": {
     "clipping": "plus de 0,3 kWh écrêtés dans la journée",
@@ -455,7 +472,10 @@
     "budget": "prévision du mois au-dessus du budget, à partir du 5",
     "standby": "au moins 15 W et 12 % de plus, 3 nuits de suite",
     "scarce_day": "un jour rouge, EJP ou de sobriété annoncé pour demain",
-    "power": "95 % de la puissance souscrite tirés"
+    "power": "95 % de la puissance souscrite tirés",
+    "refill": "le même petit volume tiré 6 fois à intervalles réguliers",
+    "long_flow": "de l’eau qui coule 2 heures sans arrêt",
+    "laundry": "un lave-linge ou un sèche-linge fini depuis 30 minutes, porte toujours fermée"
   },
   "beta": "bêta",
   "comparator": "Comparateur d'offres",
@@ -662,5 +682,64 @@
     "until": "jusqu'à {v}",
     "month_cost": "Coût du mois",
     "last_14": "14 derniers jours"
+  },
+  "us": {
+    "title": "Journal des usages",
+    "now": "En ce moment",
+    "running": "En marche",
+    "finished": "Terminé",
+    "left": "encore {v}, fini à {at}",
+    "since": "depuis {v}",
+    "laundry": "Le linge est encore dedans",
+    "found": "{n} usages reconnus",
+    "journal": "Journal",
+    "admins": "administrateurs seulement",
+    "steam": "vapeur dans la salle de bain",
+    "unsure": "à confirmer",
+    "delete": "Supprimer cet usage",
+    "empty": "Rien de reconnu sur ces jours.",
+    "older": "Voir les jours précédents",
+    "confirm": "À confirmer, {d} à {t}",
+    "which": "{a} ou {b} ?",
+    "drawn": "{l} L en {v}, pas assez pour trancher.",
+    "times": "{n} fois",
+    "cost": "Coût d’un usage",
+    "on_average": "ce mois-ci, en moyenne",
+    "no_plug": "Appareils sans prise",
+    "estimates": "reconnus sur le compteur général, estimations",
+    "learning": "Les appareils s’affichent ici une fois nommés. Un appareil est proposé après 5 usages sur 3 jours différents.",
+    "limits": "Sous 150 W ou à puissance variable (pompe à chaleur, voiture), un appareil a besoin d’une prise mesurée.",
+    "pace": {
+      "good": "Compteur assez rapide",
+      "fair": "Compteur lent : les usages courts échappent",
+      "poor": "Compteur trop lent pour reconnaître les appareils"
+    },
+    "unknown": "Appareil de {w}, environ {v}",
+    "to_name": "À nommer, vu {n} fois sur {d} jours",
+    "follows": "Il s’allume et s’éteint avec {n}.",
+    "it_is": "C’est {n}",
+    "name": "Nom",
+    "ignore": "Ignorer",
+    "privacy": "Repas, douches et cycles d’appareils, reconnus à partir des compteurs. Ce journal dit quand on est chez soi : seuls les administrateurs le voient, il reste sur ce Home Assistant sans limite de durée et n’alimente aucun capteur.",
+    "no_humidity": "Avec un capteur d’humidité dans la salle de bain, les douches se distinguent du reste.",
+    "turn_on": "Activer",
+    "turn_off": "Désactiver",
+    "clear": "Tout effacer",
+    "clear_sure": "Tout effacer définitivement ?",
+    "kind": {
+      "shower": "Douche",
+      "bath": "Bain",
+      "garden": "Arrosage",
+      "toilet": "Chasse d’eau",
+      "tap": "Robinet",
+      "other": "Autre",
+      "mixed": "Plusieurs à la fois",
+      "meal": "Repas",
+      "cooking": "Cuisson",
+      "washing": "Lave-linge",
+      "dryer": "Sèche-linge",
+      "dishwasher": "Lave-vaisselle",
+      "appliance": "Appareil"
+    }
   }
 }

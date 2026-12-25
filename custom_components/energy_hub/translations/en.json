@@ -203,6 +203,15 @@
     "alert_power": {
       "message": "Close to the subscribed power: {kw} kW drawn out of {kva} kVA."
     },
+    "alert_refill": {
+      "message": "A cistern may be leaking: it takes {use} again and again."
+    },
+    "alert_long_flow": {
+      "message": "Water has been running for {hours} hours."
+    },
+    "alert_laundry": {
+      "message": "{name}: the laundry is ready and still inside."
+    },
     "not_loaded": {
       "message": "Energy Hub is not loaded."
     },

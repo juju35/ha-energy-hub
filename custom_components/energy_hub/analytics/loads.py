@@ -12,6 +12,7 @@ in the unexplained part, and two appliances of the same power and duration canno
 from __future__ import annotations
 
 import math
+from bisect import bisect_left
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
@@ -22,6 +23,8 @@ SMALLEST_STEP_KW = 0.15
 SAME_KW = 0.04
 SAME_SHARE = 0.08
 LONGEST_RUN = 6 * 3600
+# Two meters that do not report together show a step on one before the other: gone within seconds, it is no use.
+SHORTEST_RUN = 30
 # An appliance is proposed once seen this often, on this many days.
 PROPOSED_RUNS = 5
 PROPOSED_DAYS = 3
@@ -118,11 +121,9 @@ class Pairing:
             return None
         best = min(near, key=lambda s: (round(abs(s.kw - off) / SAME_KW), -s.t))
         self._on.remove(best)
+        if step.t - best.t < SHORTEST_RUN:
+            return None
         return Run(best.t, step.t, (best.kw + off) / 2)
-
-    def running(self) -> list[Step]:
-        """What is on now."""
-        return list(self._on)
 
 
 @dataclass(slots=True)
@@ -133,6 +134,7 @@ class Load:
     name: str | None = None
     entity: str | None = None
     ignored: bool = False
+    id: int = 0
 
     @property
     def kw(self) -> float:
@@ -183,14 +185,22 @@ def explaining_entity(load: Load, changes: Mapping[str, Iterable[float]]) -> str
     match anything: a fair share of its own changes must fall on the runs too."""
     if len(load.runs) < PROPOSED_RUNS or load.days < PROPOSED_DAYS:
         return None
-    edges = [t for r in load.runs for t in (r.start, r.end)]
+    edges = sorted(t for r in load.runs for t in (r.start, r.end))
     best: tuple[float, str] | None = None
     for entity, times in changes.items():
-        own = list(times)
+        own = sorted(times)
         if not own:
             continue
-        hit = sum(any(abs(t - e) <= ENTITY_SECONDS for t in own) for e in edges) / len(edges)
-        back = sum(any(abs(t - e) <= ENTITY_SECONDS for e in edges) for t in own) / len(own)
-        if hit >= ENTITY_SHARE and back >= ENTITY_OWN_SHARE and (best is None or hit + back > best[0]):
+        hit = sum(_near(own, e) for e in edges) / len(edges)
+        if hit < ENTITY_SHARE:
+            continue
+        back = sum(_near(edges, t) for t in own) / len(own)
+        if back >= ENTITY_OWN_SHARE and (best is None or hit + back > best[0]):
             best = (hit + back, entity)
     return best[1] if best else None
+
+
+def _near(times: Sequence[float], t: float) -> bool:
+    """Whether one of the sorted ``times`` is within ENTITY_SECONDS of ``t``."""
+    i = bisect_left(times, t - ENTITY_SECONDS)
+    return i < len(times) and times[i] <= t + ENTITY_SECONDS

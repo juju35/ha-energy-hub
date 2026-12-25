@@ -9,5 +9,6 @@ import "./scene-parts.js";
 import "./scene.js";
 import "./header.js";
 import "./home-view.js";
+import "./usages-view.js";
 import "./panel.js";
 import "./styles.js";

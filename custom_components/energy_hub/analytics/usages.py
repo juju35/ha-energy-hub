@@ -27,7 +27,8 @@ WET = ("washing", "dishwasher")
 MAX_INDEX_GAP = 600
 DRAW_QUIET_SECONDS = 120
 SMALL_DRAW_LITRES = 15
-LONG_FLOW_SECONDS = 3600
+# A garden is watered for an hour; a tap or a hose left open runs on.
+LONG_FLOW_SECONDS = 7200
 SURE = 0.75
 STEAMY = ("shower", "bath")
 # (litres, spread), (minutes, spread)

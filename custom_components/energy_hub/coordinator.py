@@ -22,7 +22,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from . import demo, recorder_history
+from . import demo, demo_usages, recorder_history
 from .analytics.battery import energy_left_kind
 from .analytics.clearsky import CONDITION_CLOUDS, Plane, clearsky_power, cloud_factor, measured_factor
 from .analytics.planning import price_at, price_series
@@ -31,6 +31,7 @@ from .config import ANNOUNCED_ROLES, HOME_ROLES, MULTI_ROLES, HubConfig
 from .const import (
     CONF_ENTITIES,
     CONF_PANEL_MODULES,
+    CONF_USAGES,
     DOMAIN,
     EVENT_ALERT,
     NOTIFY_HUB,
@@ -56,6 +57,7 @@ from .sources import (
     role_entities,
     unwired_strings,
 )
+from .usage_tracker import UsageTracker
 from .views import contract_offer
 
 _LOGGER = logging.getLogger(__name__)
@@ -212,6 +214,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Since when each entity in use has had no usable value: {entity_id: timestamp}.
         self._down_since: dict[str, float] = {}
         self.reading: Reading | None = None
+        self.tracker = UsageTracker(hass, self, cfg.demo or bool(entry.options.get(CONF_USAGES)))
         self._rebuild_lock = asyncio.Lock()
         # Set at unload: a rebuild finishing afterwards must not save over the reloaded entry's history.
         self.closed = False
@@ -227,6 +230,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         if self.demo:
             now = dt_util.now()
+            self.tracker.journal = demo_usages.journal(now)
             if self.cfg.view == "home":
                 self.cfg.kva = self.cfg.kva or demo.HOME_KVA
                 self.cfg.budget = self.cfg.budget or demo.HOME_BUDGET
@@ -248,6 +252,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.installation = demo.installation()
             return
         self.history = History.from_json(await self.store.async_load())
+        await self.tracker.async_load()
         await self._async_discover()
 
     async def _async_discover(self) -> None:
@@ -277,6 +282,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         elif not inst.meter_statistics:
             self.history.meter_days = {}
         self._discovered_at = time.monotonic()
+        self.tracker.watch()
 
     def _capacity_from_energy_left(self, b: BatterySource, value: float | None, soc: float | None) -> float | None:
         """The capacity from a reading named "energy left": divided by the SoC when it is the energy left, as is
@@ -350,6 +356,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_save(self) -> None:
         if not self.demo:
             await self.store.async_save(self.history.to_json())
+            if self.tracker.journal.last_id:
+                await self.tracker.async_save()
 
     @callback
     def _data_to_save(self) -> dict[str, Any]:
@@ -369,6 +377,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if reading is not None:
             self.history.add(reading, now)
             self.reading = reading
+            if not self.demo:
+                self.tracker.tick(now.timestamp())
         if not self.demo:
             self.store.async_delay_save(self._data_to_save, SAVE_DELAY)
         snapshot = await self.hass.async_add_executor_job(
@@ -387,6 +397,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         )
         snapshot["entities"]["configured"] = self._configured_entities()
+        snapshot["laundry"] = any(a.door for a in self.tracker.appliances.values())
+        snapshot["appliances"] = self.tracker.running(now.timestamp())
+        snapshot["alerts"] += self.tracker.alerts(now.timestamp())
         await self._async_alerts(snapshot)
         return snapshot
 
@@ -472,13 +485,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             grid = -grid
         batteries = []
         for b in inst.batteries:
-            p = power_kw(get(b.power)) if b.power else None
-            if p is not None and not b.charge_positive:
-                p = -p
-            if p is None and b.charge_power and b.discharge_power:
-                charge, discharge = power_kw(get(b.charge_power)), power_kw(get(b.discharge_power))
-                if charge is not None and discharge is not None:
-                    p = abs(charge) - abs(discharge)
+            p = self._battery_kw(b)
             cap = b.capacity_kwh
             if cap is None and b.capacity_entity:
                 cap = capacity_kwh(get(b.capacity_entity))
@@ -573,6 +580,40 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ),
             ages,
         )
+
+    def _battery_kw(self, b: BatterySource) -> float | None:
+        """The power of a battery now, positive when it charges."""
+        get = self.hass.states.get
+        p = power_kw(get(b.power)) if b.power else None
+        if p is not None:
+            return p if b.charge_positive else -p
+        if b.charge_power and b.discharge_power:
+            charge, discharge = power_kw(get(b.charge_power)), power_kw(get(b.discharge_power))
+            if charge is not None and discharge is not None:
+                return abs(charge) - abs(discharge)
+        return None
+
+    def power_of(self, entity_id: str | None) -> float | None:
+        return power_kw(self.hass.states.get(entity_id)) if entity_id else None
+
+    def meter_index(self, kind: str) -> tuple[float, str] | None:
+        """The index of the main water or gas meter now, between two readings."""
+        return self._meters().get(kind)
+
+    def unmetered_kw(self) -> float | None:
+        """What the household draws now without the consumers that have a meter of their own."""
+        inst = self.installation
+        grid = power_kw(self._role_state("grid_power"))
+        if grid is None:
+            return None
+        if inst.signs.get("grid_power") == "export_positive":
+            grid = -grid
+        made = sum(self.power_of(e) or 0.0 for e in role_entities(inst, "pv_power"))
+        if not role_entities(inst, "pv_power"):
+            made = (self.reading.pv_kw if self.reading else None) or 0.0
+        stored = sum(self._battery_kw(b) or 0.0 for b in inst.batteries)
+        measured = sum(self.power_of(c.power) or 0.0 for c in inst.consumers if not c.separate_meter)
+        return grid + made - stored - measured
 
     def _next_color(self, now) -> tuple[str, str] | None:
         """The next day's kind once announced, with its date."""
@@ -764,6 +805,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         today = snapshot["generated"][:10]
         for alert in snapshot["alerts"]:
             key = f"{alert['kind']}:{alert.get('name') or alert.get('unit') or alert.get('battery') or ''}"
+            # A second laundry the same day is another one.
+            key += f":{alert['since']}" if "since" in alert else ""
             if self._notified.get(key) == today:
                 continue
             self._notified[key] = today
@@ -806,6 +849,9 @@ HOUSEHOLD_TEXTS = {
     "budget": "The month is heading {eur} over the budget.",
     "standby": "The standby use went from {before} W to {after} W.",
     "scarce_day": "Tomorrow is a day at the high price: {price} per kWh at peak hours.",
+    "refill": "A cistern may be leaking: it takes {use} again and again.",
+    "long_flow": "Water has been running for {hours} hours.",
+    "laundry": "{name}: the laundry is ready and still inside.",
     "power": "Close to the subscribed power: {kw} kW drawn out of {kva} kVA.",
 }
 

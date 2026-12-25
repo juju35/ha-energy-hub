@@ -9,6 +9,7 @@ process.env.TZ = 'Europe/Paris';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const source = read('../custom_components/energy_hub/frontend/energy-hub-panel.js');
 const fixtures = { home: JSON.parse(read('./fixtures/demo-home.json')), solar: JSON.parse(read('./fixtures/demo.json')) };
+const usages = JSON.parse(read('./fixtures/demo-usages.json'));
 
 const context = {
   HTMLElement: class {
@@ -136,7 +137,7 @@ test('Settings > Modules: administrators only, a draft until Save, in every lang
   const calls = [];
   Object.assign(p._hass, { user: { is_admin: true }, callWS: async (msg) => { calls.push(msg); } });
   let html = main(render(p, 'settings'));
-  assert.equal(html.match(/role="switch"/g).length, 7);
+  assert.equal(html.match(/role="switch"/g).length, 8);
   assert.match(html, /aria-checked="true" aria-label="Meters"/);
   assert.match(html, /aria-checked="false" aria-label="Budget"/);
   assert.match(html, /Meters<span class="cap">detected/);
@@ -148,7 +149,7 @@ test('Settings > Modules: administrators only, a draft until Save, in every lang
   assert.match(html, /data-modules="discard"[\s\S]*data-modules="save"/);
   assert.equal(calls.length, 0);
   await p._saveModules(E.ehModuleChoice(p._moduleDraft));
-  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ type: 'energy_hub/set_panel_modules', panel_modules: ['finances', 'losses', 'batteries', 'production'] }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ type: 'energy_hub/set_panel_modules', panel_modules: ['usages', 'finances', 'losses', 'batteries', 'production'] }]);
   assert.equal(p._moduleDraft, null);
   // A choice saved can be undone; a refusal keeps the draft and says why
   p._data.panel_modules = ['production'];
@@ -310,7 +311,56 @@ test('the alert rules listed are those that apply, with the missing entities nam
   assert.ok(home.includes(K.stale) && home.includes('<code>sensor.meter</code>'));
   const solar = rules('solar');
   // No water or gas meter in the solar demo
-  const utility = ['leak', 'unusual_water', 'unusual_gas', 'heating_drift'];
+  const utility = ['leak', 'refill', 'long_flow', 'laundry', 'unusual_water', 'unusual_gas', 'heating_drift'];
   for (const k of Object.keys(K)) assert.equal(solar.includes(K[k]), !utility.includes(k), k);
-  for (const k of [...utility, 'budget', 'standby', 'scarce_day', 'power']) assert.ok(home.includes(K[k]), k);
+  for (const k of [...utility.filter((k) => k !== 'laundry'), 'budget', 'standby', 'scarce_day', 'power']) assert.ok(home.includes(K[k]), k);
+});
+
+const admin = (which, answer, lang) => {
+  const p = panel(which, undefined, lang);
+  const calls = [];
+  Object.assign(p._hass, { user: { is_admin: true }, callWS: async (msg) => { calls.push(msg); return answer; } });
+  p._usages = structuredClone(answer);
+  return [p, calls];
+};
+
+test('the journal of uses: administrators only, in every language', () => {
+  const other = panel('home');
+  other._usages = usages;
+  const refused = render(other, 'usages');
+  assert.equal(other._tab, 'overview');
+  assert.doesNotMatch(refused, /data-use-/);
+  for (const lang of Object.keys(E.EH_I18N)) {
+    for (const which of ['home', 'solar']) {
+      const html = render(admin(which, usages, lang)[0], 'usages');
+      clean(html, `${lang} ${which}`);
+      assert.doesNotMatch(html, />us\.\w+/, lang);
+    }
+  }
+  const html = render(admin('home', usages)[0], 'usages');
+  for (const text of ['Shower', 'Washing machine', 'Hob', 'Kettle', 'It is Towel rail', 'administrators only', 'Show older days']) assert.ok(html.includes(text), text);
+  assert.match(html, /To confirm, Thursday at \d/);
+});
+
+test('the journal turned off only offers to turn it on; names are escaped', () => {
+  const off = { ...usages, enabled: false, events: [], loads: [], month: [], pending: [], older: false };
+  const html = render(admin('home', off)[0], 'usages');
+  assert.match(html, /data-use-switch="on"/);
+  assert.doesNotMatch(html, /data-use-clear/);
+  const [p] = admin('home', { ...usages, loads: [{ ...usages.loads[0], name: '<img src=x>' }] });
+  assert.doesNotMatch(render(p, 'usages'), /<img/);
+});
+
+test('machines at work and the laundry waiting, on the overview', () => {
+  const p = panel('home', (d) => {
+    const now = Date.parse(d.generated) / 1000;
+    d.appliances = [
+      { key: 'a', name: 'Washer', kind: 'washing', running: true, started: now - 3600, minutes_left: 31, ready: null },
+      { key: 'b', name: 'Dryer', kind: 'dryer', running: false, started: null, minutes_left: null, ready: now - 1500 },
+    ];
+  });
+  const html = render(p, 'overview');
+  assert.match(html, /31 min left, over at/);
+  assert.match(html, /The laundry is still inside/);
+  assert.doesNotMatch(render(panel('home'), 'overview'), /Running now/);
 });
