@@ -23,7 +23,7 @@ Energy Hub watches your home and raises an alert when:
 | **Water leak** | water drawn in each of the last 24 hours | A tap left dripping: the meter never stops |
 | **Leaking cistern** | the same small volume taken 6 times at regular intervals | The toilet refills itself every half hour |
 | **Water running** | water running for 2 hours without a stop | The garden hose was forgotten |
-| **Unusual water or gas use** | a day at more than 2.5 times the usual, above the last 4 weeks | 900 L in a day instead of 300 |
+| **Unusual water or gas use** | the last day read at more than 2.5 times the usual, above the last 4 weeks (published up to 10 days late by a supplier) | 900 L in a day instead of 300 |
 | **Heating drifting** | 15 % more over 2 weeks than the same weather used before | A window left ajar, a boiler to service |
 | **Heating tank** | the reserve reached within 3 weeks at the weather to come | Time to order pellets before the cold |
 | **Over the budget** | the forecast of the month above a budget, from the 5th | 210 € expected for a budget of 170 € |

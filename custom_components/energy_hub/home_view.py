@@ -469,6 +469,7 @@ def _meters(
         used = partial(_meter_day, history, kind)
         value, unit = (reading.meters.get(kind) if reading else None) or (None, None)
         total = sum(used(k) or 0.0 for k in month)
+        last = household.last_reading(history, inst, kind) if kind != "electricity" else None
         if kind == "electricity":
             unit = "kWh"
             cost = sum(day_eur(history.days.get(k) or {}, cfg, known) or 0.0 for k in month) if known else None
@@ -482,6 +483,8 @@ def _meters(
                 "index": _r(value, 2),
                 "unit": unit,
                 "today": _r(used(today.isoformat()), 3),
+                # The last day published, for a supplier's meter: [day, used].
+                "last": [last, _r(used(last), 3)] if last else None,
                 "month": _r(total, 2),
                 "month_eur": _r(cost),
                 "days": [[k, _r(used(k), 3)] for k in keys],

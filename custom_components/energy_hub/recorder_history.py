@@ -217,18 +217,27 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
     return written
 
 
+def _add_days(days: dict[str, float], rows: list[dict[str, Any]]) -> None:
+    """Add the ``change`` of daily statistics to ``days``, by local day."""
+    for row in rows:
+        if (change := row.get("change")) is not None:
+            key = dt_util.as_local(dt_util.utc_from_timestamp(_timestamp(row))).date().isoformat()
+            days[key] = round(days.get(key, 0.0) + max(change, 0.0), 4)
+
+
 async def async_read_meter_statistics(hass: HomeAssistant, history: History, inst: Installation) -> dict[str, str]:
     """Read the daily use of the meters known by statistics only (a supplier's integration imports them, a day or two
-    late, without any entity) into ``history.meter_days``; returns the unit of each kind."""
+    late, without any entity) into ``history.meter_days``, and its cost into ``history.meter_costs``; returns the unit
+    of each kind."""
     from homeassistant.components.recorder import get_instance  # noqa: PLC0415
     from homeassistant.components.recorder.statistics import (  # noqa: PLC0415
         get_metadata,
         statistics_during_period,
     )
 
-    wanted = {s for ids in inst.meter_statistics.values() for s in ids}
+    wanted = {s for kinds in (inst.meter_statistics, inst.meter_costs) for ids in kinds.values() for s in ids}
     if not wanted:
-        history.meter_days = {}
+        history.meter_days, history.meter_costs = {}, {}
         return {}
     start = dt_util.start_of_local_day(dt_util.now().date() - timedelta(days=DAYS_KEPT - 1))
     recorder = get_instance(hass)
@@ -242,10 +251,13 @@ async def async_read_meter_statistics(hass: HomeAssistant, history: History, ins
         found = days.setdefault(kind, {})
         for statistic_id in ids:
             unit = metadata[statistic_id][1]["unit_of_measurement"] if statistic_id in metadata else None
+            if name := metadata[statistic_id][1].get("name") if statistic_id in metadata else None:
+                inst.meter_names[statistic_id] = name
             units.setdefault(kind, "kWh" if unit in EnergyConverter.VALID_UNITS else "m³")
-            for row in stats.get(statistic_id, []):
-                if (change := row.get("change")) is not None:
-                    key = dt_util.as_local(dt_util.utc_from_timestamp(_timestamp(row))).date().isoformat()
-                    found[key] = round(found.get(key, 0.0) + max(change, 0.0), 4)
-    history.meter_days = days
+            _add_days(found, stats.get(statistic_id, []))
+    costs: dict[str, dict[str, float]] = {}
+    for kind, ids in inst.meter_costs.items():
+        for statistic_id in ids:
+            _add_days(costs.setdefault(kind, {}), stats.get(statistic_id, []))
+    history.meter_days, history.meter_costs = days, costs
     return units

@@ -21,6 +21,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.typing import ConfigType
 
+from . import household
 from .actions import async_setup_actions
 from .config import HOUSEHOLD_SCHEMA, INSTALLATION_SCHEMA, ROLES, YAML_SCHEMA, entity_ids, parse
 from .const import (
@@ -508,7 +509,11 @@ def _meters_payload(inst) -> list[dict[str, str]]:
     for kind in ("water", "gas"):
         live = [e for e in (inst.roles.get(f"{kind}_meter"), *inst.more_meters.get(kind, [])) if e]
         out += [{"kind": kind, "name": inst.meter_names.get(e, e), "how": "live"} for e in live]
-        out += [{"kind": kind, "name": s, "how": "daily"} for s in inst.meter_statistics.get(kind, [])]
+        costs = household.supplier_costs(inst, kind)
+        out += [
+            {"kind": kind, "name": inst.meter_names.get(s, s), "how": "daily_cost" if costs else "daily"}
+            for s in inst.meter_statistics.get(kind, [])
+        ]
     return out
 
 

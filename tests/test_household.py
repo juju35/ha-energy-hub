@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 
 import pytest
 import voluptuous as vol
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.energy_hub import settings_yaml
+from custom_components.energy_hub import _meters_payload, recorder_history, settings_yaml
 from custom_components.energy_hub.config import YAML_SCHEMA, parse
 from custom_components.energy_hub.const import DOMAIN
 from custom_components.energy_hub.engine import build_snapshot
@@ -88,6 +90,112 @@ def test_statistics_alone_show_the_meter():
     water = next(m for m in snap["home"]["meters"] if m["kind"] == "water")
     assert (water["index"], water["unit"], water["month"], water["month_eur"]) == (None, None, 8.0, 32.0)
     assert snap["utilities"]["items"][0]["projected"] == pytest.approx(8 + 0.5 * 15)
+
+
+def _late(lag: int, today: datetime = NOW, spike: float = 0.3, cost: bool = True):
+    """A water meter known by a supplier's statistics, published ``lag`` days late: 0.3 m³ and 1.40 a day."""
+    day = [(today.date() - timedelta(days=n)).isoformat() for n in range(420)]
+    history = History()
+    history.meter_days = {"water": dict.fromkeys(day[lag:], 0.3) | {day[lag]: spike}}
+    history.meter_costs = {"water": dict.fromkeys(day[lag:], 1.4)} if cost else {}
+    inst = Installation(roles={"grid_power": "sensor.linky"}, meter_statistics={"water": ["supplier:meter"]})
+    inst.meter_costs = {"water": ["supplier:cost"]} if cost else {}
+
+    def snap(yaml: dict | None = None) -> dict:
+        return build_snapshot(history, inst, parse(yaml), None, today)
+
+    return history, inst, snap
+
+
+@pytest.mark.parametrize(("day", "lag"), [(5, 3), (17, 4), (31, 3), (2, 3)])
+def test_late_readings_are_compared_with_the_same_days(day: int, lag: int):
+    _, _, snap = _late(lag, NOW.replace(day=day))
+    water = snap()["utilities"]["items"][0]
+    published = max(day - lag, 0)
+    assert water["month"] == pytest.approx(0.3 * published)
+    expected = pytest.approx(0.3 * published) if published else None
+    assert (water["last_month"], water["last_year"]) == (expected, expected)
+    assert water["projected"] == pytest.approx(9.3)
+
+
+def test_the_last_reading_is_shown_and_judged_whatever_its_delay():
+    _, _, snap = _late(6, spike=0.9)
+    data = snap()
+    water = next(m for m in data["home"]["meters"] if m["kind"] == "water")
+    assert (water["today"], water["last"]) == (None, [_day(6), 0.9])
+    assert _alerts(data)["unusual_water"]["use"] == "0.9 m³"
+    assert "unusual_water" not in _alerts(_late(11, spike=0.9)[2]())
+    # A meter read live has no such reading.
+    live = _snap(_history(water=0.3), water_meter="sensor.w")["home"]["meters"]
+    assert next(m for m in live if m["kind"] == "water")["last"] is None
+
+
+def test_the_cost_of_the_supplier_is_used_as_it_is():
+    history, inst, snap = _late(3)
+    data = snap()
+    water = data["utilities"]["items"][0]
+    assert water["eur"] == pytest.approx(14 * 1.4)
+    assert water["projected_eur"] == pytest.approx(31 * 1.4)
+    assert water["subscription"] is None
+    assert next(m for m in data["home"]["meters"] if m["kind"] == "water")["month_eur"] == pytest.approx(14 * 1.4)
+    assert next(r for r in data["months"]["rows"] if r["m"] == "2026-11")["water"] == [9.0, pytest.approx(42)]
+    assert History.from_json(history.to_json()).meter_costs == history.meter_costs
+    # The user's own price wins, with its subscription.
+    water = snap({"tariff": {"water": {"price": 4, "subscription": 60}}})["utilities"]["items"][0]
+    assert water["eur"] == pytest.approx(14 * 0.3 * 4 + 5)
+    # A fixed charge on a day without a reading counts now, and once in the projection.
+    history.meter_costs["water"][_day(2)] = 0.2
+    water = snap()["utilities"]["items"][0]
+    assert (water["eur"], water["projected_eur"]) == (pytest.approx(14 * 1.4 + 0.2), pytest.approx(31 * 1.4))
+    # Too many days without their cost: none rather than a low one.
+    history.meter_costs["water"] = {_day(3): 1.4}
+    water = snap()["utilities"]["items"][0]
+    assert (water["eur"], water["projected_eur"]) == (None, None)
+    # One meter of the two has no cost.
+    inst.meter_statistics["water"].append("supplier:other")
+    assert snap()["utilities"]["items"][0]["eur"] is None
+
+
+def test_the_month_that_ended_waits_for_its_last_days():
+    rows = {lag: _late(lag, NOW.replace(day=2))[2]()["months"]["rows"] for lag in (2, 3)}
+    assert next(r for r in rows[2] if r["m"] == "2026-11")["water"][0] == 9.0
+    assert all(r["m"] != "2026-11" for r in rows[3])
+    assert next(r for r in rows[3] if r["m"] == "2026-10")["water"][0] == 9.3
+
+
+async def test_the_statistics_of_the_supplier_are_read(hass: HomeAssistant):
+    await hass.config.async_set_time_zone("Europe/Paris")
+    source = {"type": "water", "stat_energy_from": "supplier:meter", "stat_cost": "supplier:cost"}
+    inst = discover(hass, parse({}), {"energy_sources": [source]}, [])
+    assert inst.meter_costs == {"water": ["supplier:cost"]}
+    chosen = parse({"entities": {"water_meter": "sensor.mine"}})
+    assert not discover(hass, chosen, {"energy_sources": [source]}, []).meter_costs
+    midnight = dt_util.start_of_local_day(dt_util.now().date() - timedelta(days=3))
+    answers = {
+        "get_metadata": {
+            "supplier:meter": (1, {"unit_of_measurement": "L", "name": "Water of the house"}),
+            "supplier:cost": (2, {"unit_of_measurement": "EUR", "name": "Its cost"}),
+        },
+        "statistics_during_period": {
+            "supplier:meter": [{"start": midnight.timestamp(), "change": 0.3}],
+            "supplier:cost": [{"start": midnight.timestamp(), "change": 1.4}],
+        },
+    }
+
+    class _Recorder:
+        async def async_add_executor_job(self, func, *args):
+            return answers[getattr(func, "func", func).__name__]
+
+    history = History()
+    with patch("homeassistant.components.recorder.get_instance", return_value=_Recorder()):
+        units = await recorder_history.async_read_meter_statistics(hass, history, inst)
+    day = midnight.date().isoformat()
+    assert (units, history.meter_days, history.meter_costs) == (
+        {"water": "m³"},
+        {"water": {day: 0.3}},
+        {"water": {day: 1.4}},
+    )
+    assert _meters_payload(inst) == [{"kind": "water", "name": "Water of the house", "how": "daily_cost"}]
 
 
 def test_prices_with_subscription_tiers_and_the_gas_per_kwh():

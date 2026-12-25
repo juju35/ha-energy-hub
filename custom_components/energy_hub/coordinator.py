@@ -301,7 +301,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             except Exception:  # noqa: BLE001
                 _LOGGER.warning("Energy Hub: the water or gas statistics could not be read", exc_info=True)
         elif not inst.meter_statistics:
-            self.history.meter_days = {}
+            self.history.meter_days, self.history.meter_costs = {}, {}
         self._discovered_at = time.monotonic()
         self.tracker.watch()
 

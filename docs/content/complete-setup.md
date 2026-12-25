@@ -190,6 +190,9 @@ Every water and gas meter of the Energy dashboard is read, including those your 
 - the price of the **kWh of gas** and the **kWh per m³** written on your bill. Without it, 11.2 is used;
 - the **budget** of each energy and of all of them, and the **people in the home**.
 
+> [!TIP]
+> Does your supplier's integration also give the **cost** of the water or the gas? In the Energy dashboard, edit the meter, choose to track the **total costs** and pick that statistic. Energy Hub then uses it as it is, so leave the prices empty: a price typed here replaces it.
+
 ![Settings, prices and budgets](shot:home-settings-tariffs|760)
 
 > [!EXAMPLE]

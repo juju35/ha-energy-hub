@@ -72,10 +72,11 @@ def _month(
         used = [v for k in keys if (v := meter_used(history, kind, k)) is not None]
         if not used or len(used) < enough:
             continue
-        cost = household.cost(history, inst, cfg, kind, _first(month), sum(used))
-        if cost is not None:
-            cost += cfg.meter_contracts.get(kind, {}).get("subscription", 0.0) / 12
-        out[kind] = [_r(sum(used)), _r(cost)]
+        # The month that just ended waits for its last days: the supplier publishes them late.
+        last = household.last_reading(history, inst, kind)
+        if last and last < keys[-1] and month == _before(today.isoformat()[:7], 1):
+            continue
+        out[kind] = [_r(sum(used)), _r(household.paid(history, inst, cfg, kind, keys))]
     fuel = burnt(history, cfg, _first(month), date.fromisoformat(keys[-1]))
     if fuel and fuel[1] >= enough:
         price = cfg.tank.get("price")

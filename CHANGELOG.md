@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Cost of the water and gas read once a day**: when the Energy dashboard follows the total costs of such a meter, they are read as the supplier's integration counts them, dated prices and subscription included. A price given in Energy Hub still wins.
+- **Meters**: a meter read once a day shows its last reading and its date instead of an empty day and index, and its name in Settings instead of its technical identifier.
+
+### Fixes
+- Water and gas published a few days late: the month is compared with the same days of last month and of a year ago. A steady use looked 60 % lower on the 5th with readings 3 days late.
+- An unusual day of water or gas is noticed when it is published up to 10 days late, instead of 3.
+- The monthly report and the months wait for the last days of a water or gas month that is not fully published yet, instead of showing it lower.
+
 ## 2.0.1 - 2026-12-25
 
 ### Fixes
