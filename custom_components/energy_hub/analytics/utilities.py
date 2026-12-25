@@ -19,6 +19,8 @@ HEATING_BASE_C = 18.0
 HEATING_MIN_DAYS = 30
 HEATING_MIN_R2 = 0.4
 DRIFT_DAYS = 14
+# Milder than this on average (degree days), the hot water hides what the heating does.
+DRIFT_MIN_COLD = 4.0
 # The subscribed powers sold, in kVA.
 POWER_STEPS = (3, 6, 9, 12, 15, 18, 24, 30, 36)
 POWER_MIN_DAYS = 60
@@ -72,10 +74,10 @@ def degree_days(temperature: float) -> float:
     return max(HEATING_BASE_C - temperature, 0.0)
 
 
-def heating_model(days: Sequence[tuple[float, float]]) -> Heating | None:
+def heating_model(days: Sequence[tuple[float, float]], least: int = HEATING_MIN_DAYS) -> Heating | None:
     """Least squares of the (kWh, mean outdoor °C) of each day. None while the days are too few or too alike, or when
     the use does not follow the weather."""
-    if len(days) < HEATING_MIN_DAYS:
+    if len(days) < least:
         return None
     xs = [degree_days(t) for _, t in days]
     ys = [kwh for kwh, _ in days]
@@ -103,6 +105,8 @@ def heating_drift(days: Sequence[tuple[float, float]]) -> float | None:
     if model is None:
         return None
     recent = days[-DRIFT_DAYS:]
+    if mean(degree_days(t) for _, t in recent) < DRIFT_MIN_COLD:
+        return None
     expected = sum(model.expected(degree_days(t)) for _, t in recent)
     return sum(kwh for kwh, _ in recent) / expected - 1 if expected > 0 else None
 

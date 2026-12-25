@@ -2,6 +2,7 @@
 // What the energy was used for. The journal is not in the snapshot everybody receives: the panel asks for it, and
 // only administrators get it. The machines at work, on the Overview, come from the snapshot.
 import { EH_AMBER, EH_BLUE, EH_OK, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehPill, ehTint } from "./colours-helpers.js";
+import { ehBindMachines, ehMachines, ehUsesNav } from "./machines-view.js";
 
 const EH_USES = {
   shower: [EH_BLUE, 'shower-head'], bath: [EH_BLUE, 'bathtub-outline'], garden: [EH_TEAL, 'sprinkler-variant'],
@@ -121,7 +122,9 @@ export const ehUsages = (p) => {
   if (!u) return `<div class="empty">${ehEsc(p._t('loading'))}</div>`;
   if (!u.enabled && !u.events.length && !u.older) return ehSwitchBox(p, u);
   const asked = [...u.pending.map((e) => ehPending(p, e)), ...u.loads.filter((x) => !x.name).slice(0, 2).map((x) => ehToName(p, x))];
-  return `${ehToday(p, u)}<div class="uses"><div class="asked">${asked.join('')}${ehMonthUses(p, u)}</div><div>${ehJournal(p, u)}</div></div>${ehLoads(p, u)}${ehSwitchBox(p, u)}`;
+  const nav = ehUsesNav(p, u);
+  if (nav && p._usesView === 'machines') return `${nav}${ehMachines(p, u)}`;
+  return `${nav}${ehToday(p, u)}<div class="uses"><div class="asked">${asked.join('')}${ehMonthUses(p, u)}</div><div>${ehJournal(p, u)}</div></div>${ehLoads(p, u)}${ehSwitchBox(p, u)}`;
 };
 
 /** Asks for the journal: `older` adds the week before the days shown. */
@@ -156,6 +159,7 @@ export const ehBindUsages = (p, root) => {
   const on = (selector, action) => {
     for (const el of root.querySelectorAll(selector)) el.addEventListener('click', () => action(el));
   };
+  ehBindMachines(p, root, edit);
   on('[data-use-kind]', (el) => edit({ correct: { id: Number(el.dataset.useId), kind: el.dataset.useKind } }));
   on('[data-use-delete]', (el) => edit({ delete: Number(el.dataset.useDelete) }));
   on('[data-use-older]', (el) => ehLoadUsages(p, Number(el.dataset.useOlder)));

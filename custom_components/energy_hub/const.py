@@ -24,6 +24,7 @@ PANEL_MODULES: Final = (
     "consumption",
     "budget",
     "meters",
+    "heating",
     "planner",
     "usages",
 )
@@ -47,6 +48,7 @@ CONF_FORECAST: Final = "forecast"
 CONF_WEATHER: Final = "weather"
 CONF_BUDGET: Final = "budget"
 CONF_OCCUPANTS: Final = "occupants"
+CONF_TANK: Final = "tank"
 # The view of the panel: "auto" (without solar when none is found), "solar" or "home"
 CONF_VIEW: Final = "view"
 VIEWS: Final = ("auto", "solar", "home")

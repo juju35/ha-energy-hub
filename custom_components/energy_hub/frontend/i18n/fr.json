@@ -10,6 +10,7 @@
     "consumption": "Consommation",
     "budget": "Budget",
     "meters": "Compteurs",
+    "heating": "Chauffage",
     "usages": "Usages",
     "planner": "Planifier"
   },
@@ -104,6 +105,10 @@
       "Chauffage en dérive",
       "{ratio} de plus que d’habitude pour cette météo"
     ],
+    "tank": [
+      "Cuve de chauffage",
+      "À sa réserve vers le {day} : il est temps de commander"
+    ],
     "budget": [
       "Budget",
       "Dépassement prévu de {eur} ce mois-ci"
@@ -131,6 +136,10 @@
     "laundry": [
       "{name} : terminé",
       "Le linge est encore dedans"
+    ],
+    "appliance_drift": [
+      "{name} consomme plus",
+      "{ratio} de plus sur 2 semaines : joint, givre ou porte mal fermée"
     ]
   },
   "yield": "Rendement",
@@ -367,6 +376,7 @@
     "meters": "Index et coût de l'électricité, de l'eau et du gaz",
     "consumption": "Ce qui consomme et la veille, sur l'énergie soutirée au réseau",
     "budget": "Facture du mois, sur l'énergie soutirée au réseau",
+    "heating": "La semaine à venir, deux hivers comparés et la cuve",
     "order": "Ordre : {name}",
     "up": "Monter {name}",
     "down": "Descendre {name}",
@@ -451,13 +461,15 @@
     "unusual_water": "Eau : jour inhabituel",
     "unusual_gas": "Gaz : jour inhabituel",
     "heating_drift": "Chauffage en dérive",
+    "tank": "Cuve de chauffage",
     "budget": "Budget dépassé",
     "standby": "Veille en hausse",
     "scarce_day": "Prix fort demain",
     "power": "Puissance souscrite",
     "refill": "Chasse d’eau qui fuit",
     "long_flow": "Eau qui coule",
-    "laundry": "Linge en attente"
+    "laundry": "Linge en attente",
+    "appliance_drift": "Réfrigérateur ou congélateur qui consomme plus"
   },
   "alert_rule": {
     "clipping": "plus de 0,3 kWh écrêtés dans la journée",
@@ -470,14 +482,16 @@
     "leak": "de l’eau tirée à chacune des 24 dernières heures",
     "unusual_water": "une journée à plus de 2,5 fois l’habitude, et au-dessus des 4 dernières semaines",
     "unusual_gas": "une journée à plus de 2,5 fois l’habitude, et au-dessus des 4 dernières semaines",
-    "heating_drift": "15 % de gaz en plus sur 2 semaines qu’auparavant par la même météo",
+    "heating_drift": "15 % de plus sur 2 semaines qu’auparavant par la même météo",
+    "tank": "Réserve atteinte d’ici 3 semaines avec la météo à venir",
     "budget": "prévision du mois au-dessus du budget, à partir du 5",
     "standby": "au moins 15 W et 12 % de plus, 3 nuits de suite",
     "scarce_day": "un jour rouge, EJP ou de sobriété annoncé pour demain",
     "power": "95 % de la puissance souscrite tirés",
     "refill": "le même petit volume tiré 6 fois à intervalles réguliers",
     "long_flow": "de l’eau qui coule 2 heures sans arrêt",
-    "laundry": "un lave-linge ou un sèche-linge fini depuis 30 minutes, porte toujours fermée"
+    "laundry": "un lave-linge ou un sèche-linge fini depuis 30 minutes, porte toujours fermée",
+    "appliance_drift": "15 % de plus sur 2 semaines, chaleur de la saison retirée"
   },
   "beta": "bêta",
   "comparator": "Comparateur d'offres",
@@ -845,5 +859,59 @@
     "note_sun": "Le soleil est estimé pour votre lieu, plein sud à 30° : comptez 15 % d’écart.",
     "note_battery": "Sans panneaux, la batterie se charge aux heures les moins chères.",
     "learning_solar": "Ce que vous vendez par demi-heure est enregistré depuis la version 3.0 : {d} jours sur {n}."
+  },
+  "ht": {
+    "week": "Les 7 jours à venir",
+    "no_forecast": "La semaine à venir demande une entité météo avec une prévision par jour.",
+    "none": "Aucun chauffage prévu cette semaine",
+    "with_water": "Eau chaude et cuisson comprises : le même compteur les mesure.",
+    "wind": "vent",
+    "sun": "soleil",
+    "since": "Depuis le {d}, par rapport à l’hiver dernier",
+    "used": "Consommé",
+    "weather_milder": "Attendu avec une météo plus douce",
+    "weather_colder": "Attendu avec une météo plus froide",
+    "weather_same": "Attendu avec la même météo",
+    "less": "À météo égale, vous consommez {v} de moins",
+    "more": "À météo égale, vous consommez {v} de plus",
+    "same": "À météo égale, vous consommez autant",
+    "no_winter": "La comparaison viendra quand deux hivers seront connus.",
+    "unrelated": "Sa consommation ne suit pas la météo : rien à prévoir.",
+    "degree": "1 °C de moins dehors",
+    "a_day": "{v} par jour",
+    "windy_day": "Jour de vent fort",
+    "sunny_day": "Journée ensoleillée",
+    "tank": "Cuve",
+    "oil": "Fioul",
+    "pellets": "Granulés",
+    "propane": "Propane",
+    "of": "{a} de {b}",
+    "empty": "Vide vers le {d}",
+    "lasts": "Tient au-delà de ce que la météo permet de prévoir",
+    "tank_learning": "Il faut deux semaines de relevés pour dire combien de temps elle dure.",
+    "used_30": "30 derniers jours :",
+    "order": "Commandez avant le {d} pour garder {v} de réserve.",
+    "order_now": "Sous la réserve de {v} : commandez maintenant."
+  },
+  "mc": {
+    "title": "Appareils",
+    "curve": "Puissance du cycle à côté de son programme",
+    "now": "en vert, ce cycle",
+    "learnt": "en pointillés, le programme appris sur {n} cycles",
+    "heats": "teinté, quand il chauffe",
+    "unnamed": "Programme à nommer",
+    "unknown": "Programme pas encore reconnu",
+    "over": "fini vers {t}",
+    "expected": "{v} prévus",
+    "of": "{a} sur {b}",
+    "cycles": "Cycles",
+    "each": "Par cycle",
+    "total": "Total",
+    "cheap": "Au prix bas",
+    "none": "Aucun cycle ce mois-ci pour l’instant.",
+    "last_on": "{m}, {d} à {t}",
+    "which": "Quel programme était-ce ?",
+    "seen": "Vu {n} fois : {v}, {k}.",
+    "new": "Autre nom"
   }
 }

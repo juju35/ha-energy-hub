@@ -157,11 +157,18 @@ async def test_a_wash_its_water_and_the_laundry_left_inside(hass: HomeAssistant,
         await _at(hass, freezer, start + timedelta(minutes=minute), lave_linge=500 + minute % 2, water=water)
         tracker.tick(dt_util.utcnow().timestamp())
     assert tracker.running(dt_util.utcnow().timestamp())[0]["running"]
+    (work,) = tracker.payload(7, None)["at_work"]
+    assert (work["name"], work["programme"], work["minutes"]) == ("Lave-linge", None, 40)
+    assert work["kwh"] == pytest.approx(0.33, abs=0.02)
     for minute in range(41, 90):
         await _at(hass, freezer, start + timedelta(minutes=minute), lave_linge=1)
         tracker.tick(dt_util.utcnow().timestamp())
     (wash,) = tracker.journal.events
     assert (wash["kind"], wash["litres"]) == ("washing", 12)
+    (programme,) = tracker.journal.programmes
+    assert (programme.id, programme.key, programme.count) == (wash["programme"], "washer", 1)
+    assert max(programme.curve) == pytest.approx(0.5, abs=0.02)
+    assert tracker.payload(7, None)["at_work"] == []
     assert wash["kwh"] == pytest.approx(0.33, abs=0.02)
     now = dt_util.utcnow().timestamp()
     assert [a["kind"] for a in tracker.alerts(now)] == ["laundry"]

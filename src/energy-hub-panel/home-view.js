@@ -388,12 +388,15 @@ export const ehHouseholdRules = (d) => {
   const priced = d.outlook?.month_cost != null;
   return [
     ...(kinds.has('water') ? ['leak', 'refill', 'long_flow', 'unusual_water'] : []),
-    ...(kinds.has('gas') ? ['unusual_gas', 'heating_drift'] : []),
+    ...(kinds.has('gas') ? ['unusual_gas'] : []),
+    ...(d.heating?.items.length ? ['heating_drift'] : []),
+    ...(d.heating?.tank ? ['tank'] : []),
     ...(priced ? ['budget'] : []),
     ...(d.outlook?.standby != null ? ['standby'] : []),
     ...(d.planner?.source === 'contract' ? ['scarce_day'] : []),
     ...(d.utilities?.power ? ['power'] : []),
     ...(d.laundry ? ['laundry'] : []),
+    ...(d.cold ? ['appliance_drift'] : []),
   ];
 };
 

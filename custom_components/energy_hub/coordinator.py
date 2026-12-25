@@ -6,7 +6,7 @@ import asyncio
 import logging
 import math
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -25,9 +25,10 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 from . import demo, demo_usages, recorder_history
 from .analytics.battery import energy_left_kind
 from .analytics.clearsky import CONDITION_CLOUDS, Plane, clearsky_power, cloud_factor, measured_factor
+from .analytics.heating import Weather
 from .analytics.planning import price_at, price_series
 from .analytics.tariffs import normalize_color
-from .config import ANNOUNCED_ROLES, HOME_ROLES, MULTI_ROLES, HubConfig
+from .config import ANNOUNCED_ROLES, HOME_ROLES, MULTI_ROLES, TANK_FUELS, HubConfig
 from .const import (
     CONF_ENTITIES,
     CONF_PANEL_MODULES,
@@ -60,6 +61,7 @@ from .sources import (
 from .surplus_sharing import SurplusSharing
 from .usage_tracker import UsageTracker
 from .views import contract_offer
+from .weather_ahead import async_forecast, wind_and_sun
 
 _LOGGER = logging.getLogger(__name__)
 # Languages with a translation file of their own
@@ -192,6 +194,11 @@ def _module_reading(hass: HomeAssistant, module: ModuleSource) -> dict[str, Any]
     }
 
 
+# The daily forecast is read every hour; every ten minutes while there is none.
+FORECAST_SECONDS = 3600
+FORECAST_RETRY = 600
+
+
 class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     # The options in use: a change to them reloads the entry
     applied_options: dict[str, Any] | None = None
@@ -207,6 +214,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.installation = Installation()
         self.profiles = []
         self._discovered_at = 0.0
+        # The daily forecast of the weather entity, read every hour.
+        self._forecast: dict[date, Weather] = {}
+        self._forecast_at = -math.inf
         self._plant: demo.DemoPlant | demo.DemoHome | None = None
         self._last_t: float | None = None
         self._notified: dict[str, str] = {}
@@ -382,6 +392,10 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if time.monotonic() - self._discovered_at > DISCOVER_SECONDS:
                 await self._async_discover()
             reading, ages = self._read(now)
+            # Asked again sooner while there is none: the weather loads after this integration.
+            if time.monotonic() - self._forecast_at > (FORECAST_SECONDS if self._forecast else FORECAST_RETRY):
+                self._forecast = await async_forecast(self.hass, self.installation.roles.get("weather"))
+                self._forecast_at = time.monotonic()
         if reading is not None:
             self.history.add(reading, now)
             self.reading = reading
@@ -404,6 +418,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 longitude=self.hass.config.longitude,
                 panel_modules=self.config_entry.options.get(CONF_PANEL_MODULES),
                 machine_cycles=self.tracker.cycles(),
+                forecast=demo.forecast(now.date()) if self.demo else self._forecast,
             )
         )
         snapshot["entities"]["configured"] = self._configured_entities()
@@ -557,6 +572,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return any(down) if role in MULTI_ROLES else all(down)
 
         offline = role_offline("pv_power") or role_offline("grid_power")
+        wind, sun = wind_and_sun(get(inst.roles.get("weather") or ""))
         return (
             Reading(
                 t=now.timestamp(),
@@ -587,6 +603,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 price_ahead=ahead,
                 forecast_kwh=self._forecast_kwh(now),
                 outdoor_c=self._outdoor(),
+                wind_kmh=wind,
+                sun=sun,
+                tank=self._tank(),
                 grid_unit="VA" if apparent else "W",
             ),
             ages,
@@ -664,6 +683,17 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if unit == UnitOfTemperature.FAHRENHEIT:
             value = TemperatureConverter.convert(value, unit, UnitOfTemperature.CELSIUS)
         return round(float(value), 1)
+
+    def _tank(self) -> float | None:
+        """What is left in the heating's tank, in the unit of its fuel."""
+        tank = self.cfg.tank
+        state = self.hass.states.get(tank["level"]) if tank else None
+        if (value := _number(state)) is None:
+            return None
+        unit = state.attributes.get("unit_of_measurement")
+        if unit == "%":
+            return value / 100 * tank["capacity"]
+        return value * 1000 if unit == "m³" and TANK_FUELS[tank["fuel"]][0] == "L" else value
 
     def _more_meters(self) -> dict[tuple[str, str], float]:
         """The index of the other water and gas meters, in m³ or kWh like the first one of their kind."""
@@ -857,6 +887,8 @@ HOUSEHOLD_TEXTS = {
     "unusual_water": "Unusual water use: {use} in a day instead of {usual}.",
     "unusual_gas": "Unusual gas use: {use} in a day instead of {usual}.",
     "heating_drift": "The heating uses {ratio} % more than usual for this weather.",
+    "tank": "The heating tank reaches its reserve around {day}: time to order.",
+    "appliance_drift": "{name} uses {ratio} % more than usual over two weeks.",
     "budget": "The month is heading {eur} over the budget.",
     "standby": "The standby use went from {before} W to {after} W.",
     "scarce_day": "Tomorrow is a day at the high price: {price} per kWh at peak hours.",
@@ -886,7 +918,10 @@ def alert_params(alert: dict[str, Any]) -> dict[str, str]:
         "days": str(alert.get("days") or ""),
         "kw": f"{alert.get('kw', 0)}",
         "entities": ", ".join(alert.get("entities") or []),
-        **{key: str(alert.get(key, "")) for key in ("use", "usual", "hours", "eur", "before", "after", "price", "kva")},
+        **{
+            key: str(alert.get(key, ""))
+            for key in ("use", "usual", "hours", "eur", "before", "after", "price", "kva", "day")
+        },
         "ratio": f"{round((alert.get('ratio') or 0) * 100)}",
     }
 

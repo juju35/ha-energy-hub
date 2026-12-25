@@ -6,15 +6,15 @@ import { EH_AMBER, EH_BLUE, EH_OK, EH_RED, EH_VIOLET, ehEsc, ehIcon, ehInk, ehTi
 const EH_ENERGY = { electricity: [EH_AMBER, 'flash-outline'], water: [EH_BLUE, 'water-outline'], gas: [EH_VIOLET, 'fire'] };
 const EH_ENERGIES = Object.keys(EH_ENERGY);
 
-const ehSigned = (p, share) => {
+export const ehSigned = (p, share) => {
   if (share == null) return '–';
   // What rounds to 0 % has no sign.
-  const sign = Math.round(share * 100) === 0 ? '' : share > 0 ? '+' : '−';
+  const sign = Math.round(Math.abs(share) * 100) === 0 ? '' : share > 0 ? '+' : '−';
   return `${sign}${p._pct(Math.abs(share))}`;
 };
 const ehGap = (now, before) => (now != null && before ? now / before - 1 : null);
-const ehMini = (label, value) => `<div class="kpi"><div class="k1">${ehEsc(label)}</div><div class="k2 small">${ehEsc(value)}</div></div>`;
-const ehStrip = (width, colour) => `<div class="meter thin"><div style="width:${Math.min(Math.max(width, 0) * 100, 100).toFixed(1)}%;background:${colour}"></div></div>`;
+export const ehMini = (label, value) => `<div class="kpi"><div class="k1">${ehEsc(label)}</div><div class="k2 small">${ehEsc(value)}</div></div>`;
+export const ehStrip = (width, colour) => `<div class="meter thin"><div style="width:${Math.min(Math.max(width, 0) * 100, 100).toFixed(1)}%;background:${colour}"></div></div>`;
 const ehMonthName = (p, month, opts = { month: 'long' }) => new Date(`${month}-15T12:00`).toLocaleDateString(p._locale, opts);
 const ehVolume = (p, v, unit) => (v == null ? '–' : unit === 'm³' && Math.abs(v) < 1 ? `${p._num(v * 1000, 0)} L` : `${p._num(v, v < 10 ? 1 : 0)} ${unit}`);
 const ehItem = (p, kind) => (p._data.utilities?.items || []).find((i) => i.kind === kind);

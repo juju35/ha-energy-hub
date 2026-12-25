@@ -18,6 +18,7 @@ from functools import lru_cache
 
 from .analytics import tariffs
 from .analytics.clearsky import Plane, clearsky_power
+from .analytics.heating import Weather
 from .history import BatteryReading, ConsumerReading, History, Reading
 from .sources import BatterySource, ConsumerSource, Installation, SourceInfo, UnitSource
 
@@ -445,6 +446,9 @@ class DemoPlant:
             import_price=tempo_price(local),
             day_color=tempo_color(local.date()) if local.hour >= 6 else None,
             reference="forecast",
+            outdoor_c=outdoor(local.date()),
+            wind_kmh=wind_and_sun(local.date())[0],
+            sun=wind_and_sun(local.date())[1],
         )
 
 
@@ -539,6 +543,17 @@ def outdoor(day: date) -> float:
     return round(season + 3 * math.sin(day.toordinal() / 4) + _rng(day, 15).uniform(-1, 1), 1)
 
 
+def wind_and_sun(day: date) -> tuple[float, float]:
+    """The demo's strongest wind of a day (km/h) and its share of sun."""
+    return round(8 + 45 * _rng(day, 17).random() ** 2), round(_rng(day, 18).random(), 2)
+
+
+def forecast(today: date) -> dict[date, Weather]:
+    """The weather entity's daily forecast in the demo, today included."""
+    days = (today + timedelta(days=n) for n in range(8))
+    return {day: Weather(outdoor(day), *wind_and_sun(day)) for day in days}
+
+
 class DemoHome:
     """The simulated home without solar, a function of the time but for its water and gas indexes."""
 
@@ -553,8 +568,8 @@ class DemoHome:
         """Each measured consumer, in kW."""
         day = local.date()
         h = local.hour + local.minute / 60
-        mild = _rng(day, 11).uniform(0.75, 1.2)
-        cold = max(0.0, math.cos(2 * math.pi * (day.timetuple().tm_yday - 15) / 365) - 0.1) / 0.9
+        mild = _rng(day, 11).uniform(0.9, 1.1)
+        cold = min(max(15.5 - outdoor(day), 0.0) / 10.5, 1.2)
         out = {key: w / 1000 for key, _n, _k, w in HOME_CONSUMERS}
         # Heating in cycles of 40 minutes, longer mornings and evenings.
         share = 0.62 if 6 <= h < 9 or 17 <= h < 22 else 0.3
@@ -584,6 +599,9 @@ class DemoHome:
         self.garden += 0.16 * _peak(h, 21, 0.5) * hours if dry else 0.0
         # The hot water, and the boiler that helps the heat pump: more when it is cold, and more since a fortnight.
         cold = max(18.0 - outdoor(day), 0.0) * (1.2 if day >= self.drifted else 1.0)
+        wind, sun = wind_and_sun(day)
+        # As much as before on the usual day: the wind takes some heat, the sun brings some.
+        cold = max(cold + (0.06 * (wind - 23) - 3 * (sun - 0.5) if cold else 0.0), 0.0)
         self.gas += (0.12 * use + 0.0042 * cold * _rng(day, 14).uniform(0.85, 1.15)) * hours
         colors = {day.isoformat(): tempo_color(day)}
         tomorrow = day + timedelta(days=1)
@@ -608,6 +626,8 @@ class DemoHome:
             },
             more_meters={("water", HOME_GARDEN): round(self.garden, 3)},
             outdoor_c=outdoor(day),
+            wind_kmh=wind,
+            sun=sun,
             grid_unit="VA",
         )
 

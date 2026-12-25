@@ -72,6 +72,11 @@ class CycleDetector:
     def started(self) -> float | None:
         return self._start
 
+    @property
+    def eur(self) -> float:
+        """What the cycle going on cost so far."""
+        return self._eur
+
     def feed(self, t: float, kw: float | None, price: float | None = None) -> Cycle | None:
         """One reading; returns the cycle it closes, if any."""
         last, self._last = self._last, t

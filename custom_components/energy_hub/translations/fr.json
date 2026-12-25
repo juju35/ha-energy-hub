@@ -154,6 +154,12 @@
           "normal": "Normal",
           "dear": "Cher"
         }
+      },
+      "heating_week": {
+        "name": "Chauffage, 7 prochains jours"
+      },
+      "tank_order": {
+        "name": "Cuve de chauffage : commander avant"
       }
     },
     "binary_sensor": {
@@ -225,6 +231,12 @@
     },
     "no_price": {
       "message": "Aucun prix connu pour les heures à venir : indiquez votre contrat ou une entité de prix horaires."
+    },
+    "alert_tank": {
+      "message": "La cuve de chauffage atteint sa réserve vers le {day} : il est temps de commander."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} consomme {ratio} % de plus que d’habitude depuis deux semaines."
     }
   },
   "services": {

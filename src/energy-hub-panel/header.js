@@ -14,11 +14,13 @@ const EH_LED = { off: '#1fa862', peak: '#f2a516', red: '#e03b3b', none: '#8b9a2b
 /** The modules (tabs that can be turned off) by group: the household ones only for a home without solar panels. */
 const EH_MODULE_GROUPS = [
   { key: 'solar', icon: 'solar-power-variant', modules: ['production', 'batteries', 'losses', 'finances'] },
-  { key: 'home', icon: 'home-lightning-bolt-outline', modules: ['meters', 'consumption', 'budget', 'planner', 'usages'] },
+  { key: 'home', icon: 'home-lightning-bolt-outline', modules: ['meters', 'consumption', 'budget', 'heating', 'planner', 'usages'] },
 ];
 const ehModuleGroups = (d) => {
-  if (!d.home) return EH_MODULE_GROUPS;
-  const modules = EH_HOME_TABS.slice(1, -1).map(([key]) => key).filter((key) => key !== 'batteries' || d.batteries.items.length);
+  // Nothing measures the heating: no tab to offer.
+  const has = (key) => key !== 'heating' || d.heating;
+  if (!d.home) return EH_MODULE_GROUPS.map((g) => ({ ...g, modules: g.modules.filter(has) }));
+  const modules = EH_HOME_TABS.slice(1, -1).map(([key]) => key).filter((key) => has(key) && (key !== 'batteries' || d.batteries.items.length));
   return [{ ...EH_MODULE_GROUPS[1], modules }];
 };
 
@@ -30,7 +32,7 @@ const ehModulesOn = (d) => {
     // Nothing of a choice made for the other view (panels added or removed since) applies here: what was detected.
     if (chosen.length || !d.panel_modules.length) return chosen;
   }
-  const found = d.home ? groups[0].modules : [...EH_MODULE_GROUPS[0].modules, ...(d.utility_meters ? ['meters'] : []), 'planner', 'usages'];
+  const found = d.home ? groups[0].modules : [...EH_MODULE_GROUPS[0].modules, ...(d.utility_meters ? ['meters'] : []), ...(d.heating ? ['heating'] : []), 'planner', 'usages'];
   // The Planner needs a price for the hours ahead.
   return found.filter((key) => key !== 'planner' || d.planner?.slots.length);
 };
@@ -141,7 +143,7 @@ export const ehSceneModel = (p, state) => {
     led: state.led,
     tab: p._tab,
     levels: d.batteries.items.map((b) => b.soc),
-    kinds: (d.consumers || []).map((c) => (c.kind === 'climate' ? 'heat_pump' : c.kind)),
+    kinds: (d.consumers || []).map((c) => (['climate', 'heating'].includes(c.kind) ? 'heat_pump' : c.kind)),
     meters: (d.home?.meters || []).map((x) => x.kind),
     shading: Array.isArray(d.trends.shading) && d.trends.shading.length > 0,
     soiling: (d.trends.soiling?.loss || 0) >= 0.03,

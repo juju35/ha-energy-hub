@@ -579,6 +579,8 @@ def settings_yaml(cfg, inst) -> str:
             if d.get("name"):
                 lines.append(f'      name: "{d["name"]}"')
             lines.append(f"      minutes: {d['minutes']:g}")
+    if cfg.tank:
+        lines += ["  tank:", *(f"    {key}: {value}" for key, value in cfg.tank.items())]
     if inst.excluded:
         lines.append("  ignore:")
         lines += [f"    - {e}" for e in sorted(inst.excluded)]

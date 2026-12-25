@@ -11,7 +11,8 @@ from datetime import date, datetime, timedelta
 from statistics import median
 from typing import Any
 
-from . import home_view, views
+from . import appliances, home_view, views
+from . import heating as heating_view
 from . import household as household_view
 from . import months as months_view
 from .analytics.battery import (
@@ -29,6 +30,7 @@ from .analytics.clipping import clipping_day, clipping_threshold
 from .analytics.degradation import MIN_DAYS as DEGRADATION_DAYS
 from .analytics.degradation import degradation_yoy
 from .analytics.finance import payback, savings
+from .analytics.heating import Weather
 from .analytics.kpis import (
     Balance,
     energy_performance_index,
@@ -185,6 +187,7 @@ def build_snapshot(
     longitude: float | None = None,
     panel_modules: list[str] | None = None,
     machine_cycles: dict[str, tuple[float, float]] | None = None,
+    forecast: dict[date, Weather] | None = None,
 ) -> dict[str, Any]:
     today = now.date()
     day_start = now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
@@ -533,6 +536,9 @@ def build_snapshot(
     day_kinds = home_view.day_colors(history, reading, now)
     monthly = months_view.build(history, inst, cfg, household, day_kinds, today)
     alerts += household_view.alerts(household, utilities, reading, today)
+    heating = heating_view.build(history, inst, cfg, today, forecast or {}, latitude is None or latitude >= 0)
+    alerts += heating_view.alerts(heating, today)
+    alerts += appliances.drifts(history, inst, today, household["tariff"]["price"] or cfg.import_price)
     planner = household_view.planner(
         history,
         inst,
@@ -568,6 +574,9 @@ def build_snapshot(
         "utilities": utilities,
         "months": monthly,
         "planner": planner,
+        "heating": heating,
+        # Whether a fridge or a freezer is followed: its alert is listed.
+        "cold": any(appliances.is_cold(c) for c in inst.consumers),
         # What the sensors of the electricity read, whatever the view.
         "outlook": {
             "price": household["tariff"]["price"],

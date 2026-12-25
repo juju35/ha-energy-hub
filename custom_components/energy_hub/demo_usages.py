@@ -7,12 +7,28 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from .analytics.loads import Load, Run
+from .analytics.programmes import PARTS
 from .analytics.usages import Cycle, Draw
 from .journal import Journal
 
 DAYS = 14
 # What the appliance to name is said to switch with.
+# (up to that share of the cycle, kW) of each machine.
+POWERS = {
+    "washing": ((0.04, 0.1), (0.24, 1.9), (0.78, 0.16), (0.86, 0.3), (0.98, 0.55), (1, 0.05)),
+    "dryer": ((0.06, 0.6), (0.7, 1.55), (0.9, 1.1), (1, 0.25)),
+    "dishwasher": ((0.08, 0.07), (0.3, 1.9), (0.62, 0.08), (0.76, 1.7), (1, 0.03)),
+}
+RUNNING_SHARE = 0.72
 EXPLAINED = {"entity": "switch.towel_rail", "entity_name": "Towel rail"}
+
+
+def curve(kind: str, kwh: float, minutes: float) -> list[float]:
+    """The power of a cycle of ``kwh``, over its equal parts."""
+    steps = POWERS[kind]
+    shape = [next(kw for up_to, kw in steps if (i + 0.5) / PARTS <= up_to) for i in range(PARTS)]
+    scale = kwh / (sum(shape) / PARTS * minutes / 60)
+    return [round(kw * scale, 3) for kw in shape]
 
 
 def journal(now: datetime) -> Journal:
@@ -33,7 +49,9 @@ def journal(now: datetime) -> Journal:
             start = at(hour)
             if start + minutes * 60 < end:
                 cycle = Cycle(start, start + minutes * 60, kwh, kwh * 0.192)
-                out.add_cycle(kind, f"demo_{kind}", name, cycle, litres, litres * 0.0036)
+                shape = curve(kind, kwh, minutes) if kind in POWERS else None
+                level = "cheap" if hour >= 22 or hour < 6 else "normal"
+                out.add_cycle(kind, f"demo_{kind}", name, cycle, litres, litres * 0.0036, shape, level)
 
         def draw(hour: float, litres: float, minutes: float, rise: float | None, gas: float = 0.0, at=at) -> None:
             start = at(hour)
@@ -53,13 +71,15 @@ def journal(now: datetime) -> Journal:
             machine("dryer", "Dryer", 11.3, 88, 1.9, 0)
         machine("cooking", "Hob", 12.1, 34, 1.3, 0)
         machine("cooking", "Oven", 19.1, 45, 1.7, 0)
-        machine("dishwasher", "Dishwasher", 20.7, 124, 1.1, 11)
+        machine("dishwasher", "Dishwasher", 20.7 if back % 4 == 0 else 22.1, 124, 1.1, 11)
         if back == 0:
             draw(12.9, 95, 9, None)
         for hour, minutes, kw, runs in ((7.1, 3.2, 2.2, kettle), (16.2, 3.1, 2.2, kettle), (19.3, 51, 0.9, towel)):
             start = at(hour)
             if start + minutes * 60 < end:
                 runs.append(Run(start, start + minutes * 60, kw))
+    for programme in out.programmes:
+        programme.name = {"demo_washing": "Cotton 40 °C", "demo_dryer": "Cupboard dry"}.get(programme.key)
     out.loads = [Load(kettle, "Kettle", id=out._id()), Load(towel, id=out._id())]
     return out
 
@@ -68,5 +88,25 @@ def shown(payload: dict[str, Any]) -> dict[str, Any]:
     """The answer to the panel, with what a real home's entities would add."""
     unknown = {"entity": None, "entity_name": None}
     loads = [load | (EXPLAINED if load["name"] is None else unknown) for load in payload["loads"]]
-    seen = {"enabled": True, "quality": "good", "humidity": "sensor.bathroom_humidity", "water": True}
+    minutes, kwh = 112, 0.96
+    whole = curve("washing", kwh, minutes)
+    done = int(PARTS * RUNNING_SHARE)
+    # The same parts of the cycle so far, stretched over as many points.
+    so_far = [whole[int(i * done / PARTS)] for i in range(PARTS)]
+    washing = {
+        "key": "demo_washing",
+        "kind": "washing",
+        "name": "Washing machine",
+        "minutes": round(minutes * RUNNING_SHARE, 1),
+        "kwh": round(sum(whole[:done]) / sum(whole) * kwh, 2),
+        "curve": so_far,
+        "programme": {"name": "Cotton 40 °C", "times": 8, "minutes": minutes, "curve": whole, "eur": 0.36},
+    }
+    seen = {
+        "at_work": [washing],
+        "enabled": True,
+        "quality": "good",
+        "humidity": "sensor.bathroom_humidity",
+        "water": True,
+    }
     return {**payload, **seen, "loads": loads}

@@ -98,6 +98,10 @@ class Reading:
     forecast_kwh: dict[str, float] = field(default_factory=dict)
     # Outdoor temperature, for the weather's part in the heating.
     outdoor_c: float | None = None
+    # The wind (km/h) and the share of sun (0 to 1) of the weather entity, and what is left in the heating's tank.
+    wind_kmh: float | None = None
+    sun: float | None = None
+    tank: float | None = None
     # Unit of the grid's power: "VA" for an apparent power (Linky), else "W".
     grid_unit: str = "W"
 
@@ -436,6 +440,14 @@ class History:
         if reading.outdoor_c is not None:
             total, n = record.get("temp", (0.0, 0))
             record["temp"] = [round(total + reading.outdoor_c, 2), n + 1]
+        if reading.wind_kmh is not None:
+            # The strongest of the day, as the daily forecasts give it.
+            record["wind"] = max(record.get("wind", 0.0), reading.wind_kmh)
+        if reading.sun is not None and 9 <= local.hour < 17:
+            total, n = record.get("sun", (0.0, 0))
+            record["sun"] = [round(total + reading.sun, 3), n + 1]
+        if reading.tank is not None:
+            record["tank"] = round(reading.tank, 2)
         if reading.pv_kw is not None and reading.pv_kw > record["peak"]:
             record["peak"] = reading.pv_kw
             record["peak_at"] = local.isoformat()

@@ -30,7 +30,7 @@ energy_hub:
     wallbox:
       name: EV charger
       power: sensor.wallbox_power
-      kind: ev_charger            # ev_charger, heat_pump, climate, water_heater, other (icon and colour)
+      kind: ev_charger            # ev_charger, heat_pump, heating, climate, water_heater, other (icon and colour)
     heat_pump:
       energy: sensor.heat_pump_energy   # power derived from the energy when no power sensor is given
       import_price: 0.24          # its own price per kWh drawn from the grid
@@ -50,6 +50,12 @@ energy_hub:
       zen_weekend:
         prices: {week: 0.2285, weekend: 0.1710}
   weather: weather.home         # cloud cover for the expected production (irradiance sensor: entities)
+  tank:                         # heating without town gas
+    fuel: oil                   # oil (L), pellets (kg) or propane (kg)
+    level: sensor.tank_level    # in %, or in the fuel's unit
+    capacity: 2000
+    reserve: 200                # said when to order; a tenth of the capacity by default
+    price: 1.15                 # per L or kg
   installation:
     cost: 9800
     subsidy: 1140
@@ -93,6 +99,7 @@ from .const import (
     CONF_SHOW_PANEL,
     CONF_STRINGS,
     CONF_SURPLUS,
+    CONF_TANK,
     CONF_TARIFF,
     CONF_TILT,
     CONF_VIEW,
@@ -243,7 +250,7 @@ BATTERY_SCHEMA = vol.Schema(
     }
 )
 
-CONSUMER_KINDS = ("ev_charger", "heat_pump", "climate", "water_heater", "other")
+CONSUMER_KINDS = ("ev_charger", "heat_pump", "heating", "climate", "water_heater", "other")
 
 
 def _power_or_energy(value: dict[str, Any]) -> dict[str, Any]:
@@ -333,6 +340,18 @@ INSTALLATION_SCHEMA: dict[Any, Any] = {
     vol.Optional(CONF_IGNORE): [cv.entity_id],
 }
 
+# Usual net heat of a unit of each fuel, kWh: a litre of heating oil, a kilogram of pellets or propane.
+TANK_FUELS = {"oil": ("L", 10.0), "pellets": ("kg", 4.8), "propane": ("kg", 12.8)}
+TANK_SCHEMA = vol.Schema(
+    {
+        vol.Required("fuel"): vol.In(tuple(TANK_FUELS)),
+        vol.Required("level"): cv.entity_id,
+        vol.Required("capacity"): ABOVE_ZERO,
+        vol.Optional("reserve"): POSITIVE,
+        vol.Optional("price"): ABOVE_ZERO,
+        vol.Optional("kwh_per_unit"): ABOVE_ZERO,
+    }
+)
 # What the solar surplus may switch, the most important first. Without this list nothing is ever switched.
 SURPLUS_SCHEMA = vol.Schema(
     {
@@ -389,6 +408,7 @@ YAML_SCHEMA = vol.Schema(
         ),
         vol.Optional(CONF_NOTIFY): cv.string,
         vol.Optional(CONF_WEATHER): cv.entity_id,
+        vol.Optional(CONF_TANK): TANK_SCHEMA,
     }
 )
 
@@ -492,6 +512,8 @@ class HubConfig:
     offpeak: str | None = None
     offers: dict[str, dict[str, Any]] = field(default_factory=dict)
     weather: str | None = None
+    # The heating's tank: {fuel, level, capacity, reserve, price, kwh_per_unit}.
+    tank: dict[str, Any] | None = None
     cost: float | None = None
     subsidy: float = 0.0
     commissioned: date | None = None
@@ -662,6 +684,7 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
         offpeak=tariff.get("offpeak"),
         offers=dict(tariff.get("offers") or {}),
         weather=data.get(CONF_WEATHER),
+        tank=data.get(CONF_TANK),
         cost=inst.get("cost"),
         subsidy=inst["subsidy"],
         # Without a date of its own, the array dates from its first system.

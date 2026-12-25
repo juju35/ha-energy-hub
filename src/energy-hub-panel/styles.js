@@ -354,6 +354,31 @@ a.copy{text-decoration:none}
 .event.gain b{font-weight:500;font-size:14px;min-width:60px;text-align:right}
 .event.gain .tt{flex:1}
 .sim .kpis{margin-top:10px}
+.hweek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;align-items:end;margin-top:8px}
+.hweek>div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--secondary-text-color)}
+.hweek b,.hweek .d{font-weight:500;font-size:13px;color:var(--primary-text-color)}
+.hbars{width:100%;max-width:70px;border-radius:5px 5px 0 0;overflow:hidden}
+.hbars i{display:block}
+.hweek .why{display:flex;align-items:center;gap:4px;min-height:17px}.hweek .why em{font-style:normal}
+.scroll.narrow .hweek{gap:5px}.scroll.narrow .hweek .why em{display:none}
+@media(max-width:700px){.hweek{gap:5px}.hweek .why em{display:none}}
+.atwork{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;align-items:center}
+.atwork .big{font-size:28px;font-weight:500;margin-top:6px}
+.cycle{display:block;width:100%;height:134px}
+.cycle.small{height:56px;margin-top:8px}
+.cycle path{vector-effect:non-scaling-stroke}
+.mcrow{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--divider-color)}
+.mcrow:first-of-type{border-top:0}
+.mcrow .cell{text-align:right}
+.mcrow b{font-weight:500;font-size:14px}
+.scroll.narrow .atwork{grid-template-columns:minmax(0,1fr);gap:10px}
+.scroll.narrow .mcrow{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 8px}
+.scroll.narrow .mcrow .ename{grid-column:1/-1}
+.scroll.narrow .mcrow .cell{text-align:left}
+.same-w{font-size:17px;font-weight:500;margin:14px 0 4px}
+.winters .meter.thin{margin:4px 0 8px}
+.tankrow{display:flex;gap:18px;align-items:center}
+.tankrow .big{font-size:28px;font-weight:500}
 .simbars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:end;margin-top:8px}
 .simbars div{display:flex;flex-direction:column;text-align:center}
 .simbars i:first-child{border-radius:4px 4px 0 0}

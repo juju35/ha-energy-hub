@@ -18,6 +18,11 @@
 - **Monthly report** in Budget: the month that ended against its budget and a year ago, the gas at the same weather, what each appliance that can wait gained at low prices, and the standby use.
 - **Meters**: the last 24 hours of the water, its use per person, the gas by outdoor temperature with the heating's share, each meter apart when there are several, last month and a year ago, and whether the subscribed power fits.
 - **Planner** tab: the price and the solar surplus of the 24 hours ahead with the tense hours of the grid, the best moment of each machine, and tomorrow's sun.
+- **Heating** tab: the 7 days ahead in kWh and in money, learnt from the gas, the heat pump or the electric radiators and the weather entity's forecast, wind and sun included; this winter against the last one at the same weather.
+- **Heating tank** (oil, pellets, propane): `tank:` in the YAML gives what is left, when it will be empty and before which day to order, with an alert.
+- Sensors: heating of the next 7 days, order the tank before. Consumers can be of kind `heating` (electric radiators).
+- **Machines**, in Uses (administrators): the cycle going on beside the programme it follows, with the time left and its cost; the month of each machine, its cost per cycle and the cycles run at the low price. The programmes are learnt from the power, you only name them.
+- Alert when a fridge or a freezer uses 15 % more over two weeks, the warmth of the season taken off.
 - **Simulator** in Budget (Finances with panels): panels, a battery or another contract replayed half hour by half hour over the last year, with the saving, where it comes from and the years to pay it back.
 - **Surplus shared** between appliances: `surplus:` in the YAML lists the switches, their power and their order. Nothing is ever switched without that list; what someone switches by hand is left alone.
 - **Price level** sensor: cheap, normal or expensive. Prices that change every quarter of an hour are averaged over the half hour.
@@ -26,6 +31,7 @@
 - **Sensors**: electricity price, next off-peak hours, cost of the day, cost and forecast of the month, standby use, solar surplus, solar forecast of tomorrow, use, cost and forecast of the water and the gas, and an off-peak hours binary sensor. Each is added once the home has what it shows.
 
 ### Fixes
+- The heating drift is judged only when it is cold: hot water alone no longer raises it in summer.
 - Meters: the cost of the electricity says it leaves out the subscription.
 - Finances: the direct and battery parts of the gains add up to the year's gain with a Tempo or peak / off-peak contract. They were valued at the flat price.
 

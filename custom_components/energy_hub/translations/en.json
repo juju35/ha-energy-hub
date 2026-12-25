@@ -154,6 +154,12 @@
           "normal": "Normal",
           "dear": "Expensive"
         }
+      },
+      "heating_week": {
+        "name": "Heating, next 7 days"
+      },
+      "tank_order": {
+        "name": "Heating tank: order before"
       }
     },
     "binary_sensor": {
@@ -225,6 +231,12 @@
     },
     "no_price": {
       "message": "No price is known for the hours ahead: set your contract or an hourly price entity."
+    },
+    "alert_tank": {
+      "message": "The heating tank reaches its reserve around {day}: time to order."
+    },
+    "alert_appliance_drift": {
+      "message": "{name} uses {ratio} % more than usual over two weeks."
     }
   },
   "services": {

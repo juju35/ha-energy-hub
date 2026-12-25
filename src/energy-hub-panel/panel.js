@@ -5,6 +5,7 @@ import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST,
 import { ehBindEnergies } from "./energies-view.js";
 import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
 import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
+import { ehHeating } from "./heating-view.js";
 import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHouseholdRules, ehHomeOverview } from "./home-view.js";
 import { ehBindPlan, ehPlanner, ehSimTab, ehSimulator } from "./plan-view.js";
 import { EH_CSS } from "./styles.js";
@@ -319,10 +320,11 @@ export class EnergyHubPanel extends HTMLElement {
         after: a.after ?? '',
         price: a.price != null ? this._num(a.price, 4) : '',
         kva: a.kva ?? '',
+        day: a.day ? new Date(`${a.day}T12:00`).toLocaleDateString(this._locale, { day: 'numeric', month: 'long' }) : '',
       };
       if (a.kind === 'soiling') p.pct = this._pct(a.loss, 1);
       const color = a.severity === 'error' ? EH_RED : a.severity === 'info' ? EH_BLUE : EH_AMBER;
-      const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline', leak: 'water-outline', unusual_water: 'water-outline', unusual_gas: 'fire', heating_drift: 'fire', budget: 'piggy-bank-outline', standby: 'power-plug-off-outline', scarce_day: 'flash-outline', power: 'flash-outline', refill: 'toilet', long_flow: 'water-outline', laundry: 'washing-machine' }[a.kind];
+      const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline', leak: 'water-outline', unusual_water: 'water-outline', unusual_gas: 'fire', heating_drift: 'fire', budget: 'piggy-bank-outline', standby: 'power-plug-off-outline', scarce_day: 'flash-outline', power: 'flash-outline', refill: 'toilet', long_flow: 'water-outline', laundry: 'washing-machine', tank: 'propane-tank-outline', appliance_drift: 'trending-up' }[a.kind];
       const fill = (s) => Object.entries(p).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), s);
       return `<button class="alert" ${ehAlertsTab(this._data) === 'settings' ? 'data-tab="settings" data-alerts' : 'data-tab="losses"'}><div class="pa" style="${ehTint(color)}">${ehIcon(icon, 18)}</div><div class="tt"><div class="a1">${ehEsc(fill(tpl[0]))}</div><div class="a2" style="color:${ehInk(color)}">${ehEsc(fill(tpl[1]))}</div></div>${ehIcon('chevron-right', 18)}</button>`;
     });
@@ -1793,7 +1795,7 @@ export class EnergyHubPanel extends HTMLElement {
         overview: this._data.home ? ehHomeOverview : this._overview,
         consumption: ehHomeConsumption, budget: ehHomeBudget, meters: ehHomeMeters,
         production: this._production, losses: this._losses, finances: this._finances,
-        batteries: this._batteries, usages: ehUsages, planner: ehPlanner, settings: this._settingsTab,
+        batteries: this._batteries, usages: ehUsages, planner: ehPlanner, heating: ehHeating, settings: this._settingsTab,
       }[this._tab];
       const imports = this._data.household && ['consumption', 'budget'].includes(this._tab)
         ? `<div class="hint">${ehEsc(this._t('role.grid_import_energy'))}</div>` : '';

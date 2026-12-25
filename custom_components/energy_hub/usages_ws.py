@@ -62,11 +62,17 @@ def ws_set_usages(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
             vol.Optional("entity"): vol.Any(None, cv.entity_id),
             vol.Optional("ignored", default=False): bool,
         },
+        vol.Exclusive("programme", "edit"): {
+            vol.Required("id"): int,
+            vol.Optional("name"): vol.Any(None, vol.All(cv.string, vol.Length(max=60))),
+            vol.Optional("ignored", default=False): bool,
+        },
     }
 )
 @websocket_api.async_response
 async def ws_edit_usages(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Say what a use was, delete one or all of them, name an appliance seen on the main meter."""
+    """Say what a use was, delete one or all of them, name an appliance seen on the main meter or a
+    programme."""
     if (entry := _entry(hass, connection, msg)) is None:
         return
     tracker = entry.runtime_data.tracker
@@ -77,6 +83,8 @@ async def ws_edit_usages(hass: HomeAssistant, connection: websocket_api.ActiveCo
         found = tracker.journal.delete(msg["delete"])
     elif load := msg.get("load"):
         found = tracker.journal.name_load(load["id"], load.get("name"), load.get("entity"), load["ignored"])
+    elif one := msg.get("programme"):
+        found = tracker.journal.name_programme(one["id"], one.get("name"), one["ignored"])
     if not found:
         connection.send_error(msg["id"], "not_found", "No such use")
         return

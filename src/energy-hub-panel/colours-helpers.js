@@ -21,6 +21,7 @@ export const ehPill = (c) => `background:color-mix(in srgb, ${c} 16%, transparen
 export const EH_CONSUMER_STYLE = {
   ev_charger: [['#D4537E', '#993556', '#ED93B1'], 'ev-station'],
   heat_pump: [['#D85A30', '#993C1D', '#F0997B'], 'heat-pump-outline'],
+  heating: [['#B5482F', '#7E2F1D', '#E08A74'], 'radiator'],
   climate: [['#185FA5', '#0C447C', '#85B7EB'], 'air-conditioner'],
   water_heater: [['#639922', '#27500A', '#97C459'], 'water-boiler'],
   other: [['#888780', '#5F5E5A', '#B4B2A9'], 'power-plug-outline'],

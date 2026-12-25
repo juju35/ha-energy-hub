@@ -93,7 +93,7 @@ def snapshot() -> tuple[dict, dict]:
     reading = plant.step(NOW, 30)
     cfg = parse(DEMO_YAML)
     inst = demo.installation()
-    snap = build_snapshot(history, inst, cfg, reading, NOW, demo=True)
+    snap = build_snapshot(history, inst, cfg, reading, NOW, demo=True, forecast=demo.forecast(NOW.date()))
     snap = json.loads(json.dumps(snap, default=str))
     return snap, settings_payload(cfg, inst, yaml_configured=True, show_panel=True)
 
@@ -109,7 +109,7 @@ def home_snapshot() -> tuple[dict, dict]:
     reading = demo.backfill_home(history, HOME_NOW).step(HOME_NOW, 30)
     cfg = parse(HOME_YAML)
     inst = demo.home_installation()
-    snap = build_snapshot(history, inst, cfg, reading, HOME_NOW, demo=True)
+    snap = build_snapshot(history, inst, cfg, reading, HOME_NOW, demo=True, forecast=demo.forecast(HOME_NOW.date()))
     snap = json.loads(json.dumps(snap, default=str))
     return snap, settings_payload(cfg, inst, yaml_configured=True, show_panel=True)
 

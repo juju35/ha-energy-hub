@@ -26,6 +26,7 @@ from homeassistant.util import slugify
 
 from . import demo_usages
 from .analytics.loads import Pairing, StepDetector, explaining_entity, readings_quality
+from .analytics.programmes import Programme, Trace, profile, recognise
 from .analytics.usages import (
     DEFAULT_QUIET_SECONDS,
     LONG_FLOW_SECONDS,
@@ -69,6 +70,9 @@ class Appliance:
     # Minutes of the last cycles, for the time left.
     minutes: list[float] = field(default_factory=list)
     kwh: list[float] = field(default_factory=list)
+    # The power of the cycle going on, and how the price was when it started.
+    trace: Trace = field(default_factory=Trace)
+    level: str | None = None
     # When the laundry was ready, until the door opens.
     ready: float | None = None
 
@@ -140,6 +144,7 @@ class UsageTracker:
             self.appliances[c.key] = a = Appliance(c, kind, cycles, doors.get(kind) if kind in LAUNDRY else None)
             if old:
                 a.litres, a.minutes, a.kwh, a.ready = old.litres, old.minutes, old.kwh, old.ready
+                a.trace, a.level = old.trace, old.level
             else:
                 past = [e for e in self.journal.events if e.get("key") == c.key][-10:]
                 a.minutes = [(e["end"] - e["start"]) / 60 for e in past]
@@ -227,9 +232,14 @@ class UsageTracker:
         reading = self.coordinator.reading
         price = a.source.import_price or (reading.import_price if reading else None)
         was = a.cycles.running
-        cycle = a.cycles.feed(t, self.coordinator.power_of(a.source.power), price)
+        kw = self.coordinator.power_of(a.source.power)
+        cycle = a.cycles.feed(t, kw, price)
         if a.cycles.running and not was:
             a.litres, a.ready = 0.0, None
+            a.trace = Trace()
+            a.level = ((self.coordinator.data or {}).get("outlook") or {}).get("price_level")
+        if a.cycles.running and kw is not None:
+            a.trace.add(t, kw)
         if cycle is None:
             return
         a.minutes = [*a.minutes, (cycle.end - cycle.start) / 60][-10:]
@@ -238,7 +248,16 @@ class UsageTracker:
             opened = state.last_changed.timestamp()
             a.ready = cycle.end if opened < cycle.end else None
         if self.enabled:
-            self.journal.add_cycle(a.kind, key, a.source.name, cycle, a.litres, self._water_eur(a.litres) or 0.0)
+            self.journal.add_cycle(
+                a.kind,
+                key,
+                a.source.name,
+                cycle,
+                a.litres,
+                self._water_eur(a.litres) or 0.0,
+                profile(a.trace.points, cycle.start, cycle.end),
+                a.level,
+            )
             self._save_later()
 
     def _water(self, t: float) -> None:
@@ -334,6 +353,8 @@ class UsageTracker:
             if started is None and a.ready is None:
                 continue
             left = median(a.minutes) - (now - started) / 60 if started and len(a.minutes) >= 3 else None
+            if started and (programme := self._programme(key, a, now)):
+                left = programme.minutes - (now - started) / 60
             out.append(
                 {
                     "key": key,
@@ -343,6 +364,46 @@ class UsageTracker:
                     "started": round(started) if started else None,
                     "minutes_left": round(left) if left and left > 0 else None,
                     "ready": round(a.ready) if a.ready else None,
+                }
+            )
+        return out
+
+    def _programme(self, key: str, a: Appliance, now: float) -> Programme | None:
+        """The programme the machine seems to be on."""
+        started = a.cycles.started
+        known = [p for p in self.journal.programmes if p.key == key and p.count > 1]
+        if started is None or not known:
+            return None
+        return recognise(known, (now - started) / 60, a.trace.used(started, now))
+
+    def at_work(self, now: float) -> list[dict[str, Any]]:
+        """The cycles going on beside the programme each one follows, for administrators."""
+        out = []
+        for key, a in self.appliances.items():
+            if (started := a.cycles.started) is None or a.kind == "cooking" or now - started < 60:
+                continue
+            programme = self._programme(key, a, now)
+            minutes, used = (now - started) / 60, a.trace.used(started, now)[-1][1]
+            reading = self.coordinator.reading
+            price = a.source.import_price or (reading.import_price if reading else None)
+            left = max(programme.kwh - used, 0.0) if programme else None
+            out.append(
+                {
+                    "key": key,
+                    "kind": a.kind,
+                    "name": a.source.name,
+                    "minutes": round(minutes, 1),
+                    "kwh": round(used, 2),
+                    "curve": profile(a.trace.points, started, now),
+                    "programme": programme
+                    and {
+                        "name": programme.name,
+                        "times": programme.count,
+                        "minutes": programme.minutes,
+                        "curve": programme.curve,
+                        # What it cost so far, and the rest at the price of now.
+                        "eur": round(a.cycles.eur + left * price, 2) if price else None,
+                    },
                 }
             )
         return out
@@ -394,6 +455,7 @@ class UsageTracker:
             shown["entity"], shown["entity_name"] = entity, state.name if state else None
         return {
             "enabled": self.enabled,
+            "at_work": self.at_work(now.timestamp()),
             "quality": self.quality,
             "humidity": self._humidity_entity,
             "water": bool(role_entities(self.coordinator.installation, "water_meter")),

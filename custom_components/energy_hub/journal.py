@@ -7,10 +7,12 @@ its own, and only administrators can read it (usages_ws.py). Nothing is recorded
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from .analytics.loads import Load, Run, assign
+from .analytics.programmes import Programme, kept
+from .analytics.programmes import assign as assign_programme
 from .analytics.usages import SMALL_DRAW_LITRES, STEAMY, SURE, USUAL, Cycle, Draw, Learned, classify
 
 DAY = 86400
@@ -33,6 +35,7 @@ class Journal:
     events: list[dict[str, Any]] = field(default_factory=list)
     loads: list[Load] = field(default_factory=list)
     learned: Learned = field(default_factory=Learned)
+    programmes: list[Programme] = field(default_factory=list)
     # Flushes and taps are counted per day, not listed: {day: {kind: [times, litres, eur]}}
     counts: dict[str, dict[str, list[float]]] = field(default_factory=dict)
     last_id: int = 0
@@ -50,6 +53,7 @@ class Journal:
             list(data.get("events", [])),
             loads,
             Learned(dict(data.get("learned", {}))),
+            [Programme(**x) for x in data.get("programmes", [])],
             dict(data.get("counts", {})),
             int(data.get("last_id", 0)),
         )
@@ -68,6 +72,7 @@ class Journal:
                 for x in self.loads
             ],
             "learned": self.learned.seen,
+            "programmes": [asdict(x) for x in self.programmes],
             "counts": self.counts,
             "last_id": self.last_id,
         }
@@ -83,10 +88,27 @@ class Journal:
         self.events.append(event)
         return event
 
-    def add_cycle(self, kind: str, key: str, name: str, cycle: Cycle, litres: float, eur_water: float) -> None:
-        """A cycle of a metered appliance; the uses of the hob and the oven add up to a meal."""
+    def add_cycle(
+        self,
+        kind: str,
+        key: str,
+        name: str,
+        cycle: Cycle,
+        litres: float,
+        eur_water: float,
+        curve: list[float] | None = None,
+        level: str | None = None,
+    ) -> None:
+        """A cycle of a metered appliance; the uses of the hob and the oven add up to a meal. ``curve``: its power, for
+        its programme; ``level``: how the price was when it started."""
         eur = _r(cycle.eur + eur_water)
         if kind != "cooking":
+            programme = None
+            if curve:
+                minutes = (cycle.end - cycle.start) / 60
+                programme = assign_programme(self.programmes, key, minutes, cycle.kwh, curve, cycle.end)
+                programme.id = programme.id or self._id()
+                self.programmes = kept(self.programmes, cycle.end)
             self.add(
                 kind,
                 cycle.start,
@@ -96,6 +118,8 @@ class Journal:
                 kwh=_r(cycle.kwh, 2),
                 litres=_r(litres, 0) if litres else None,
                 eur=eur,
+                programme=programme.id if programme else None,
+                level=level,
             )
             return
         # A cycle is recorded once closed, so another one may have been recorded since the meal began.
@@ -168,7 +192,48 @@ class Journal:
         load.name, load.entity, load.ignored = name or None, entity, ignored
         return True
 
+    def name_programme(self, programme_id: int, name: str | None, ignored: bool = False) -> bool:
+        programme = next((x for x in self.programmes if x.id == programme_id), None)
+        if programme is None:
+            return False
+        programme.name, programme.ignored = name or None, ignored
+        return True
+
     # ---- what the panel shows
+    def machines(self, month_start: float) -> list[dict[str, Any]]:
+        """The month of each machine: its cycles, what one costs, how many started at a low price."""
+        names = {x.id: x.name for x in self.programmes}
+        rows: dict[str, dict[str, Any]] = {}
+        for e in self.events:
+            if e["start"] < month_start or not (e.get("key") or e["kind"] == "meal"):
+                continue
+            key = e.get("key", "meal")
+            row = rows.setdefault(key, {"key": key, "kind": e["kind"], "name": e.get("name"), "times": 0, "total": 0.0})
+            row["times"] += 1
+            row["total"] += e.get("eur") or 0.0
+            if "level" in e:
+                row["priced"] = row.get("priced", 0) + 1
+                row["cheap"] = row.get("cheap", 0) + (e["level"] == "cheap")
+            # The events are in the order of their recording: the last one stays.
+            row["name"], row["last"] = e.get("name"), names.get(e.get("programme"))
+        for row in rows.values():
+            row["each"], row["total"] = _r(row["total"] / row["times"]), _r(row["total"], 2)
+            if row["key"] == "meal":
+                row["name"] = None
+        return sorted(rows.values(), key=lambda x: -x["total"])
+
+    def to_name(self) -> list[dict[str, Any]]:
+        """The programmes seen several times without a name, with their last cycle and the names already given."""
+        out = []
+        for x in sorted((x for x in self.programmes if x.to_name), key=lambda x: -x.last):
+            last = next((e for e in reversed(self.events) if e.get("programme") == x.id), None)
+            if last is None:
+                continue
+            known = sorted({y.name for y in self.programmes if y.key == x.key and y.name})
+            asked = {"id": x.id, "machine": last["name"], "kind": last["kind"], "start": last["start"], "known": known}
+            out.append(asked | {"times": x.count, "minutes": x.minutes, "kwh": x.kwh, "curve": x.curve})
+        return out[:PENDING_SHOWN]
+
     def payload(self, now: float, midnight: float, month: str, month_start: float, days: int, before: float | None):
         """The journal over ``days`` up to ``before``, the month's cost per use, what to confirm, the appliances."""
         until = before or now + DAY
@@ -215,6 +280,8 @@ class Journal:
                 key=lambda x: -x["eur"],
             ),
             "pending": sorted(pending, key=lambda e: -e["start"])[:PENDING_SHOWN],
+            "machines": self.machines(month_start),
+            "programmes": self.to_name(),
             "loads": sorted(loads, key=lambda x: (x["name"] is None, -x["kwh_today"], -x["kw"])),
         }
 

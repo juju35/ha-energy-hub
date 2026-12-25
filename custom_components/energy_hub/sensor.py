@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -40,6 +40,10 @@ class HubSensorDescription(SensorEntityDescription):
 
 def _utility(kind: str, data: dict[str, Any]) -> dict[str, Any]:
     return next((i for i in data["utilities"]["items"] if i["kind"] == kind), {})
+
+
+def _date(value: str | None) -> date | None:
+    return date.fromisoformat(value) if value else None
 
 
 def _outlook(key: str, **kwargs: Any) -> HubSensorDescription:
@@ -231,6 +235,24 @@ SENSORS: tuple[HubSensorDescription, ...] = (
         value=lambda d: (d["planner"]["tomorrow"] or {}).get("pv_kwh"),
         attrs=lambda d: {"surplus_kwh": (d["planner"]["tomorrow"] or {}).get("surplus_kwh")},
         exists=lambda d: d["planner"]["tomorrow"] is not None,
+    ),
+    HubSensorDescription(
+        key="heating_week",
+        translation_key="heating_week",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        icon="mdi:radiator",
+        value=lambda d: (d["heating"] or {}).get("week_kwh"),
+        attrs=lambda d: {"cost": (d["heating"] or {}).get("week_eur"), "days": (d["heating"] or {}).get("week")},
+        exists=lambda d: (d["heating"] or {}).get("week_kwh") is not None,
+    ),
+    HubSensorDescription(
+        key="tank_order",
+        translation_key="tank_order",
+        device_class=SensorDeviceClass.DATE,
+        icon="mdi:propane-tank-outline",
+        value=lambda d: _date(((d["heating"] or {}).get("tank") or {}).get("order_before")),
+        exists=lambda d: bool((d["heating"] or {}).get("tank")),
     ),
     *_meter_sensors("water", "mdi:water"),
     *_meter_sensors("gas", "mdi:fire"),
