@@ -680,7 +680,7 @@
     "note_short": "Preračunato na {n} zabeleženih dana, rastegnuto na godinu: procena je vremenom sve bolja.",
     "note_sun": "Sunce je procena za vaše mesto, ka jugu pod 30°: računajte na 15 % razlike.",
     "note_battery": "Bez panela, baterija se puni u najjeftinijim satima.",
-    "learning_solar": "Ono što prodate svakih pola sata beleži se od verzije 3.0: {d} dana od {n}."
+    "learning_solar": "Ono što prodate svakih pola sata beleži se od verzije 2.0: {d} dana od {n}."
   },
   "mt": {
     "energy_cost": "Trošak, bez pretplate",

@@ -680,7 +680,7 @@
     "note_short": "Mit {n} aufgezeichneten Tagen nachgerechnet, auf ein Jahr hochgerechnet: Die Schätzung wird mit der Zeit besser.",
     "note_sun": "Die Sonne ist für Ihren Standort geschätzt, nach Süden mit 30°: Rechnen Sie mit 15 % Abweichung.",
     "note_battery": "Ohne Module lädt die Batterie in den günstigsten Stunden.",
-    "learning_solar": "Was Sie in jeder halben Stunde verkaufen, wird seit Version 3.0 aufgezeichnet: {d} von {n} Tagen."
+    "learning_solar": "Was Sie in jeder halben Stunde verkaufen, wird seit Version 2.0 aufgezeichnet: {d} von {n} Tagen."
   },
   "mt": {
     "energy_cost": "Kosten, ohne Grundpreis",

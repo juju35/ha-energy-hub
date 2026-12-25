@@ -867,7 +867,7 @@
     "note_short": "Rejoué sur {n} jours enregistrés, étendus à un an : l’estimation s’améliore avec le temps.",
     "note_sun": "Le soleil est estimé pour votre lieu, plein sud à 30° : comptez 15 % d’écart.",
     "note_battery": "Sans panneaux, la batterie se charge aux heures les moins chères.",
-    "learning_solar": "Ce que vous vendez par demi-heure est enregistré depuis la version 3.0 : {d} jours sur {n}."
+    "learning_solar": "Ce que vous vendez par demi-heure est enregistré depuis la version 2.0 : {d} jours sur {n}."
   },
   "ht": {
     "week": "Les 7 jours à venir",

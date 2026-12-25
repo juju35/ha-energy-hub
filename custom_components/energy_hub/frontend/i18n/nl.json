@@ -680,7 +680,7 @@
     "note_short": "Herrekend over {n} geregistreerde dagen, uitgerekt tot een jaar: de schatting wordt met de tijd beter.",
     "note_sun": "De zon is een schatting voor uw plaats, op het zuiden bij 30°: reken op 15 % meer of minder.",
     "note_battery": "Zonder panelen laadt de batterij in de goedkoopste uren.",
-    "learning_solar": "Wat u per half uur verkoopt, wordt sinds versie 3.0 geregistreerd: {d} van {n} dagen."
+    "learning_solar": "Wat u per half uur verkoopt, wordt sinds versie 2.0 geregistreerd: {d} van {n} dagen."
   },
   "mt": {
     "energy_cost": "Kosten, zonder vaste kosten",

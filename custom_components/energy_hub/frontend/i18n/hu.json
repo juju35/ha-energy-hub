@@ -680,7 +680,7 @@
     "note_short": "{n} rögzített napon újraszámolva, egy évre kiterjesztve: a becslés idővel pontosabb lesz.",
     "note_sun": "A napsütés becslés az Ön helyére, délre nézve, 30°-ban: számoljon 15 % eltéréssel.",
     "note_battery": "Napelem nélkül az akkumulátor a legolcsóbb órákban töltődik.",
-    "learning_solar": "A félóránként eladott energia rögzítése a 3.0-s verziótól indul: {d} nap / {n}."
+    "learning_solar": "A félóránként eladott energia rögzítése a 2.0-s verziótól indul: {d} nap / {n}."
   },
   "mt": {
     "energy_cost": "Költség alapdíj nélkül",

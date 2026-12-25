@@ -680,7 +680,7 @@
     "note_short": "Recalculat pe {n} zile înregistrate, extinse la un an: estimarea se îmbunătățește în timp.",
     "note_sun": "Soarele este o estimare pentru locul dvs., spre sud la 30°: socotiți 15 % în plus sau în minus.",
     "note_battery": "Fără panouri, bateria se încarcă la orele cele mai ieftine.",
-    "learning_solar": "Ce vindeți în fiecare jumătate de oră se înregistrează din versiunea 3.0: {d} zile din {n}."
+    "learning_solar": "Ce vindeți în fiecare jumătate de oră se înregistrează din versiunea 2.0: {d} zile din {n}."
   },
   "mt": {
     "energy_cost": "Cost, fără abonament",

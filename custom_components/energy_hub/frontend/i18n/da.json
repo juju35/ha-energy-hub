@@ -680,7 +680,7 @@
     "note_short": "Regnet igennem med {n} registrerede dage, strakt til et år: skønnet bliver bedre med tiden.",
     "note_sun": "Solen er et skøn for dit sted, mod syd ved 30°: regn med 15 % fra eller til.",
     "note_battery": "Uden paneler lades batteriet i de billigste timer.",
-    "learning_solar": "Hvad du sælger i hver halve time, registreres siden version 3.0: {d} dage af {n}."
+    "learning_solar": "Hvad du sælger i hver halve time, registreres siden version 2.0: {d} dage af {n}."
   },
   "mt": {
     "energy_cost": "Pris uden abonnement",

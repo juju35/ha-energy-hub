@@ -680,7 +680,7 @@
     "note_short": "Recalculado con {n} días registrados, extendidos a un año: la estimación mejora con el tiempo.",
     "note_sun": "El sol es una estimación para su lugar, orientación sur a 30°: cuente un 15 % arriba o abajo.",
     "note_battery": "Sin paneles, la batería se carga en las horas más baratas.",
-    "learning_solar": "Lo que vende en cada media hora se registra desde la versión 3.0: {d} días de {n}."
+    "learning_solar": "Lo que vende en cada media hora se registra desde la versión 2.0: {d} días de {n}."
   },
   "mt": {
     "energy_cost": "Coste, sin cuota fija",

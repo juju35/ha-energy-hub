@@ -43,7 +43,7 @@ def _own_clearness(history: History) -> dict[int, float]:
 
 def options(history: History, cfg: HubConfig, inst: Installation, today: date) -> dict[str, Any]:
     """What can be simulated: the offers, and whether enough days were recorded. A home that sells its surplus needs
-    what it sold in each half hour, recorded since 3.0 only."""
+    what it sold in each half hour, recorded since 2.0 only."""
     solar = has_solar(cfg, inst)
     days = _days(history, solar, today)
     current = views.contract_offer(cfg, inst)

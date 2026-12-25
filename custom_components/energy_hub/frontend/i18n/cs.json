@@ -680,7 +680,7 @@
     "note_short": "Přepočteno na {n} zaznamenaných dnech, roztažených na rok: odhad se časem zlepšuje.",
     "note_sun": "Slunce je odhad pro vaše místo, na jih při 30°: počítejte s odchylkou 15 %.",
     "note_battery": "Bez panelů se baterie nabíjí v nejlevnějších hodinách.",
-    "learning_solar": "Co prodáte každou půlhodinu, se zaznamenává od verze 3.0: {d} dní z {n}."
+    "learning_solar": "Co prodáte každou půlhodinu, se zaznamenává od verze 2.0: {d} dní z {n}."
   },
   "mt": {
     "energy_cost": "Náklady bez paušálu",

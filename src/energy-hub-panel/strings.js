@@ -565,7 +565,7 @@ export const EH_I18N = {
       note_short: 'Replayed over {n} recorded days, stretched to a year: the estimate gets better with time.',
       note_sun: 'The sun is an estimate for your place, facing south at 30°: count 15 % either way.',
       note_battery: 'Without panels, the battery is charged in the cheapest hours.',
-      learning_solar: 'What you sell in each half hour is recorded since version 3.0: {d} days out of {n}.',
+      learning_solar: 'What you sell in each half hour is recorded since version 2.0: {d} days out of {n}.',
     },
     mt: {
       energy_cost: 'Cost, no subscription',

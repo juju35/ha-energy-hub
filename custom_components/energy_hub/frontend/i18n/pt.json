@@ -680,7 +680,7 @@
     "note_short": "Recalculado com {n} dias registados, alargados a um ano: a estimativa melhora com o tempo.",
     "note_sun": "O sol é uma estimativa para o seu local, virado a sul a 30°: conte com 15 % a mais ou a menos.",
     "note_battery": "Sem painéis, a bateria carrega nas horas mais baratas.",
-    "learning_solar": "O que vende em cada meia hora é registado desde a versão 3.0: {d} dias de {n}."
+    "learning_solar": "O que vende em cada meia hora é registado desde a versão 2.0: {d} dias de {n}."
   },
   "mt": {
     "energy_cost": "Custo, sem termo fixo",
