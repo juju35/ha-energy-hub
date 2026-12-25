@@ -78,7 +78,7 @@ def _supplier_cost(
         return None
     costs = history.meter_costs.get(kind, {})
     used = [k for k in keys if meter_used(history, kind, k) is not None]
-    if sum(k in costs for k in used) < COST_SHARE * len(used):
+    if not costs or sum(k in costs for k in used) < COST_SHARE * len(used):
         return (None,)
     return (sum(costs.get(k, 0.0) for k in keys),)
 
@@ -114,7 +114,8 @@ def _total(history: History, kind: str, keys: list[str]) -> float | None:
 
 
 def month_cost(history: History, inst: Installation, cfg: HubConfig, kind: str, today: date) -> float | None:
-    """Cost of the water or gas of this month, without the subscription (None: no price)."""
+    """Cost of the water or gas of this month, without the subscription unless the supplier's cost has it (None: no
+    price)."""
     month = [_iso(today.replace(day=n)) for n in range(1, today.day + 1)]
     if billed := _supplier_cost(history, inst, cfg, kind, month):
         return billed[0]
