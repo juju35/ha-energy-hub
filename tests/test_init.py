@@ -25,6 +25,7 @@ from custom_components.energy_hub.const import (
 )
 from custom_components.energy_hub.coordinator import EnergyHubCoordinator
 from custom_components.energy_hub.diagnostics import async_get_config_entry_diagnostics
+from custom_components.energy_hub.sensor import SENSORS
 from custom_components.energy_hub.sources import Installation, _apply_yaml
 
 DEMO_YAML = {
@@ -43,6 +44,15 @@ async def _setup_demo(hass: HomeAssistant) -> MockConfigEntry:
     assert await async_setup_component(hass, DOMAIN, {DOMAIN: DEMO_YAML})
     await hass.async_block_till_done()
     return entry
+
+
+def test_the_soiling_sensor_waits_for_what_it_measures() -> None:
+    soiling = next(d for d in SENSORS if d.key == "soiling_loss")
+    learning = {"trends": {"soiling": {"learning": True, "days": 4, "needed": 30}}}
+    known = {"trends": {"soiling": {"loss": 0.0432}}}
+    assert not soiling.exists(learning)
+    assert soiling.exists(known)
+    assert soiling.value(known) == 4.3
 
 
 async def test_demo_entry_sets_up_sensors_and_panel(hass: HomeAssistant) -> None:

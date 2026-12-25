@@ -160,6 +160,9 @@
       },
       "tank_order": {
         "name": "Heating tank: order before"
+      },
+      "soiling_loss": {
+        "name": "Soiling loss"
       }
     },
     "binary_sensor": {

@@ -237,6 +237,17 @@ SENSORS: tuple[HubSensorDescription, ...] = (
         exists=lambda d: d["planner"]["tomorrow"] is not None,
     ),
     HubSensorDescription(
+        key="soiling_loss",
+        translation_key="soiling_loss",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        icon="mdi:solar-panel",
+        value=lambda d: _pct((d["trends"]["soiling"] or {}).get("loss")),
+        # Not before the clear days needed to tell the dirt from the weather.
+        exists=lambda d: (d["trends"]["soiling"] or {}).get("loss") is not None,
+    ),
+    HubSensorDescription(
         key="heating_week",
         translation_key="heating_week",
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,

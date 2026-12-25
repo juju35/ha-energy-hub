@@ -160,6 +160,9 @@
       },
       "tank_order": {
         "name": "Cuve de chauffage : commander avant"
+      },
+      "soiling_loss": {
+        "name": "Perte par encrassement"
       }
     },
     "binary_sensor": {

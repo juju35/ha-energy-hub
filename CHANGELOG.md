@@ -20,6 +20,7 @@
 - **Planner** tab: the price and the solar surplus of the 24 hours ahead with the tense hours of the grid, the best moment of each machine, and tomorrow's sun.
 - **Heating** tab: the 7 days ahead in kWh and in money, learnt from the gas, the heat pump or the electric radiators and the weather entity's forecast, wind and sun included; this winter against the last one at the same weather.
 - **Heating tank** (oil, pellets, propane): `tank:` in the YAML gives what is left, when it will be empty and before which day to order, with an alert.
+- **Soiling loss** sensor: the share of the production the dirt on the panels costs, to remind you to clean them from an automation or a maintenance planner.
 - Sensors: heating of the next 7 days, order the tank before. Consumers can be of kind `heating` (electric radiators).
 - **Machines**, in Uses (administrators): the cycle going on beside the programme it follows, with the time left and its cost; the month of each machine, its cost per cycle and the cycles run at the low price. The programmes are learnt from the power, you only name them.
 - Alert when a fridge or a freezer uses 15 % more over two weeks, the warmth of the season taken off.
