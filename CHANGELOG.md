@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.1 - 2026-12-25
 
 ### Fixes
 - With a dark theme in Safari and on an iPhone, the header's garden and house are now dimmed for the night, as in the other browsers: they stayed in full daylight under the stars.
