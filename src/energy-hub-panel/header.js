@@ -3,6 +3,7 @@
 import { EH_HOME_TABS, EH_TABS } from "./core.js";
 import { EH_RED, EH_SCARCE, ehEsc, ehIcon } from "./colours-helpers.js";
 import { ehSceneDrawing, ehSceneSky } from "./scene.js";
+import { ehHouseholdScene } from "./scene-tabs.js";
 
 // The colour of a state: on the white face of a light theme, on the navy face of a dark one.
 const EH_STATE = {
@@ -147,6 +148,7 @@ export const ehSceneModel = (p, state) => {
     meters: (d.home?.meters || []).map((x) => x.kind),
     shading: Array.isArray(d.trends.shading) && d.trends.shading.length > 0,
     soiling: (d.trends.soiling?.loss || 0) >= 0.03,
+    ...ehHouseholdScene(d, now, { share: (v) => p._pct(v), time: (at) => ehEsc(p._time(Date.parse(at) / 1000)) }),
   };
 };
 
