@@ -23,6 +23,7 @@
 - **Soiling loss** sensor: the share of the production the dirt on the panels costs, to remind you to clean them from an automation or a maintenance planner.
 - Sensors: heating of the next 7 days, order the tank before. Consumers can be of kind `heating` (electric radiators).
 - **Machines**, in Uses (administrators): the cycle going on beside the programme it follows, with the time left and its cost; the month of each machine, its cost per cycle and the cycles run at the low price. The programmes are learnt from the power, you only name them.
+- Uses says how much of today's electricity is explained (plugs, appliances recognised, standby), and checks its estimates: the runs of your metered appliances are looked for on the main meter as if they had no plug.
 - Alert when a fridge or a freezer uses 15 % more over two weeks, the warmth of the season taken off.
 - **Settings** from the panel, for administrators: the prices of the water and the gas with their subscription and first tier, the budget of each energy, the people in the home, and a switch for each alert. What configuration.yaml says still wins; `mute_alerts:` does the same for the alerts.
 - **Overview**: whether it is a good moment to run an appliance, how far the machines at work are, what to look at and the month of all the energies.

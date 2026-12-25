@@ -8,6 +8,7 @@ import pytest
 
 from custom_components.energy_hub.analytics.loads import (
     DAY,
+    Check,
     Load,
     Pairing,
     Run,
@@ -17,6 +18,7 @@ from custom_components.energy_hub.analytics.loads import (
     explaining_entity,
     readings_quality,
 )
+from custom_components.energy_hub.journal import Journal
 
 HOUR = 3600
 
@@ -120,3 +122,29 @@ def test_a_step_two_meters_disagree_on_for_seconds_is_no_use():
     pairing.feed(Step(0, 2.0))
     assert pairing.feed(Step(12, -2.0)) is None
     assert pairing.feed(Step(400, -2.0)) is None
+
+
+def test_the_plugs_check_the_main_meter():
+    check, told = Check(), []
+    for n in range(2400):
+        t = n * 10.0
+        washer = 1.8 if 300 <= n % 1200 < 500 else 0.0
+        # A heater without a plug, on at other times, and a hob that starts with the washer the second time.
+        heater = 0.9 if 700 <= n % 1200 < 800 else 0.0
+        hob = 1.0 if 1500 <= n < 1530 else 0.0
+        told += check.feed(t, 0.25 + washer + heater + hob + 0.002 * (n % 3), {"washer": washer})
+    assert len(told) == 2
+    real, found = told[0]
+    assert real == pytest.approx(1.0, abs=0.01)
+    assert found == pytest.approx(real, rel=0.05)
+    # Started within the same reading: one step on the meter, the run is not told apart.
+    assert told[1] == (pytest.approx(1.0, abs=0.01), None)
+
+
+def test_the_reliability_kept_in_the_journal():
+    journal = Journal()
+    assert journal.reliability() is None
+    for n in range(10):
+        journal.add_check(1.0, None if n == 0 else 1.04)
+    again = Journal.from_json(journal.to_json())
+    assert again.reliability() == {"runs": 10, "found": 9, "gap": 0.04}

@@ -80,6 +80,8 @@ def journal(now: datetime) -> Journal:
                 runs.append(Run(start, start + minutes * 60, kw))
     for programme in out.programmes:
         programme.name = {"demo_washing": "Cotton 40 °C", "demo_dryer": "Cupboard dry"}.get(programme.key)
+    # One run in ten of the plugs missed by the main meter.
+    out.checks = [[1.1, None if n % 10 == 0 else 1.14] for n in range(30)]
     out.loads = [Load(kettle, "Kettle", id=out._id()), Load(towel, id=out._id())]
     return out
 

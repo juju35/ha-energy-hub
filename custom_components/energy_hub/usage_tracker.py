@@ -25,7 +25,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
 from . import demo_usages
-from .analytics.loads import Pairing, StepDetector, explaining_entity, readings_quality
+from .analytics.loads import Check, Pairing, StepDetector, explaining_entity, readings_quality
 from .analytics.programmes import Programme, Trace, profile, recognise
 from .analytics.usages import (
     DEFAULT_QUIET_SECONDS,
@@ -88,7 +88,7 @@ class UsageTracker:
         self.appliances: dict[str, Appliance] = {}
         self._draws = DrawDetector()
         self._recent: deque[Draw] = deque(maxlen=12)
-        self._steps, self._pairs = StepDetector(), Pairing()
+        self._steps, self._pairs, self._check = StepDetector(), Pairing(), Check()
         self._pace: deque[float] = deque(maxlen=60)
         self._humidity: deque[tuple[float, float]] = deque()
         self._gas: deque[tuple[float, float]] = deque()
@@ -117,7 +117,7 @@ class UsageTracker:
     def set_enabled(self, enabled: bool) -> None:
         self.enabled = enabled
         self._changes.clear()
-        self._steps, self._pairs = StepDetector(), Pairing()
+        self._steps, self._pairs, self._check = StepDetector(), Pairing(), Check()
         self._listen()
 
     @callback
@@ -287,8 +287,14 @@ class UsageTracker:
         """The household's power without what plugs measure, the panels and the batteries."""
         if not self.enabled or self.quality == "poor":
             return
-        kw = self.coordinator.unmetered_kw()
-        if kw is None or (step := self._steps.feed(t, kw)) is None or (run := self._pairs.feed(step)) is None:
+        if (whole := self.coordinator.household_kw()) is None:
+            return
+        plugs = self.coordinator.plugs_kw()
+        for told in self._check.feed(t, whole, plugs):
+            self.journal.add_check(*told)
+            self._save_later()
+        kw = whole - sum(plugs.values())
+        if (step := self._steps.feed(t, kw)) is None or (run := self._pairs.feed(step)) is None:
             return
         self.journal.add_run(run)
         self._save_later()

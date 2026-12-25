@@ -29,6 +29,10 @@ SHORTEST_RUN = 30
 PROPOSED_RUNS = 5
 PROPOSED_DAYS = 3
 KEPT_RUNS = 60
+# A run of a plug is found when the main meter shows one at the same times, within this share of its power.
+CHECK_SECONDS = 90
+CHECK_SHARE = 0.2
+CHECK_WAIT = 300
 # An entity explains an appliance when it changes with its starts and stops.
 ENTITY_SECONDS = 20
 ENTITY_SHARE = 0.8
@@ -176,6 +180,46 @@ def assign(loads: list[Load], run: Run) -> Load:
         loads.append(load)
     load.add(run)
     return load
+
+
+@dataclass(slots=True)
+class Check:
+    """How far the main meter can be trusted: the runs of the appliances that do have a plug, looked for on the whole
+    power of the household as if they had none."""
+
+    _whole: tuple[StepDetector, Pairing] = field(default_factory=lambda: (StepDetector(), Pairing()))
+    _plugs: dict[str, tuple[StepDetector, Pairing]] = field(default_factory=dict)
+    _seen: list[Run] = field(default_factory=list)
+    _waiting: list[Run] = field(default_factory=list)
+
+    def feed(self, t: float, whole: float, plugs: Mapping[str, float]) -> list[tuple[float, float | None]]:
+        """One reading; returns the (kWh of the plug, kWh found or None) of the runs that can now be told."""
+        if (run := _run(self._whole, t, whole)) is not None:
+            self._seen.append(run)
+        for key, kw in plugs.items():
+            if (run := _run(self._plugs.setdefault(key, (StepDetector(), Pairing())), t, kw)) is not None:
+                self._waiting.append(run)
+        out: list[tuple[float, float | None]] = []
+        # The main meter can show the end a little after the plug.
+        for run in [r for r in self._waiting if t - r.end >= CHECK_WAIT]:
+            self._waiting.remove(run)
+            near = [
+                s
+                for s in self._seen
+                if max(abs(s.start - run.start), abs(s.end - run.end)) <= CHECK_SECONDS
+                and abs(s.kw - run.kw) <= CHECK_SHARE * run.kw
+            ]
+            found = min(near, key=lambda s: abs(s.kw - run.kw), default=None)
+            if found:
+                self._seen.remove(found)
+            out.append((run.kwh, found.kwh if found else None))
+        self._seen = [s for s in self._seen if t - s.end < 4 * CHECK_WAIT]
+        return out
+
+
+def _run(meter: tuple[StepDetector, Pairing], t: float, kw: float) -> Run | None:
+    step = meter[0].feed(t, kw)
+    return meter[1].feed(step) if step else None
 
 
 def explaining_entity(load: Load, changes: Mapping[str, Iterable[float]]) -> str | None:

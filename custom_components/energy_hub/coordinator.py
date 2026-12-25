@@ -638,8 +638,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """The index of the main water or gas meter now, between two readings."""
         return self._meters().get(kind)
 
-    def unmetered_kw(self) -> float | None:
-        """What the household draws now without the consumers that have a meter of their own."""
+    def household_kw(self) -> float | None:
+        """What the household draws now, between two readings, but for what is on a meter apart."""
         inst = self.installation
         grid = power_kw(self._role_state("grid_power"))
         if grid is None:
@@ -650,8 +650,12 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not role_entities(inst, "pv_power"):
             made = (self.reading.pv_kw if self.reading else None) or 0.0
         stored = sum(self._battery_kw(b) or 0.0 for b in inst.batteries)
-        measured = sum(self.power_of(c.power) or 0.0 for c in inst.consumers if not c.separate_meter)
-        return grid + made - stored - measured
+        return grid + made - stored
+
+    def plugs_kw(self) -> dict[str, float]:
+        """The consumers of the main meter that have a meter of their own."""
+        powers = {c.key: self.power_of(c.power) for c in self.installation.consumers if not c.separate_meter}
+        return {key: kw for key, kw in powers.items() if kw is not None}
 
     def _next_color(self, now) -> tuple[str, str] | None:
         """The next day's kind once announced, with its date."""

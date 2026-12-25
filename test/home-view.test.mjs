@@ -491,6 +491,13 @@ test('Machines: the cycle beside its programme, the month, the programme to name
   assert.ok(Array.isArray(calls));
 });
 
+test('Uses: the electricity explained and the estimates checked', () => {
+  const html = render(admin('home', usages)[0], 'usages');
+  for (const text of ['electricity explained', 'recognised without a plug', '27 runs found out of 30']) assert.ok(html.includes(text), text);
+  const none = render(admin('home', { ...usages, check: null, loads: [] })[0], 'usages');
+  assert.doesNotMatch(none, /electricity explained|runs found/);
+});
+
 const settingsOf = (more) => ({ ...fixtures.home.settings, locked: [], contracts: {}, budget: null, budgets: {}, occupants: null, ...more });
 
 test('Settings: prices and budgets saved from the panel, the YAML left alone', () => {

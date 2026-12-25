@@ -757,7 +757,15 @@
       "dryer": "Sèche-linge",
       "dishwasher": "Lave-vaisselle",
       "appliance": "Appareil"
-    }
+    },
+    "explained": "{v} de l’électricité du jour expliquée",
+    "part": {
+      "plugs": "prises mesurées",
+      "seen": "reconnus sans prise",
+      "standby": "veille",
+      "unknown": "inexpliqué"
+    },
+    "checked": "Vérifié sur vos prises : {a} utilisations retrouvées sur {b}, leur énergie à {v} près."
   },
   "mt": {
     "per_person": "Par personne",

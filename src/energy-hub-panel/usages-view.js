@@ -97,12 +97,30 @@ const ehMonthUses = (p, u) => {
 // ---------- appliances recognised on the main meter
 const ehLoadTitle = (p, x) => x.name || p._t('us.unknown', { w: p._kw(x.kw), v: ehMinutes(p, x.minutes) });
 
+/** The electricity of today by how it is known: plugs, appliances recognised, standby, and what is left. */
+const ehExplained = (p, u) => {
+  const rows = (p._data.home ?? p._data.household)?.ranking?.today;
+  if (!rows?.length || !u.loads.length) return '';
+  const total = rows.reduce((a, r) => a + (r.kwh || 0), 0);
+  const of = (key) => rows.find((r) => r.key === key)?.kwh || 0;
+  const rest = of('rest');
+  // An estimate never explains more than what no plug measured.
+  const seen = Math.min(u.loads.reduce((a, x) => a + x.kwh_today, 0), rest);
+  if (total < 0.1) return '';
+  const parts = [['plugs', total - rest - of('standby'), EH_TEAL], ['seen', seen, EH_AMBER], ['standby', of('standby'), '#6F7F8F'], ['unknown', rest - seen, 'color-mix(in srgb, var(--primary-text-color) 20%, transparent)']].filter(([, v]) => v >= 0.01);
+  const bar = parts.map(([, v, c]) => `<span style="width:${((v / total) * 100).toFixed(1)}%;background:${c}"></span>`).join('');
+  const chips = parts.map(([k, v, c]) => `<span class="chip"><span class="sw" style="background:${c}"></span>${ehEsc(p._t(`us.part.${k}`))} ${ehEsc(p._kwh(v))}</span>`).join('');
+  return p._box(p._t('us.explained', { v: p._pct((total - (rest - seen)) / total) }), p._kwh(total), `<div class="allbar">${bar}</div><div class="legend">${chips}</div>`);
+};
+
 const ehLoads = (p, u) => {
   const start = ehMidnight(p);
   const named = u.loads.filter((x) => x.name).map((x) => `<div class="load">${ehLane(x.name, EH_AMBER, x.week, start)}<span class="hint">${ehEsc(p._kw(x.kw))}</span><b>${ehEsc(p._kwh(x.kwh_today))}</b></div>`);
   const quality = u.quality ? `<span class="status" style="${ehPill(u.quality === 'good' ? EH_OK : EH_AMBER)}">${ehEsc(p._t(`us.pace.${u.quality}`))}</span>` : '';
+  const c = u.check;
+  const checked = c ? `<div class="hint">${ehEsc(p._t('us.checked', { a: c.found, b: c.runs, v: p._pct(c.gap ?? 0) }))}</div>` : '';
   const body = named.length ? `${named.join('')}<div class="load">${EH_LANE_HOURS}<span></span><b></b></div>` : `<div class="hint">${ehEsc(p._t('us.learning'))}</div>`;
-  return p._box(p._t('us.no_plug'), p._t('us.estimates'), `${body}<div class="hint">${ehEsc(p._t('us.limits'))}</div>${quality}`);
+  return p._box(p._t('us.no_plug'), p._t('us.estimates'), `${body}<div class="hint">${ehEsc(p._t('us.limits'))}</div>${checked}${quality}`);
 };
 
 const ehToName = (p, x) => {
@@ -131,7 +149,7 @@ export const ehUsages = (p) => {
   const asked = [...u.pending.map((e) => ehPending(p, e)), ...u.loads.filter((x) => !x.name).slice(0, 2).map((x) => ehToName(p, x))];
   const nav = ehUsesNav(p, u);
   if (nav && p._usesView === 'machines') return `${nav}${ehMachines(p, u)}`;
-  return `${nav}${ehToday(p, u)}<div class="uses"><div class="asked">${asked.join('')}${ehMonthUses(p, u)}</div><div>${ehJournal(p, u)}</div></div>${ehLoads(p, u)}${ehSwitchBox(p, u)}`;
+  return `${nav}${ehToday(p, u)}<div class="uses"><div class="asked">${asked.join('')}${ehMonthUses(p, u)}</div><div>${ehJournal(p, u)}</div></div>${ehExplained(p, u)}${ehLoads(p, u)}${ehSwitchBox(p, u)}`;
 };
 
 /** Asks for the journal: `older` adds the week before the days shown. */

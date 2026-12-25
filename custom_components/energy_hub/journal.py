@@ -22,6 +22,8 @@ SAME_MEAL_SECONDS = 2700
 STRAY_DAYS = 30
 PENDING_DAYS = 14
 PENDING_SHOWN = 5
+CHECKS_KEPT = 60
+CHECKS_MIN = 5
 # What the user may answer: "mixed" (several draws at once) and "appliance" teach nothing about the usual values.
 ANSWERS = (*USUAL, "mixed", "appliance")
 
@@ -39,6 +41,8 @@ class Journal:
     # Flushes and taps are counted per day, not listed: {day: {kind: [times, litres, eur]}}
     counts: dict[str, dict[str, list[float]]] = field(default_factory=dict)
     last_id: int = 0
+    # The last runs of metered appliances: [kWh of the plug, kWh found on the main meter or None].
+    checks: list[list[float | None]] = field(default_factory=list)
 
     # ---- storage
     @classmethod
@@ -56,6 +60,7 @@ class Journal:
             [Programme(**x) for x in data.get("programmes", [])],
             dict(data.get("counts", {})),
             int(data.get("last_id", 0)),
+            [list(x) for x in data.get("checks", [])],
         )
 
     def to_json(self) -> dict[str, Any]:
@@ -75,6 +80,7 @@ class Journal:
             "programmes": [asdict(x) for x in self.programmes],
             "counts": self.counts,
             "last_id": self.last_id,
+            "checks": self.checks,
         }
 
     def _id(self) -> int:
@@ -168,6 +174,18 @@ class Journal:
         old = run.end - STRAY_DAYS * DAY
         self.loads = [x for x in self.loads if x.name or x.ignored or x.to_name or x.runs[-1].end > old]
         return load
+
+    def add_check(self, real: float, found: float | None) -> None:
+        self.checks = [*self.checks, [_r(real), _r(found)]][-CHECKS_KEPT:]
+
+    def reliability(self) -> dict[str, Any] | None:
+        """How many runs of the plugs the main meter found, and how far their energy was; None with too few."""
+        if len(self.checks) < CHECKS_MIN:
+            return None
+        found = [(real, kwh) for real, kwh in self.checks if kwh is not None]
+        real = sum(r for r, _ in found)
+        gap = abs(sum(k for _, k in found) - real) / real if real > 0 else None
+        return {"runs": len(self.checks), "found": len(found), "gap": _r(gap, 3)}
 
     # ---- the user's corrections
     def correct(self, event_id: int, kind: str) -> bool:
@@ -280,6 +298,7 @@ class Journal:
                 key=lambda x: -x["eur"],
             ),
             "pending": sorted(pending, key=lambda e: -e["start"])[:PENDING_SHOWN],
+            "check": self.reliability(),
             "machines": self.machines(month_start),
             "programmes": self.to_name(),
             "loads": sorted(loads, key=lambda x: (x["name"] is None, -x["kwh_today"], -x["kw"])),
