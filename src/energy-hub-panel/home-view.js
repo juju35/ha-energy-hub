@@ -1,7 +1,9 @@
 // ── A home without solar panels ──
 // Its tabs (Overview, Consumption, Budget, Meters), drawn from the `home` section of the snapshot (home_view.py). Costs
 // are shown only when a tariff is known; the tariff and EcoWatt bands, water and gas only when their entities exist.
-import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_OK, EH_RED, EH_SCARCE, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehPill, ehTicks } from "./colours-helpers.js";
+import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_OK, EH_RED, EH_SCARCE, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehTicks } from "./colours-helpers.js";
+import { ehLookAt, ehMoment } from "./now-view.js";
+import { ehAppliances } from "./usages-view.js";
 import { ehAllEnergies, ehMeterMore, ehPowerBox, ehReport, ehWaterAlerts, ehYears } from "./energies-view.js";
 import { ehSimTab, ehSimulator } from "./plan-view.js";
 import { ehFlowLink, ehPortraitCard, ehStretchedLink } from "./flow-portrait.js";
@@ -143,12 +145,12 @@ const ehHomeTiles = (p) => {
   return `<div class="kpis n${tiles.length}">${tiles.join('')}</div>`;
 };
 
-const ehAdvice = (p) => {
+const ehAdviceText = (p) => {
   const a = p._data.home.advice;
   if (!a) return '';
   const tense = a.tense ? p._t('hv.advice_tense', { a: ehHour(p, a.tense[0]), b: ehHour(p, a.tense[1] % 24) }) : '';
   const text = a.kind === 'wait' ? `${p._t('hv.advice_wait', { t: p._time(Date.parse(a.at) / 1000), a: p._eur(a.from, 4), b: p._eur(a.to, 4) })} ${tense}` : EH_SCARCE.includes(a.kind) ? p._t(`hv.advice_${a.kind}`, { p: p._eur(a.price, 4) }) : tense;
-  return `<div class="advice" style="${ehPill(EH_OK)}">${ehIcon('lightbulb-on-outline', 20)}<span>${ehEsc(text.trim())}</span></div>`;
+  return text.trim();
 };
 
 // ---------- the day, hour by hour, or the days of a period
@@ -277,7 +279,7 @@ export const ehHomeOverview = (p) => {
   const H = p._data.home;
   const rows = H.ranking[p._period] || H.ranking.today;
   const kwh = rows.reduce((a, r) => a + (r.kwh || 0), 0);
-  return `${ehHomeFlow(p)}${ehHomeTiles(p)}${ehAdvice(p)}${ehDaySection(p)}${ehRankingBox(p, p._t('hv.draws'), rows, `${p._t(`periods.${p._period}`)} · ${p._kwh(kwh)}`)}${p._alertTiles()}`;
+  return `${ehMoment(p, ehAdviceText(p))}${ehAppliances(p)}${ehHomeFlow(p)}${ehHomeTiles(p)}${ehLookAt(p)}${ehDaySection(p)}${ehRankingBox(p, p._t('hv.draws'), rows, `${p._t(`periods.${p._period}`)} · ${p._kwh(kwh)}`)}`;
 };
 
 // Shared tabs also work alongside the solar overview without changing the type of home.

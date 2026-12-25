@@ -24,6 +24,9 @@
 - Sensors: heating of the next 7 days, order the tank before. Consumers can be of kind `heating` (electric radiators).
 - **Machines**, in Uses (administrators): the cycle going on beside the programme it follows, with the time left and its cost; the month of each machine, its cost per cycle and the cycles run at the low price. The programmes are learnt from the power, you only name them.
 - Alert when a fridge or a freezer uses 15 % more over two weeks, the warmth of the season taken off.
+- **Settings** from the panel, for administrators: the prices of the water and the gas with their subscription and first tier, the budget of each energy, the people in the home, and a switch for each alert. What configuration.yaml says still wins; `mute_alerts:` does the same for the alerts.
+- **Overview**: whether it is a good moment to run an appliance, how far the machines at work are, what to look at and the month of all the energies.
+- The fuel of the heating tank counts in the budget, the months and the report, as it burns; `budget:` takes `tank`.
 - **Simulator** in Budget (Finances with panels): panels, a battery or another contract replayed half hour by half hour over the last year, with the saving, where it comes from and the years to pay it back.
 - **Surplus shared** between appliances: `surplus:` in the YAML lists the switches, their power and their order. Nothing is ever switched without that list; what someone switches by hand is left alone.
 - **Price level** sensor: cheap, normal or expensive. Prices that change every quarter of an hour are averaged over the half hour.
@@ -32,6 +35,7 @@
 - **Sensors**: electricity price, next off-peak hours, cost of the day, cost and forecast of the month, standby use, solar surplus, solar forecast of tomorrow, use, cost and forecast of the water and the gas, and an off-peak hours binary sensor. Each is added once the home has what it shows.
 
 ### Fixes
+- A gas meter that already counts in kWh is priced with `price_kwh` as it is, no longer multiplied by the kWh of a m³.
 - The heating drift is judged only when it is cold: hot water alone no longer raises it in summer.
 - Meters: the cost of the electricity says it leaves out the subscription.
 - Finances: the direct and battery parts of the gains add up to the year's gain with a Tempo or peak / off-peak contract. They were valued at the flat price.

@@ -17,6 +17,7 @@ from .analytics.clearsky import Plane, clearsky_power
 from .config import KWH_PER_M3, HubConfig
 from .history import METERS, History, Reading, meter_used
 from .sources import Installation, appliance_kind
+from .tank import burnt
 
 KINDS = ("water", "gas")
 PROJECTION_DAYS = 14
@@ -230,6 +231,29 @@ def _utility(
     return out
 
 
+def _tank(history: History, cfg: HubConfig, today: date) -> dict[str, Any] | None:
+    """What the fuel burnt this month cost, whenever it was delivered; None without a tank or its price."""
+    price = (cfg.tank or {}).get("price")
+    if price is None:
+        return None
+    month = burnt(history, cfg, today.replace(day=1), today)
+    past = burnt(history, cfg, today - timedelta(days=PROJECTION_DAYS), today)
+    if month is None:
+        return None
+    projected = None
+    if past and past[1] >= PROJECTION_MIN_DAYS:
+        projected = (month[0] + past[0] / past[1] * (_month_days(today) - today.day)) * price
+    budget = cfg.budgets.get("tank")
+    return {
+        "kind": "tank",
+        "used": _r(month[0], 0),
+        "eur": _r(month[0] * price),
+        "projected_eur": _r(projected),
+        "budget": budget,
+        "over": _r(projected - budget) if budget and projected is not None else None,
+    }
+
+
 def _power(history: History, cfg: HubConfig, inst: Installation, today: date) -> dict[str, Any] | None:
     """Whether the subscribed power fits the peaks of the last year, and what a lower one would spare a year."""
     contract = views.contract(cfg, inst)
@@ -266,7 +290,9 @@ def build(
     """The ``utilities`` section of the snapshot. ``home``: what ``home_view.build`` says of the electricity."""
     items = [_utility(history, inst, cfg, reading, now, kind) for kind in KINDS if has_meter(inst, kind)]
     month = home["month"]
-    parts = [(i["eur"], i["projected_eur"]) for i in items if i["eur"] is not None]
+    tank = _tank(history, cfg, now.date())
+    priced = [*items, *([tank] if tank else [])]
+    parts = [(i["eur"], i["projected_eur"]) for i in priced if i["eur"] is not None]
     if month:
         parts.append((month["spent"], month["projected"]))
     total = None
@@ -279,7 +305,7 @@ def build(
             "budget": budget,
             "over": _r(projected - budget) if budget and projected is not None else None,
         }
-    return {"items": items, "total": total, "power": _power(history, cfg, inst, now.date())}
+    return {"items": items, "tank": tank, "total": total, "power": _power(history, cfg, inst, now.date())}
 
 
 # ---- alerts
@@ -312,7 +338,8 @@ def alerts(
         if (item.get("drift") or 0) >= DRIFT_ALERT:
             out.append({"kind": "heating_drift", "severity": "warning", "ratio": item["drift"]})
     # The projection of the first days follows last month's weather more than this one's.
-    budgets = [utilities_["total"], home["month"], *utilities_["items"]] if today.day >= BUDGET_ALERT_DAY else []
+    parts = (utilities_["total"], home["month"], utilities_["tank"], *utilities_["items"])
+    budgets = parts if today.day >= BUDGET_ALERT_DAY else []
     over = max((b["over"] for b in budgets if b and b.get("over")), default=0)
     if over > 0:
         out.append({"kind": "budget", "severity": "warning", "eur": _r(over)})

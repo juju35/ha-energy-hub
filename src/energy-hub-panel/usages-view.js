@@ -2,6 +2,8 @@
 // What the energy was used for. The journal is not in the snapshot everybody receives: the panel asks for it, and
 // only administrators get it. The machines at work, on the Overview, come from the snapshot.
 import { EH_AMBER, EH_BLUE, EH_OK, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehPill, ehTint } from "./colours-helpers.js";
+import { ehStrip } from "./energies-view.js";
+import { ehSurplusTiles } from "./now-view.js";
 import { ehBindMachines, ehMachines, ehUsesNav } from "./machines-view.js";
 
 const EH_USES = {
@@ -25,8 +27,13 @@ export const ehAppliances = (p) => {
     const line = a.running
       ? a.minutes_left ? p._t('us.left', { v: ehMinutes(p, a.minutes_left), at: p._time(now + a.minutes_left * 60) }) : p._t('us.since', { v: ehMinutes(p, (now - a.started) / 60) })
       : p._t('us.laundry');
-    return p._tile(icon, colour, a.name, ehEsc(p._t(a.running ? 'us.running' : 'us.finished')), ehEsc(line), a.running ? null : EH_AMBER);
+    // How far it is, once its usual length is known.
+    const done = a.running && a.minutes_left ? (now - a.started) / (now - a.started + a.minutes_left * 60) : null;
+    const strip = done != null ? ehStrip(done, colour) : '';
+    const title = a.running && a.eur != null ? `${p._t('us.running')} · ${p._eur(a.eur)}` : p._t(a.running ? 'us.running' : 'us.finished');
+    return p._tile(icon, colour, a.name, ehEsc(title), `${ehEsc(line)}${strip}`, a.running ? null : EH_AMBER);
   });
+  tiles.push(...ehSurplusTiles(p));
   return tiles.length ? p._box(p._t('us.now'), '', `<div class="grid-auto">${tiles.join('')}</div>`) : '';
 };
 

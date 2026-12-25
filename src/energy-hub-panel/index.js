@@ -10,6 +10,8 @@ import "./scene.js";
 import "./header.js";
 import "./energies-view.js";
 import "./plan-view.js";
+import "./now-view.js";
+import "./household-settings.js";
 import "./heating-view.js";
 import "./home-view.js";
 import "./machines-view.js";

@@ -737,6 +737,7 @@ def build_snapshot(
             "rebuilt_at": history.rebuilt.get("at"),
         },
         "alerts": alerts,
+        "muted": sorted(cfg.mute_alerts),
         "sources": [asdict(s) for s in inst.sources],
         "roles": inst.roles,
         "excluded": inst.excluded,

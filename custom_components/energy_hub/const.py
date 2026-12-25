@@ -49,6 +49,32 @@ CONF_WEATHER: Final = "weather"
 CONF_BUDGET: Final = "budget"
 CONF_OCCUPANTS: Final = "occupants"
 CONF_TANK: Final = "tank"
+# Options of the Settings tab: the prices of the water and the gas, the budgets and the people of the home.
+CONF_HOUSEHOLD: Final = "household"
+# The alerts turned off, neither shown nor notified.
+CONF_MUTE_ALERTS: Final = "mute_alerts"
+ALERT_KINDS: Final = (
+    "clipping",
+    "string_lagging",
+    "shading",
+    "soiling",
+    "cell_drift",
+    "battery_exchange",
+    "leak",
+    "refill",
+    "long_flow",
+    "unusual_water",
+    "unusual_gas",
+    "heating_drift",
+    "tank",
+    "budget",
+    "standby",
+    "scarce_day",
+    "power",
+    "laundry",
+    "appliance_drift",
+    "stale",
+)
 # The view of the panel: "auto" (without solar when none is found), "solar" or "home"
 CONF_VIEW: Final = "view"
 VIEWS: Final = ("auto", "solar", "home")

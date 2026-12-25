@@ -16,8 +16,9 @@ from .analytics.tariffs import Offer
 from .config import HubConfig
 from .history import History, meter_used
 from .sources import Installation, appliance_kind
+from .tank import burnt
 
-ENERGIES = ("electricity", "water", "gas")
+ENERGIES = ("electricity", "water", "gas", "tank")
 MONTHS_SHOWN = 24
 # A month counts as known, and may be compared, with nine days out of ten recorded.
 KNOWN_SHARE = 0.9
@@ -75,6 +76,10 @@ def _month(
         if cost is not None:
             cost += cfg.meter_contracts.get(kind, {}).get("subscription", 0.0) / 12
         out[kind] = [_r(sum(used)), _r(cost)]
+    fuel = burnt(history, cfg, _first(month), date.fromisoformat(keys[-1]))
+    if fuel and fuel[1] >= enough:
+        price = cfg.tank.get("price")
+        out["tank"] = [_r(fuel[0], 0), _r(fuel[0] * price) if price else None]
     if not out:
         return None
     priced = [eur for _used, eur in out.values() if eur is not None]

@@ -3,7 +3,8 @@
 // against the last one and the report of the month that ended (Budget). Drawn from `utilities` and `months`.
 import { EH_AMBER, EH_BLUE, EH_OK, EH_RED, EH_VIOLET, ehEsc, ehIcon, ehInk, ehTicks, ehTint } from "./colours-helpers.js";
 
-const EH_ENERGY = { electricity: [EH_AMBER, 'flash-outline'], water: [EH_BLUE, 'water-outline'], gas: [EH_VIOLET, 'fire'] };
+const EH_ENERGY = { electricity: [EH_AMBER, 'flash-outline'], water: [EH_BLUE, 'water-outline'], gas: [EH_VIOLET, 'fire'], tank: [EH_VIOLET, 'propane-tank-outline'] };
+const ehUnits = (p) => ({ ...Object.fromEntries((p._data.utilities?.items || []).map((i) => [i.kind, i.unit])), tank: p._data.heating?.tank?.unit });
 const EH_ENERGIES = Object.keys(EH_ENERGY);
 
 export const ehSigned = (p, share) => {
@@ -97,28 +98,42 @@ const ehLastYear = (p, kind) => {
   return kind ? row?.[kind]?.[1] : row?.eur;
 };
 
+const ehMonthTop = (total) => Math.max(total.projected_eur || 0, total.budget || 0, total.eur, 1) * 1.04;
+
+/** The month of each energy whose cost is known, the dearest first. */
+export const ehMonthRows = (p) => {
+  const month = (p._data.home ?? p._data.household)?.month;
+  const { items, tank } = p._data.utilities;
+  return [
+    ...(month ? [{ kind: 'electricity', eur: month.spent, projected_eur: month.projected, budget: month.budget }] : []),
+    ...[...items, ...(tank ? [tank] : [])].filter((i) => i.eur != null),
+  ].sort((a, b) => b.eur - a.eur).map((r) => ({ ...r, colour: EH_ENERGY[r.kind][0], year: ehLastYear(p, r.kind) }));
+};
+
+/** The month as one bar: what is spent by energy, what is expected, the line of the budget. */
+export const ehMonthBar = (p, rows) => {
+  const total = p._data.utilities.total;
+  const max = ehMonthTop(total);
+  const parts = rows.map((r) => `<span style="width:${((r.eur / max) * 100).toFixed(1)}%;background:${r.colour}" title="${ehEsc(`${p._t(`hv.meter.${r.kind}`)} ${p._eur(r.eur)}`)}"></span>`).join('');
+  const ahead = total.projected_eur > total.eur ? `<span class="ahead" style="width:${(((total.projected_eur - total.eur) / max) * 100).toFixed(1)}%"></span>` : '';
+  const mark = total.budget ? `<em style="left:${((total.budget / max) * 100).toFixed(1)}%" title="${ehEsc(p._t('hv.budget_line', { v: p._eur(total.budget, 0) }))}"></em>` : '';
+  return `<div class="allbar">${parts}${ahead}${mark}</div>`;
+};
+
 export const ehAllEnergies = (p) => {
   const total = p._data.utilities?.total;
   if (!total) return '';
-  const month = (p._data.home ?? p._data.household)?.month;
-  const rows = [
-    ...(month ? [{ kind: 'electricity', eur: month.spent, projected_eur: month.projected, budget: month.budget }] : []),
-    ...p._data.utilities.items.filter((i) => i.eur != null),
-  ].sort((a, b) => b.eur - a.eur);
-  const max = Math.max(total.projected_eur || 0, total.budget || 0, total.eur, 1) * 1.04;
-  const parts = rows.map((r) => `<span style="width:${((r.eur / max) * 100).toFixed(1)}%;background:${EH_ENERGY[r.kind][0]}" title="${ehEsc(`${p._t(`hv.meter.${r.kind}`)} ${p._eur(r.eur)}`)}"></span>`).join('');
-  const ahead = total.projected_eur > total.eur ? `<span class="ahead" style="width:${(((total.projected_eur - total.eur) / max) * 100).toFixed(1)}%"></span>` : '';
-  const mark = total.budget ? `<em style="left:${((total.budget / max) * 100).toFixed(1)}%" title="${ehEsc(p._t('hv.budget_line', { v: p._eur(total.budget, 0) }))}"></em>` : '';
+  const rows = ehMonthRows(p);
+  const max = ehMonthTop(total);
   const over = total.over == null ? '' : p._t(total.over > 0 ? 'hv.over_budget' : 'hv.under_budget', { v: p._eur(Math.abs(total.over), 0) });
   const name = ehMonthName(p, p._data.generated.slice(0, 7));
   const line = (r) => {
-    const year = ehLastYear(p, r.kind);
     const cell = (label, v) => `<div class="cell"><div class="k1">${ehEsc(label)}</div><b>${ehEsc(p._eur(v, 0))}</b></div>`;
     const [colour, icon] = EH_ENERGY[r.kind];
     const strip = r.budget ? `${ehStrip(r.eur / r.budget, r.projected_eur > r.budget ? EH_RED : colour)}<div class="t3">${ehEsc(p._t('mt.of_budget', { a: p._pct(r.eur / r.budget), b: p._eur(r.budget, 0) }))}</div>` : `${ehStrip(r.eur / max, colour)}<div class="t3">${ehEsc(p._t('mt.no_budget'))}</div>`;
-    return `<div class="erow"><span class="pa sm" style="${ehTint(colour)}">${ehIcon(icon, 15)}</span><span class="ename">${ehEsc(p._t(`hv.meter.${r.kind}`))}</span><div class="bar2">${strip}</div>${cell(p._t('hv.spent'), r.eur)}${cell(p._t('mt.expected'), r.projected_eur)}${cell(p._t('mt.year_ago'), year)}</div>`;
+    return `<div class="erow"><span class="pa sm" style="${ehTint(colour)}">${ehIcon(icon, 15)}</span><span class="ename">${ehEsc(p._t(`hv.meter.${r.kind}`))}</span><div class="bar2">${strip}</div>${cell(p._t('hv.spent'), r.eur)}${cell(p._t('mt.expected'), r.projected_eur)}${cell(p._t('mt.year_ago'), r.year)}</div>`;
   };
-  return p._box(p._t('mt.all', { m: name.charAt(0).toUpperCase() + name.slice(1) }), total.budget ? p._t('hv.budget_line', { v: p._eur(total.budget, 0) }) : '', `<div class="alltop"><b>${ehEsc(p._eur(total.eur, 0))}</b><span class="hint">${ehEsc(p._t('hv.spent'))}</span><span class="right">${total.projected_eur != null ? `<b>${ehEsc(p._t('mt.expected_v', { v: p._eur(total.projected_eur, 0) }))}</b>` : ''}${over ? `<span class="t3" style="color:${ehInk(total.over > 0 ? EH_RED : EH_OK)}">${ehEsc(over)}</span>` : ''}</span></div><div class="allbar">${parts}${ahead}${mark}</div>${rows.map(line).join('')}`);
+  return p._box(p._t('mt.all', { m: name.charAt(0).toUpperCase() + name.slice(1) }), total.budget ? p._t('hv.budget_line', { v: p._eur(total.budget, 0) }) : '', `<div class="alltop"><b>${ehEsc(p._eur(total.eur, 0))}</b><span class="hint">${ehEsc(p._t('hv.spent'))}</span><span class="right">${total.projected_eur != null ? `<b>${ehEsc(p._t('mt.expected_v', { v: p._eur(total.projected_eur, 0) }))}</b>` : ''}${over ? `<span class="t3" style="color:${ehInk(total.over > 0 ? EH_RED : EH_OK)}">${ehEsc(over)}</span>` : ''}</span></div>${ehMonthBar(p, rows)}${rows.map(line).join('')}`);
 };
 
 // ---------- this year and the last one
@@ -150,7 +165,7 @@ export const ehYears = (p) => {
 /** The months as a spreadsheet opens them: the separators of the language (a comma for decimals asks for semicolons). */
 export const ehCsv = (p) => {
   const comma = (1.5).toLocaleString(p._locale).includes(',');
-  const units = Object.fromEntries((p._data.utilities?.items || []).map((i) => [i.kind, i.unit]));
+  const units = ehUnits(p);
   const kinds = EH_ENERGIES.filter((k) => p._data.months.rows.some((r) => r[k]));
   const cell = (v) => {
     const text = v == null ? '' : typeof v === 'number' ? (comma ? String(v).replace('.', ',') : String(v)) : String(v);
@@ -169,7 +184,7 @@ export const ehReport = (p) => {
   const name = ehMonthName(p, r.m, { month: 'long', year: 'numeric' });
   const over = r.over == null ? '' : `<span class="t3" style="color:${ehInk(r.over > 0 ? EH_RED : EH_OK)}">${ehEsc(p._t(r.over > 0 ? 'hv.over_budget' : 'hv.under_budget', { v: p._eur(Math.abs(r.over), 0) }))}</span>`;
   const change = r.change == null ? '' : `<span class="t3">${ehEsc(p._t('mt.on_a_year', { v: ehSigned(p, r.change) }))}</span>`;
-  const units = Object.fromEntries((p._data.utilities?.items || []).map((i) => [i.kind, i.unit]));
+  const units = ehUnits(p);
   const tiles = r.kinds.map((k) => {
     const [colour, icon] = EH_ENERGY[k.kind];
     const used = k.kind === 'electricity' ? p._kwh(k.used) : ehVolume(p, k.used, units[k.kind] || '');

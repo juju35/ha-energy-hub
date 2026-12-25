@@ -363,6 +363,8 @@ class UsageTracker:
                     "running": started is not None,
                     "started": round(started) if started else None,
                     "minutes_left": round(left) if left and left > 0 else None,
+                    # What it cost so far, when the price is known.
+                    "eur": round(a.cycles.eur, 2) if started and a.cycles.eur else None,
                     "ready": round(a.ready) if a.ready else None,
                 }
             )

@@ -691,7 +691,8 @@
     "meter": {
       "electricity": "Électricité",
       "water": "Eau",
-      "gas": "Gaz"
+      "gas": "Gaz",
+      "tank": "Cuve"
     },
     "apparent": "Puissance apparente",
     "period": "Période tarifaire",
@@ -913,5 +914,37 @@
     "which": "Quel programme était-ce ?",
     "seen": "Vu {n} fois : {v}, {k}.",
     "new": "Autre nom"
-  }
+  },
+  "hs": {
+    "water": "Prix de l’eau",
+    "gas": "Prix du gaz",
+    "budgets": "Budgets, par mois",
+    "meters": "Compteurs trouvés",
+    "sub": "Abonnement, par mois",
+    "low": "Premiers m³ de l’année, chacun",
+    "limit": "Jusqu’à, par an",
+    "beyond": "m³ au-delà, ou prix unique",
+    "people": "Personnes au foyer",
+    "per_kwh": "Prix du kWh",
+    "per_m3": "Prix du m³",
+    "heat": "kWh par m³, sur la facture",
+    "total": "Toutes énergies",
+    "live": "en direct",
+    "daily": "fournisseur, 1 fois par jour",
+    "not_number": "Ce n’est pas un nombre : {v}",
+    "price_needed": "Il faut un prix avec le reste.",
+    "tier_needs": "Les premiers m³ demandent leur prix et leur limite.",
+    "yaml": "Une valeur écrite dans configuration.yaml l’emporte : elle s’affiche ici et se change là-bas."
+  },
+  "nw": {
+    "good": "C’est le bon moment pour lancer un appareil",
+    "spare": "{v} de surplus solaire",
+    "cheap": "Le prix est au plus bas",
+    "next": "prochain prix bas",
+    "price": "prix du kWh",
+    "on_surplus": "sur le surplus solaire",
+    "look": "À regarder",
+    "of": "sur {v}"
+  },
+  "muted": "Désactivée"
 }

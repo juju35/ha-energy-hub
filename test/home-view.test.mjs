@@ -26,7 +26,7 @@ const context = {
   URL, URLSearchParams, console, Date, Intl, setTimeout,
 };
 vm.createContext(context);
-vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs, ehCsv, ehPayback };`, context);
+vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs, ehCsv, ehPayback, ehHomeMessage };`, context);
 const E = context.e;
 const I18N = new URL('../custom_components/energy_hub/frontend/i18n/', import.meta.url);
 for (const f of readdirSync(I18N)) E.EH_I18N[f.slice(0, -5)] = JSON.parse(readFileSync(new URL(f, I18N), 'utf8'));
@@ -489,4 +489,69 @@ test('Machines: the cycle beside its programme, the month, the programme to name
     clean(render(q, 'usages'), lang);
   }
   assert.ok(Array.isArray(calls));
+});
+
+const settingsOf = (more) => ({ ...fixtures.home.settings, locked: [], contracts: {}, budget: null, budgets: {}, occupants: null, ...more });
+
+test('Settings: prices and budgets saved from the panel, the YAML left alone', () => {
+  const form = (more, draft, lang = 'en') => {
+    const [p] = admin('home', usages, lang);
+    p._settings = settingsOf(more);
+    p._homeDraft = draft;
+    p._sub = 'tariffs';
+    return p;
+  };
+  const p = form({}, { 'water.sub': '4,58', 'water.low': '3.60', 'water.limit': '120', 'water.price': '4,2', occupants: '2' });
+  const html = render(p, 'settings');
+  clean(html, 'form');
+  assert.match(html, /data-home-save="water"/);
+  const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
+  same(E.ehHomeMessage(p, 'water'), { occupants: 2, water: { price: 4.2, subscription: 54.96, tiers: [{ up_to: 120, price: 3.6 }] } });
+  same(E.ehHomeMessage(form({}, { 'gas.price': '0,081', 'gas.heat': '11,2' }), 'gas'), { gas: { price_kwh: 0.081, kwh_per_m3: 11.2 } });
+  same(E.ehHomeMessage(form({ gas_unit: 'kWh' }, { 'gas.price': '0,081' }), 'gas'), { gas: { price: 0.081 } });
+  same(E.ehHomeMessage(form({}, {}), 'gas'), { gas: null });
+  // Nothing the YAML holds is sent
+  same(E.ehHomeMessage(form({ locked: ['water', 'budget.gas'], budgets: { gas: 60 } }, { 'budget.total': '260' }), 'budget'), { budget: { total: 260 } });
+  same(E.ehHomeMessage(form({ locked: ['water'] }, { occupants: '3' }), 'water'), { occupants: 3 });
+  assert.throws(() => E.ehHomeMessage(form({}, { 'water.price': 'abc' }), 'water'), /abc/);
+  assert.throws(() => E.ehHomeMessage(form({}, { 'water.sub': '4' }), 'water'), /price/);
+  assert.throws(() => E.ehHomeMessage(form({}, { 'water.price': '4', 'water.low': '3' }), 'water'), /limit/);
+  for (const lang of Object.keys(E.EH_I18N)) clean(render(form({ tank: true, locked: ['gas'] }, null, lang), 'settings'), lang);
+  // Another user reads them without a way to change them
+  const reader = panel('home');
+  reader._settings = settingsOf({});
+  reader._sub = 'tariffs';
+  assert.doesNotMatch(render(reader, 'settings'), /data-home-save/);
+});
+
+test('Alerts: a switch each for administrators, not under the YAML', () => {
+  const [p] = admin('home', usages);
+  p._sub = 'alerts';
+  p._data.muted = ['standby'];
+  assert.match(render(p, 'settings'), /aria-checked="false"[^>]*data-mute="standby"/);
+  p._settings = settingsOf({ locked: ['mute_alerts'] });
+  const held = render(p, 'settings');
+  assert.doesNotMatch(held, /data-mute/);
+  assert.ok(held.includes(E.EH_I18N.en.muted));
+  const reader = panel('home');
+  reader._sub = 'alerts';
+  assert.doesNotMatch(render(reader, 'settings'), /data-mute/);
+});
+
+test('Overview: the moment, what runs, what to look at and the month', () => {
+  let html = render(panel('home'), 'overview');
+  for (const text of ['To look at', 'price of the kWh', 'next low price', 'allbar']) assert.ok(html.includes(text), text);
+  html = render(panel('solar'), 'overview');
+  assert.ok(html.includes('A good moment to run an appliance') && html.includes('of solar surplus'));
+  html = render(panel('home', (d) => {
+    Object.assign(d.outlook, { price_level: 'cheap', surplus: null });
+    d.alerts = [];
+    d.appliances = [{ key: 'w', name: '<b>Washer', kind: 'washing', running: true, started: Date.parse(d.generated) / 1000 - 3600, minutes_left: 30, ready: null, eur: 0.21 }];
+    d.utilities.tank = { kind: 'tank', used: 90, eur: 108, projected_eur: 180, budget: 150, over: 30 };
+  }), 'overview');
+  clean(html, 'cheap');
+  for (const text of ['The price is at its lowest', '&lt;b&gt;Washer', '€0.21', 'Tank']) assert.ok(html.includes(text), text);
+  assert.ok(!html.includes('To look at'));
+  // No price, no surplus: nothing to say of the moment
+  assert.doesNotMatch(render(panel('home', (d) => { d.home.advice = null; Object.assign(d.outlook, { price_level: 'normal', surplus: null }); }), 'overview'), /class="moment"/);
 });

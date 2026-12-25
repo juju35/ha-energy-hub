@@ -50,6 +50,7 @@ energy_hub:
       zen_weekend:
         prices: {week: 0.2285, weekend: 0.1710}
   weather: weather.home         # cloud cover for the expected production (irradiance sensor: entities)
+  mute_alerts: [standby]        # alerts neither shown nor notified
   tank:                         # heating without town gas
     fuel: oil                   # oil (L), pellets (kg) or propane (kg)
     level: sensor.tank_level    # in %, or in the fuel's unit
@@ -79,6 +80,7 @@ from .analytics.clearsky import Plane
 from .analytics.tariffs import CONTRACTS, missing_prices
 from .analytics.tariffs import offers as tariff_offers
 from .const import (
+    ALERT_KINDS,
     CONF_AZIMUTH,
     CONF_BATTERIES,
     CONF_BUDGET,
@@ -88,10 +90,12 @@ from .const import (
     CONF_ENTITIES,
     CONF_EXPORT_LIMIT_KW,
     CONF_FORECAST,
+    CONF_HOUSEHOLD,
     CONF_IGNORE,
     CONF_INSTALLATION,
     CONF_INVERTER_MAX_KW,
     CONF_KWP,
+    CONF_MUTE_ALERTS,
     CONF_NOTIFY,
     CONF_OCCUPANTS,
     CONF_PANELS,
@@ -174,13 +178,18 @@ def _meter_price(schema: dict[Any, Any]) -> vol.Any:
     return vol.Any(vol.All(POSITIVE, lambda price: {"price": price}), vol.All(schema, _has_price))
 
 
+BUDGETS = ("electricity", "water", "gas", "tank", "total")
 BUDGET_SCHEMA = vol.Any(
     vol.All(vol.Coerce(float), vol.Range(min=1), lambda amount: {"electricity": amount}),
-    {
-        vol.Optional(kind): vol.All(vol.Coerce(float), vol.Range(min=1))
-        for kind in ("electricity", "water", "gas", "total")
-    },
+    {vol.Optional(kind): vol.All(vol.Coerce(float), vol.Range(min=1)) for kind in BUDGETS},
 )
+# What the Settings tab saves; None (or a budget left out) gives the choice back to the YAML.
+HOUSEHOLD_SCHEMA = {
+    vol.Optional("water"): vol.Any(None, vol.All(WATER_SCHEMA, _has_price)),
+    vol.Optional("gas"): vol.Any(None, vol.All(GAS_SCHEMA, _has_price)),
+    vol.Optional("budget"): {vol.Optional(kind): vol.All(vol.Coerce(float), vol.Range(min=1)) for kind in BUDGETS},
+    vol.Optional("occupants"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=30))),
+}
 
 OFFER_SCHEMA = vol.Schema(
     {
@@ -409,6 +418,7 @@ YAML_SCHEMA = vol.Schema(
         vol.Optional(CONF_NOTIFY): cv.string,
         vol.Optional(CONF_WEATHER): cv.entity_id,
         vol.Optional(CONF_TANK): TANK_SCHEMA,
+        vol.Optional(CONF_MUTE_ALERTS): [vol.In(ALERT_KINDS)],
     }
 )
 
@@ -514,6 +524,10 @@ class HubConfig:
     weather: str | None = None
     # The heating's tank: {fuel, level, capacity, reserve, price, kwh_per_unit}.
     tank: dict[str, Any] | None = None
+    # What the YAML says of the household, that the Settings tab shows without letting it be changed: water, gas,
+    # occupants, budget.<kind>, mute_alerts.
+    locked: set[str] = field(default_factory=set)
+    mute_alerts: set[str] = field(default_factory=set)
     cost: float | None = None
     subsidy: float = 0.0
     commissioned: date | None = None
@@ -565,11 +579,35 @@ def net_cost(cfg: HubConfig) -> float | None:
     return sum(parts) if parts else None
 
 
-def _unit_price(contract: dict[str, Any]) -> float:
-    """Price of a unit of the meter; the gas billed per kWh through its factor."""
+def _unit_price(contract: dict[str, Any], unit: str = "m³") -> float:
+    """Price of a unit of the meter; the gas billed per kWh through its factor, unless the meter counts kWh."""
     if "price" in contract:
         return contract["price"]
-    return contract["price_kwh"] * contract.get("kwh_per_m3", KWH_PER_M3)
+    return contract["price_kwh"] * (1.0 if unit == "kWh" else contract.get("kwh_per_m3", KWH_PER_M3))
+
+
+def follow_gas_unit(cfg: HubConfig, unit: str | None) -> None:
+    """The price of the gas for the unit its meter turned out to count in."""
+    contract = cfg.meter_contracts.get("gas", {})
+    if "price_kwh" in contract and "price" not in contract:
+        cfg.meter_prices["gas"] = _unit_price(contract, unit or "m³")
+
+
+def household(
+    data: dict[str, Any], tariff: dict[str, Any], options: dict[str, Any]
+) -> tuple[dict[str, dict[str, Any]], dict[str, float], int | None, set[str]]:
+    """The contracts of the water and the gas, the budgets and the people: the YAML's, completed by the Settings tab;
+    and what the YAML holds."""
+    saved = options.get(CONF_HOUSEHOLD) or {}
+    budget = data.get(CONF_BUDGET) or {}
+    locked = {kind for kind in ("water", "gas") if kind in tariff} | {f"budget.{kind}" for kind in budget}
+    if data.get(CONF_OCCUPANTS):
+        locked.add("occupants")
+    contracts = {
+        kind: contract for kind in ("water", "gas") if (contract := tariff.get(kind) or saved.get(kind)) is not None
+    }
+    occupants = data.get(CONF_OCCUPANTS) or saved.get("occupants")
+    return contracts, {**(saved.get("budget") or {}), **budget}, occupants, locked
 
 
 def _check_tariff(tariff: dict[str, Any]) -> None:
@@ -605,15 +643,21 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
         "inverter_lifetime_years": 12.0,
         **data[CONF_INSTALLATION],
     }
+    contracts, budgets, occupants, locked = household(data, tariff, options)
+    muted = data.get(CONF_MUTE_ALERTS)
+    if muted is not None:
+        locked.add(CONF_MUTE_ALERTS)
     return HubConfig(
         demo=bool(data[CONF_DEMO] if raw and CONF_DEMO in raw else options.get(CONF_DEMO, False)),
         show_panel=bool(
             data[CONF_SHOW_PANEL] if raw and CONF_SHOW_PANEL in raw else options.get(CONF_SHOW_PANEL, True)
         ),
         view=data[CONF_VIEW],
-        budget=(data.get(CONF_BUDGET) or {}).get("electricity"),
-        budgets={k: v for k, v in (data.get(CONF_BUDGET) or {}).items() if k != "electricity"},
-        occupants=data.get(CONF_OCCUPANTS),
+        budget=budgets.get("electricity"),
+        budgets={k: v for k, v in budgets.items() if k != "electricity"},
+        occupants=occupants,
+        locked=locked,
+        mute_alerts=set(muted if muted is not None else options.get(CONF_MUTE_ALERTS) or []),
         planes=_planes(_declared(options, CONF_PLANES, data[CONF_PLANES])),
         inverter_max_kw=data.get(CONF_INVERTER_MAX_KW),
         export_limit_kw=data.get(CONF_EXPORT_LIMIT_KW),
@@ -673,9 +717,9 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
         strings=_units(_declared(options, CONF_STRINGS, data[CONF_STRINGS])),
         import_price=tariff["import"],
         import_price_set=price_set,
-        meter_prices={kind: _unit_price(tariff[kind]) for kind in ("water", "gas") if kind in tariff},
+        meter_prices={kind: _unit_price(contract) for kind, contract in contracts.items()},
         meter_contracts={
-            kind: {k: v for k, v in tariff[kind].items() if k != "price"} for kind in ("water", "gas") if kind in tariff
+            kind: {k: v for k, v in contract.items() if k != "price"} for kind, contract in contracts.items()
         },
         export_price=tariff["export"],
         currency=tariff["currency"],

@@ -28,9 +28,10 @@ from .analytics.clearsky import CONDITION_CLOUDS, Plane, clearsky_power, cloud_f
 from .analytics.heating import Weather
 from .analytics.planning import price_at, price_series
 from .analytics.tariffs import normalize_color
-from .config import ANNOUNCED_ROLES, HOME_ROLES, MULTI_ROLES, TANK_FUELS, HubConfig
+from .config import ANNOUNCED_ROLES, HOME_ROLES, MULTI_ROLES, TANK_FUELS, HubConfig, follow_gas_unit
 from .const import (
     CONF_ENTITIES,
+    CONF_MUTE_ALERTS,
     CONF_PANEL_MODULES,
     CONF_USAGES,
     DOMAIN,
@@ -397,6 +398,10 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._forecast = await async_forecast(self.hass, self.installation.roles.get("weather"))
                 self._forecast_at = time.monotonic()
         if reading is not None:
+            if gas := reading.meters.get("gas"):
+                # What the meter counts in is known once it answers: its price and its heat follow.
+                self.installation.meter_units["gas"] = gas[1]
+                follow_gas_unit(self.cfg, gas[1])
             self.history.add(reading, now)
             self.reading = reading
             if not self.demo:
@@ -426,6 +431,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         snapshot["laundry"] = any(a.door for a in self.tracker.appliances.values())
         snapshot["appliances"] = self.tracker.running(now.timestamp())
         snapshot["alerts"] += self.tracker.alerts(now.timestamp())
+        muted = self.muted
+        snapshot["alerts"] = [a for a in snapshot["alerts"] if a["kind"] not in muted]
+        snapshot["muted"] = sorted(muted)
         await self._async_alerts(snapshot)
         return snapshot
 
@@ -840,6 +848,13 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self.cfg.notify:
             return self.cfg.notify
         return NOTIFY_HUB if self.hass.states.get(NOTIFY_HUB) else None
+
+    @property
+    def muted(self) -> set[str]:
+        """The kinds of alert turned off: the YAML's, else those of the Settings tab, read as they are now."""
+        if CONF_MUTE_ALERTS in self.cfg.locked:
+            return self.cfg.mute_alerts
+        return set(self.config_entry.options.get(CONF_MUTE_ALERTS) or [])
 
     async def _async_alerts(self, snapshot: dict[str, Any]) -> None:
         """Fire an event, and notify when there is a target, once a day per alert."""
