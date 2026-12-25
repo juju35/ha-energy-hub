@@ -54,11 +54,13 @@ def _month(
     history: History, inst: Installation, cfg: HubConfig, offer: Offer | None, known: bool, month: str, today: date
 ) -> dict[str, Any] | None:
     """One month: {kind: [used, eur]}, with the subscriptions; None when nothing was recorded. A kind known for too
-    few days is left out, or a home starting mid-month would look sober."""
+    few days is left out, or a home starting mid-month would look sober. No total while a priced kind is waited for: it
+    would look low, and under the budget."""
     keys = _days(month, today)
     current = month == today.isoformat()[:7]
     enough = 1 if current else KNOWN_SHARE * len(keys)
     out: dict[str, Any] = {}
+    waiting = False
     records = [d for k in keys if (d := history.days.get(k)) and (d.get("import") or d.get("load"))]
     if records and len(records) >= enough:
         eur = None
@@ -74,9 +76,11 @@ def _month(
             continue
         # The month that just ended waits for its last days: the supplier publishes them late.
         last = household.last_reading(history, inst, kind)
+        eur = household.paid(history, inst, cfg, kind, keys)
         if last and last < keys[-1] and month == _before(today.isoformat()[:7], 1):
+            waiting = waiting or eur is not None
             continue
-        out[kind] = [_r(sum(used)), _r(household.paid(history, inst, cfg, kind, keys))]
+        out[kind] = [_r(sum(used)), _r(eur)]
     fuel = burnt(history, cfg, _first(month), date.fromisoformat(keys[-1]))
     if fuel and fuel[1] >= enough:
         price = cfg.tank.get("price")
@@ -84,7 +88,7 @@ def _month(
     if not out:
         return None
     priced = [eur for _used, eur in out.values() if eur is not None]
-    return {"m": month, **out, "eur": _r(sum(priced)) if priced else None}
+    return {"m": month, **out, "eur": _r(sum(priced)) if priced and not waiting else None}
 
 
 def table(
@@ -206,12 +210,12 @@ def report(
         "budget": budget,
         "over": _r(row["eur"] - budget) if budget and row["eur"] is not None else None,
         "change": _r(sum(row[k][1] for k in same) / sum(year[k][1] for k in same) - 1, 3)
-        if same and same == whole
+        if same and same == whole and row["eur"] is not None
         else None,
         "kinds": kinds,
         "shifts": shifts,
         "shifted_eur": _r(sum(s["eur"] for s in shifts)) if shifts else None,
-        "standby": _standby(history, keys, sum(known) / kwh if kwh > 1 and row["eur"] is not None else None),
+        "standby": _standby(history, keys, sum(known) / kwh if kwh > 1 and "electricity" in whole else None),
     }
 
 
