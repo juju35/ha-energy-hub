@@ -47,7 +47,7 @@ A ready-made sidebar panel (no dashboard to build), with these tabs in a home wi
 And also:
 
 - An **illustrated header** that follows the moment (sun, clouds, battery level, tariff period, tense grid, alerts) and the tab: solar field, batteries, piggy bank, meters, boiler and tank, tariff clock…
-- **Automatic detection** from the Energy dashboard and 27 integration profiles; YAML to override anything
+- **Automatic detection** from the Energy dashboard and 28 integration profiles; YAML to override anything
 - **Loss detection** using proven PV monitoring methods (see [How it works](#how-it-works))
 - **Large consumers** (EV charger, heat pump, water heater…) shown apart, each with its own tariff if needed
 - **Past days rebuilt** from the recorder's long-term statistics, so the gains and the payback start from your real history, not from the day Energy Hub was added
@@ -152,6 +152,7 @@ Each integration below is detected automatically.
 | [EDF Zen Flex](https://github.com/AuroreVgn/edf-zen-flex) | | tariff | | eco / sobriety day |
 | [My EcoWatt by RTE](https://github.com/kamaradclimber/rte-ecowatt), [EcoWatt](https://github.com/adetante/ha-ecowatt), [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_import) (MQTT) | | | | EcoWatt: tense hours of the grid (view without solar) |
 | Water and gas meters of the [Energy dashboard](https://www.home-assistant.io/docs/energy/) | | | | index, daily use, cost (view without solar) |
+| [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur) (with its statistics in the Energy dashboard) | | | | water index, forecasts of the month, leak, high use, absence and overdue reading alerts |
 | Any weather station with an irradiance sensor (<img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/ecowitt.png" alt="" width="16"> [Ecowitt](https://www.home-assistant.io/integrations/ecowitt), <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/weatherflow.png" alt="" width="16"> [WeatherFlow](https://www.home-assistant.io/integrations/weatherflow)…) | irradiance | | | |
 | Any <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/home_assistant.png" alt="" width="16"> [weather](https://www.home-assistant.io/integrations/weather) entity (Météo-France, Met.no, OpenWeatherMap…) | cloud cover | | | |
 
@@ -474,7 +475,7 @@ The answer gives `start`, `end`, `cost`, `cost_now`, `saving`, `solar_kwh` and `
 
 ### Events
 
-`energy_hub_alert` is fired when an alert appears, once a day at most (an error that lasts, again after a day), with `kind` (`clipping`, `string_lagging`, `shading`, `soiling`, `cell_drift`, `battery_exchange`, `leak`, `refill`, `long_flow`, `unusual_water`, `unusual_gas`, `heating_drift`, `tank`, `budget`, `standby`, `scarce_day`, `power`, `laundry`, `appliance_drift`, `stale`), `severity` and the details.
+`energy_hub_alert` is fired when an alert appears, once a day at most (an error that lasts, again after a day), with `kind` (`clipping`, `string_lagging`, `shading`, `soiling`, `cell_drift`, `battery_exchange`, `leak`, `refill`, `long_flow`, `unusual_water`, `suspected_leak`, `high_use`, `away_use`, `late_reading`, `unusual_gas`, `heating_drift`, `tank`, `budget`, `standby`, `scarce_day`, `power`, `laundry`, `appliance_drift`, `stale`), `severity` and the details.
 
 The same alerts are sent as notifications in Home Assistant's language: to `notify:` when set, otherwise through [Notify Hub](https://github.com/juju35/ha-notify-hub) when installed. Nothing is sent in demo mode.
 
@@ -523,7 +524,7 @@ Every 30 seconds, Energy Hub reads your sensors, stores the readings locally (mo
 | **Batteries** | Charge and autonomy of the whole fleet, health measured over large charges, cycles, efficiency, and how far the cells drift apart. |
 | **Standby** | The lowest five minutes between 1:00 and 5:00 each night, and what each measured device drew then. |
 | **Month forecast** | Spent so far, plus the average of the last 14 days for the days left and those without readings. |
-| **Water and gas read once a day** | Meters known by the statistics of a supplier's integration, often days late. The comparisons keep the days published. Their cost is the **total costs** statistic chosen in the Energy dashboard, as the supplier counts it, unless a price is given here. |
+| **Water and gas read once a day** | Meters known by the statistics of a supplier's integration, often days late. The comparisons keep the days published. Their cost is the **total costs** statistic chosen in the Energy dashboard, as the supplier counts it, unless a price is given here. The forecasts of Veolia Compteur replace the computed ones; its alerts keep the thresholds set in that integration. |
 | **Past days** | Rebuilt once from the recorder's hourly statistics (solar, grid, batteries, water, gas) back to `commissioned`: daily totals for the Finances and Production tabs; a day Energy Hub recorded is never replaced. **Settings → Tariffs → History** runs it again. |
 | **Large consumers** | They get their share of solar at each moment; on a separate meter, none, and their energy is priced at their own tariff. |
 | **Offer comparator** | A year of grid usage, per half hour, priced under each offer (off-peak hours, weekends, Tempo days…). EDF prices are built in and updated by release. |

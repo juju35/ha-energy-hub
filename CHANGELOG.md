@@ -5,6 +5,7 @@
 ### Features
 - **Cost of the water and gas read once a day**: when the Energy dashboard follows the total costs of such a meter, they are read as the supplier's integration counts them, dated prices and subscription included. A price given in Energy Hub still wins.
 - **Meters**: a meter read once a day shows its last reading and its date instead of an empty day and index, and its name in Settings instead of its technical identifier.
+- **Veolia Compteur** (beta): the index of the meter and the integration's own forecasts of the month show in **Meters** and **Budget**, and four alerts come from it: leak suspected, high use, use while you are away, reading overdue. Each can be turned off in **Settings → Alerts**.
 
 ### Fixes
 - Water and gas published a few days late: the month is compared with the same days of last month and of a year ago. A steady use looked 60 % lower on the 5th with readings 3 days late.

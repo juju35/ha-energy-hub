@@ -97,6 +97,22 @@
       "Nezvyčajná spotreba vody",
       "{use} za deň namiesto {usual}"
     ],
+    "suspected_leak": [
+      "Podozrenie na únik",
+      "Dni po sebe nad bežnou hodnotou: {days}"
+    ],
+    "high_use": [
+      "Vysoká spotreba",
+      "Viac ako {usual} v posledný odčítaný deň"
+    ],
+    "away_use": [
+      "Spotreba počas vašej neprítomnosti",
+      "Dni nad {usual}: {days}"
+    ],
+    "late_reading": [
+      "Oneskorený odpočet",
+      "Dni bez nového odpočtu: {days}"
+    ],
     "unusual_gas": [
       "Nezvyčajná spotreba plynu",
       "{use} za deň namiesto {usual}"
@@ -500,6 +516,10 @@
     "stale": "Zdroj sa neaktualizuje",
     "leak": "Únik vody",
     "unusual_water": "Nezvyčajná spotreba vody",
+    "suspected_leak": "Podozrenie na únik",
+    "high_use": "Vysoká spotreba",
+    "away_use": "Spotreba počas vašej neprítomnosti",
+    "late_reading": "Oneskorený odpočet",
     "unusual_gas": "Nezvyčajná spotreba plynu",
     "heating_drift": "Kúrenie spotrebuje viac",
     "appliance_drift": "Chladnička alebo mraznička spotrebuje viac",
@@ -522,6 +542,10 @@
     "stale": "použitá entita nedostupná 10 minút",
     "leak": "odber vody v každej z posledných 24 hodín",
     "unusual_water": "deň s viac ako 2,5-násobkom zvyčajnej spotreby a nad poslednými 4 týždňami",
+    "suspected_leak": "niekoľko dní po sebe nad bežnou hodnotou, nastavené v integrácii dodávateľa",
+    "high_use": "posledný odčítaný deň nad bežnou hodnotou, nastavené v integrácii dodávateľa",
+    "away_use": "spotreba počas neprítomnosti nastavenej v integrácii dodávateľa",
+    "late_reading": "posledný odpočet starší, než je nastavené v integrácii dodávateľa",
     "unusual_gas": "deň s viac ako 2,5-násobkom zvyčajnej spotreby a nad poslednými 4 týždňami",
     "heating_drift": "o 15 % viac za 2 týždne ako predtým pri rovnakom počasí",
     "appliance_drift": "o 15 % viac za 2 týždne, bez vplyvu sezónneho tepla",

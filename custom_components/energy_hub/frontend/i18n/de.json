@@ -97,6 +97,22 @@
       "Ungewöhnlicher Wasserverbrauch",
       "{use} an einem Tag statt {usual}"
     ],
+    "suspected_leak": [
+      "Leck vermutet",
+      "Tage in Folge über dem Üblichen: {days}"
+    ],
+    "high_use": [
+      "Hoher Verbrauch",
+      "Mehr als {usual} am letzten abgelesenen Tag"
+    ],
+    "away_use": [
+      "Verbrauch während Ihrer Abwesenheit",
+      "Tage über {usual}: {days}"
+    ],
+    "late_reading": [
+      "Ablesung überfällig",
+      "Tage ohne neue Ablesung: {days}"
+    ],
     "unusual_gas": [
       "Ungewöhnlicher Gasverbrauch",
       "{use} an einem Tag statt {usual}"
@@ -500,6 +516,10 @@
     "stale": "Quelle aktualisiert nicht",
     "leak": "Wasserleck",
     "unusual_water": "Ungewöhnlicher Wasserverbrauch",
+    "suspected_leak": "Leck vermutet",
+    "high_use": "Hoher Verbrauch",
+    "away_use": "Verbrauch während Ihrer Abwesenheit",
+    "late_reading": "Ablesung überfällig",
     "unusual_gas": "Ungewöhnlicher Gasverbrauch",
     "heating_drift": "Heizung verbraucht mehr",
     "appliance_drift": "Kühl- oder Gefrierschrank verbraucht mehr",
@@ -522,6 +542,10 @@
     "stale": "eine genutzte Entität seit 10 Minuten nicht verfügbar",
     "leak": "Wasser in jeder der letzten 24 Stunden entnommen",
     "unusual_water": "ein Tag mit mehr als dem 2,5-Fachen des Üblichen und über den letzten 4 Wochen",
+    "suspected_leak": "mehrere Tage in Folge über dem Üblichen, eingestellt in der Integration des Versorgers",
+    "high_use": "der letzte abgelesene Tag über dem Üblichen, eingestellt in der Integration des Versorgers",
+    "away_use": "Verbrauch während der in der Integration des Versorgers eingestellten Abwesenheit",
+    "late_reading": "letzte Ablesung älter als in der Integration des Versorgers eingestellt",
     "unusual_gas": "ein Tag mit mehr als dem 2,5-Fachen des Üblichen und über den letzten 4 Wochen",
     "heating_drift": "15 % mehr in 2 Wochen als zuvor bei gleichem Wetter",
     "appliance_drift": "15 % mehr in 2 Wochen, ohne die Wärme der Jahreszeit",

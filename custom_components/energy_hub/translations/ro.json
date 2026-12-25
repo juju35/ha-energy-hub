@@ -202,6 +202,18 @@
     "alert_unusual_water": {
       "message": "Consum neobișnuit de apă: {use} într-o zi în loc de {usual}."
     },
+    "alert_suspected_leak": {
+      "message": "Posibilă scurgere. Zile la rând peste obișnuit: {days}."
+    },
+    "alert_high_use": {
+      "message": "Consum ridicat: peste {usual} în ultima zi citită."
+    },
+    "alert_away_use": {
+      "message": "Consum în absența dvs.. Zile peste {usual}: {days}."
+    },
+    "alert_late_reading": {
+      "message": "Citire întârziată. Zile fără o citire nouă: {days}."
+    },
     "alert_unusual_gas": {
       "message": "Consum neobișnuit de gaz: {use} într-o zi în loc de {usual}."
     },
@@ -243,6 +255,9 @@
     },
     "energy_electricity": {
       "message": "Electricitate"
+    },
+    "energy_water": {
+      "message": "Apă"
     },
     "energy_gas": {
       "message": "Gaz"

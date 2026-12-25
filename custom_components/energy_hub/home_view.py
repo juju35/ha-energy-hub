@@ -475,6 +475,7 @@ def _meters(
             cost = sum(day_eur(history.days.get(k) or {}, cfg, known) or 0.0 for k in month) if known else None
         else:
             unit = unit or inst.meter_units.get(kind)
+            value = value if value is not None else household.supplier_index(inst, reading, kind)
             cost = household.month_cost(history, inst, cfg, kind, today)
         out.append(
             {

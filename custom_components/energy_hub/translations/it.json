@@ -202,6 +202,18 @@
     "alert_unusual_water": {
       "message": "Consumo d'acqua insolito: {use} in un giorno invece di {usual}."
     },
+    "alert_suspected_leak": {
+      "message": "Perdita sospetta. Giorni di fila sopra il solito: {days}."
+    },
+    "alert_high_use": {
+      "message": "Consumo elevato: oltre {usual} nell’ultimo giorno letto."
+    },
+    "alert_away_use": {
+      "message": "Consumo durante la tua assenza. Giorni oltre {usual}: {days}."
+    },
+    "alert_late_reading": {
+      "message": "Lettura in ritardo. Giorni senza una nuova lettura: {days}."
+    },
     "alert_unusual_gas": {
       "message": "Consumo di gas insolito: {use} in un giorno invece di {usual}."
     },
@@ -243,6 +255,9 @@
     },
     "energy_electricity": {
       "message": "Elettricità"
+    },
+    "energy_water": {
+      "message": "Acqua"
     },
     "energy_gas": {
       "message": "Gas"

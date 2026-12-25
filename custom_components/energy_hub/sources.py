@@ -51,10 +51,23 @@ class Profile:
     same_hardware: list[str] = field(default_factory=list)
     # The roles not found by entity id are looked for in the unique ids, the same in every language.
     by_unique_id: bool = False
+    # The entities beside a meter known by its statistics: ``statistic`` (its group is the subscription), ``entities``
+    # (what each is: the end of its unique id) and ``attributes`` (names tried in turn).
+    supplier: dict[str, Any] = field(default_factory=dict)
 
 
 def _patterns(section: dict[str, list[str]] | None) -> dict[str, list[re.Pattern]]:
     return {k: [re.compile(p) for p in v] for k, v in (section or {}).items()}
+
+
+def _supplier_spec(raw: dict[str, Any] | None) -> dict[str, Any]:
+    if not raw:
+        return {}
+    return {
+        "statistic": re.compile(raw["statistic"]),
+        "entities": dict(raw["entities"]),
+        "attributes": {k: list(v) for k, v in (raw.get("attributes") or {}).items()},
+    }
 
 
 def load_profiles(directory: Path = PROFILES_DIR, user_directory: Path | None = None) -> list[Profile]:
@@ -99,6 +112,7 @@ def _profile(path: Path) -> Profile:
         match_device=[re.compile(p, re.IGNORECASE) for p in raw.get("match_device", [])],
         same_hardware=list(raw.get("same_hardware") or []),
         by_unique_id=bool(raw.get("by_unique_id")),
+        supplier=_supplier_spec(raw.get("supplier")),
     )
 
 
@@ -124,6 +138,15 @@ class UnitSource:
     system: str | None = None
     panels: int = 1
     position: dict[str, int] | None = None
+
+
+@dataclass(slots=True)
+class SupplierSource:
+    """What a supplier's integration says of a meter besides its statistics: {what: entity}, and the names its alerts'
+    attributes may have."""
+
+    entities: dict[str, str]
+    attributes: dict[str, list[str]] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -287,6 +310,8 @@ class Installation:
     meter_statistics: dict[str, list[str]] = field(default_factory=dict)
     # What the statistics of a kind cost, when the Energy dashboard follows the costs of every one of them.
     meter_costs: dict[str, list[str]] = field(default_factory=dict)
+    # The entities a supplier's integration gives beside these statistics, by statistic.
+    suppliers: dict[str, SupplierSource] = field(default_factory=dict)
     # Unit of the kinds known by statistics only.
     meter_units: dict[str, str] = field(default_factory=dict)
     # What the user calls each water and gas meter, when there are several.
@@ -322,7 +347,11 @@ class Installation:
                 ids.update(module.sensors.values())
         for c in self.consumers:
             ids |= {e for e in (c.power, c.energy) if e}
-        return ids
+        return ids | self.supplier_ids()
+
+    def supplier_ids(self) -> set[str]:
+        """Read when they have a value, never expected to: a forecast is unknown until the month's first reading."""
+        return {e for s in self.suppliers.values() for e in s.entities.values()}
 
 
 def _first(patterns: list[re.Pattern], object_ids: dict[str, str]) -> str | None:
@@ -510,6 +539,32 @@ def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: H
             price = source.get("number_energy_price")
             if isinstance(price, int | float):
                 inst.meter_prices.setdefault(kind, float(price))
+
+
+def _suppliers(inst: Installation, profiles: list[Profile], by_platform: dict[str, list[er.RegistryEntry]]) -> None:
+    """The entities beside each meter known by its statistics, from the profile of its integration."""
+    for profile in profiles:
+        if not (spec := profile.supplier):
+            continue
+        entries = by_platform.get(profile.platform, [])
+        for statistic_id in (s for ids in inst.meter_statistics.values() for s in ids):
+            if not (m := spec["statistic"].search(statistic_id)):
+                continue
+            unique_ids = {str(e.unique_id): e.entity_id for e in entries}
+            found = {
+                what: entity_id
+                for what, end in spec["entities"].items()
+                for unique_id, entity_id in unique_ids.items()
+                if unique_id.endswith(f"_{end}") and slugify(unique_id.removesuffix(f"_{end}")) == m.group(1)
+            }
+            if not found:
+                continue
+            inst.suppliers[statistic_id] = SupplierSource(found, spec["attributes"])
+            if all(s.key != profile.key for s in inst.sources):
+                inst.sources.append(
+                    SourceInfo(profile.key, profile.name, profile.platform, profile.status, profile.url, "prefs", {})
+                )
+            next(s for s in inst.sources if s.key == profile.key).entities.extend(found.values())
 
 
 def has_solar(cfg: HubConfig, inst: Installation) -> bool:
@@ -939,6 +994,7 @@ def discover(
         inst.sources.append(SourceInfo("energy", "Energy dashboard", "energy", "core", "", "prefs", {}, []))
     all_ids = [e.entity_id for e in entries] + [s.entity_id for s in hass.states.async_all("sensor")]
     _apply_yaml(cfg, inst, sorted(set(all_ids)), {e.entity_id: e.platform for e in entries})
+    _suppliers(inst, profiles, by_platform)
     _fronius_power(inst, by_platform.get("fronius", []))
     _zendure_modules(inst, by_platform.get("zendure_ha", []), dev_reg)
     _weather(hass, cfg, inst, entries)

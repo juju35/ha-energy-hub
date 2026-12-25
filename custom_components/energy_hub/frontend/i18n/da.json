@@ -97,6 +97,22 @@
       "Usædvanligt vandforbrug",
       "{use} på en dag i stedet for {usual}"
     ],
+    "suspected_leak": [
+      "Mistanke om læk",
+      "Dage i træk over det sædvanlige: {days}"
+    ],
+    "high_use": [
+      "Højt forbrug",
+      "Over {usual} den senest aflæste dag"
+    ],
+    "away_use": [
+      "Forbrug mens du er væk",
+      "Dage over {usual}: {days}"
+    ],
+    "late_reading": [
+      "Forsinket aflæsning",
+      "Dage uden ny aflæsning: {days}"
+    ],
     "unusual_gas": [
       "Usædvanligt gasforbrug",
       "{use} på en dag i stedet for {usual}"
@@ -500,6 +516,10 @@
     "stale": "Kilde opdateres ikke",
     "leak": "Vandlæk",
     "unusual_water": "Usædvanligt vandforbrug",
+    "suspected_leak": "Mistanke om læk",
+    "high_use": "Højt forbrug",
+    "away_use": "Forbrug mens du er væk",
+    "late_reading": "Forsinket aflæsning",
     "unusual_gas": "Usædvanligt gasforbrug",
     "heating_drift": "Varmen bruger mere",
     "appliance_drift": "Køleskab eller fryser bruger mere",
@@ -522,6 +542,10 @@
     "stale": "en brugt enhed er utilgængelig i 10 minutter",
     "leak": "vand brugt i hver af de seneste 24 timer",
     "unusual_water": "en dag med mere end 2,5 gange det normale og over de seneste 4 uger",
+    "suspected_leak": "flere dage i træk over det sædvanlige, indstillet i leverandørens integration",
+    "high_use": "den senest aflæste dag over det sædvanlige, indstillet i leverandørens integration",
+    "away_use": "forbrug under det fravær, der er indstillet i leverandørens integration",
+    "late_reading": "seneste aflæsning ældre end indstillet i leverandørens integration",
     "unusual_gas": "en dag med mere end 2,5 gange det normale og over de seneste 4 uger",
     "heating_drift": "15 % mere på 2 uger end før i samme vejr",
     "appliance_drift": "15 % mere på 2 uger, uden årstidens varme",

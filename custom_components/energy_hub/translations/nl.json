@@ -202,6 +202,18 @@
     "alert_unusual_water": {
       "message": "Ongewoon waterverbruik: {use} op een dag in plaats van {usual}."
     },
+    "alert_suspected_leak": {
+      "message": "Lek vermoed. Dagen op rij boven normaal: {days}."
+    },
+    "alert_high_use": {
+      "message": "Hoog verbruik: meer dan {usual} op de laatst gemeten dag."
+    },
+    "alert_away_use": {
+      "message": "Verbruik tijdens uw afwezigheid. Dagen boven {usual}: {days}."
+    },
+    "alert_late_reading": {
+      "message": "Meting te laat. Dagen zonder nieuwe meting: {days}."
+    },
     "alert_unusual_gas": {
       "message": "Ongewoon gasverbruik: {use} op een dag in plaats van {usual}."
     },
@@ -243,6 +255,9 @@
     },
     "energy_electricity": {
       "message": "Elektriciteit"
+    },
+    "energy_water": {
+      "message": "Water"
     },
     "energy_gas": {
       "message": "Gas"

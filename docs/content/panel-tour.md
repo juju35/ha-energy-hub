@@ -219,7 +219,7 @@ The power drawn now against your subscription, the day's highest power, the tari
 
 - **Subscribed power**: the highest power of the year, and whether a smaller subscription would do (after 60 days).
 - **Water**: the last 24 hours, and the litres per person and per day.
-- **A meter your supplier reads once a day**: the last reading and its date, often a few days old, instead of the index and today. The comparisons with last month and a year ago count the same days only.
+- **A meter your supplier reads once a day**: the last reading and its date, often a few days old, instead of the index and today. The comparisons with last month and a year ago count the same days only. With [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur), the index and that integration's own forecasts of the month show too.
 - **Gas**: how much goes to the heating and how much to the hot water and the cooking, and the kWh per day by outdoor temperature.
 
  Water and gas show only when their meters were found. With solar panels, the first figure becomes the power you feed into the grid while you sell.

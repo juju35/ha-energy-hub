@@ -97,6 +97,22 @@
       "Neuobičajena potrošnja vode",
       "{use} za dan umesto {usual}"
     ],
+    "suspected_leak": [
+      "Sumnja na curenje",
+      "Dana zaredom iznad uobičajenog: {days}"
+    ],
+    "high_use": [
+      "Visoka potrošnja",
+      "Preko {usual} poslednjeg očitanog dana"
+    ],
+    "away_use": [
+      "Potrošnja tokom vašeg odsustva",
+      "Dana preko {usual}: {days}"
+    ],
+    "late_reading": [
+      "Očitavanje kasni",
+      "Dana bez novog očitavanja: {days}"
+    ],
     "unusual_gas": [
       "Neuobičajena potrošnja gasa",
       "{use} za dan umesto {usual}"
@@ -500,6 +516,10 @@
     "stale": "Izvor se ne ažurira",
     "leak": "Curenje vode",
     "unusual_water": "Neuobičajena potrošnja vode",
+    "suspected_leak": "Sumnja na curenje",
+    "high_use": "Visoka potrošnja",
+    "away_use": "Potrošnja tokom vašeg odsustva",
+    "late_reading": "Očitavanje kasni",
     "unusual_gas": "Neuobičajena potrošnja gasa",
     "heating_drift": "Grejanje troši više",
     "appliance_drift": "Frižider ili zamrzivač troši više",
@@ -522,6 +542,10 @@
     "stale": "korišćeni entitet nedostupan 10 minuta",
     "leak": "voda trošena u svakom od poslednja 24 sata",
     "unusual_water": "dan sa više od 2,5 puta uobičajenog, i iznad poslednje 4 nedelje",
+    "suspected_leak": "više dana zaredom iznad uobičajenog, podešeno u integraciji snabdevača",
+    "high_use": "poslednji očitani dan iznad uobičajenog, podešeno u integraciji snabdevača",
+    "away_use": "potrošnja tokom odsustva podešenog u integraciji snabdevača",
+    "late_reading": "poslednje očitavanje starije nego što je podešeno u integraciji snabdevača",
     "unusual_gas": "dan sa više od 2,5 puta uobičajenog, i iznad poslednje 4 nedelje",
     "heating_drift": "15 % više za 2 nedelje nego ranije po istom vremenu",
     "appliance_drift": "15 % više za 2 nedelje, bez uticaja toplote godišnjeg doba",

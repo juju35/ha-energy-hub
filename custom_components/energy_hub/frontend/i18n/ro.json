@@ -97,6 +97,22 @@
       "Consum neobișnuit de apă",
       "{use} într-o zi în loc de {usual}"
     ],
+    "suspected_leak": [
+      "Posibilă scurgere",
+      "Zile la rând peste obișnuit: {days}"
+    ],
+    "high_use": [
+      "Consum ridicat",
+      "Peste {usual} în ultima zi citită"
+    ],
+    "away_use": [
+      "Consum în absența dvs.",
+      "Zile peste {usual}: {days}"
+    ],
+    "late_reading": [
+      "Citire întârziată",
+      "Zile fără o citire nouă: {days}"
+    ],
     "unusual_gas": [
       "Consum neobișnuit de gaz",
       "{use} într-o zi în loc de {usual}"
@@ -500,6 +516,10 @@
     "stale": "Sursă neactualizată",
     "leak": "Scurgere de apă",
     "unusual_water": "Consum neobișnuit de apă",
+    "suspected_leak": "Posibilă scurgere",
+    "high_use": "Consum ridicat",
+    "away_use": "Consum în absența dvs.",
+    "late_reading": "Citire întârziată",
     "unusual_gas": "Consum neobișnuit de gaz",
     "heating_drift": "Încălzirea consumă mai mult",
     "appliance_drift": "Frigider sau congelator care consumă mai mult",
@@ -522,6 +542,10 @@
     "stale": "o entitate folosită indisponibilă de 10 minute",
     "leak": "apă consumată în fiecare din ultimele 24 de ore",
     "unusual_water": "o zi cu peste 2,5 ori mai mult decât de obicei și peste ultimele 4 săptămâni",
+    "suspected_leak": "mai multe zile la rând peste obișnuit, setat în integrarea furnizorului",
+    "high_use": "ultima zi citită peste obișnuit, setat în integrarea furnizorului",
+    "away_use": "un consum în absența setată în integrarea furnizorului",
+    "late_reading": "ultima citire mai veche decât s-a setat în integrarea furnizorului",
     "unusual_gas": "o zi cu peste 2,5 ori mai mult decât de obicei și peste ultimele 4 săptămâni",
     "heating_drift": "cu 15 % mai mult în 2 săptămâni decât înainte pe aceeași vreme",
     "appliance_drift": "cu 15 % mai mult în 2 săptămâni, fără efectul căldurii sezonului",

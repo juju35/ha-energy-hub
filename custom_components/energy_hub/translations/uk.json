@@ -202,6 +202,18 @@
     "alert_unusual_water": {
       "message": "Незвична витрата води: {use} за день замість {usual}."
     },
+    "alert_suspected_leak": {
+      "message": "Підозра на витік. Днів поспіль вище звичайного: {days}."
+    },
+    "alert_high_use": {
+      "message": "Високе споживання: понад {usual} за останній облічений день."
+    },
+    "alert_away_use": {
+      "message": "Споживання за вашої відсутності. Днів понад {usual}: {days}."
+    },
+    "alert_late_reading": {
+      "message": "Показник запізнюється. Днів без нового показника: {days}."
+    },
     "alert_unusual_gas": {
       "message": "Незвична витрата газу: {use} за день замість {usual}."
     },
@@ -243,6 +255,9 @@
     },
     "energy_electricity": {
       "message": "Електрика"
+    },
+    "energy_water": {
+      "message": "Вода"
     },
     "energy_gas": {
       "message": "Газ"
