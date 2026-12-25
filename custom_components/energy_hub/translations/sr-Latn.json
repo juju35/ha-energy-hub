@@ -240,6 +240,12 @@
     },
     "alert_appliance_drift": {
       "message": "{name} već dve nedelje troši {ratio} % više nego obično."
+    },
+    "energy_electricity": {
+      "message": "Struja"
+    },
+    "energy_gas": {
+      "message": "Gas"
     }
   },
   "services": {

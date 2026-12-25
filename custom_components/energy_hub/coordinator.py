@@ -199,6 +199,9 @@ def _module_reading(hass: HomeAssistant, module: ModuleSource) -> dict[str, Any]
 FORECAST_SECONDS = 3600
 FORECAST_RETRY = 600
 
+# An alert not seen for this long is a new one when it comes back.
+ALERT_GONE_SECONDS = 3600
+
 
 class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     # The options in use: a change to them reloads the entry
@@ -220,7 +223,6 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._forecast_at = -math.inf
         self._plant: demo.DemoPlant | demo.DemoHome | None = None
         self._last_t: float | None = None
-        self._notified: dict[str, str] = {}
         # Last change of energy per consumer known by its energy only: {key: (changed at, kWh, kW, interval s)}.
         self._energy_seen: dict[str, tuple[float, float, float | None, float | None]] = {}
         # Since when each entity in use has had no usable value: {entity_id: timestamp}.
@@ -861,19 +863,30 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return set(self.config_entry.options.get(CONF_MUTE_ALERTS) or [])
 
     async def _async_alerts(self, snapshot: dict[str, Any]) -> None:
-        """Fire an event, and notify when there is a target, once a day per alert."""
-        today = snapshot["generated"][:10]
+        """Fire an event, and notify when there is a target: when an alert appears, once a day at most. One that lasts
+        is not told again each day, but for an error, after a whole day."""
+        now = dt_util.now()
+        t, told = now.timestamp(), self.history.told
         for alert in snapshot["alerts"]:
             key = f"{alert['kind']}:{alert.get('name') or alert.get('unit') or alert.get('battery') or ''}"
             # A second laundry the same day is another one.
             key += f":{alert['since']}" if "since" in alert else ""
-            if self._notified.get(key) == today:
+            # The gas and the electricity may both drift.
+            key += alert.get("energy", "")
+            at, seen = told.get(key, (0.0, 0.0))
+            back = (
+                t - seen > ALERT_GONE_SECONDS and dt_util.as_local(dt_util.utc_from_timestamp(at)).date() < now.date()
+            )
+            again = alert["severity"] == "error" and t - at >= 86400
+            told[key] = [round(t) if back or again else at, round(t)]
+            if not (back or again):
                 continue
-            self._notified[key] = today
             self.hass.bus.async_fire(EVENT_ALERT, alert)
             target = self.notify_target
             if target and not self.demo:
                 await self._async_notify(target, await self._async_alert_text(alert))
+        for key in [k for k, (at, seen) in told.items() if t - max(at, seen) > 2 * 86400]:
+            del told[key]
 
     async def _async_notify(self, target: str, message: str) -> None:
         """Send through a notify entity (`notify.send_message`, Notify Hub's way) or a legacy notify action."""
@@ -895,7 +908,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         template = texts.get(f"component.{DOMAIN}.exceptions.alert_{alert['kind']}.message")
         if template:
             try:
-                return template.format(**alert_params(alert))
+                text = template.format(**alert_params(alert))
+                energy = texts.get(f"component.{DOMAIN}.exceptions.energy_{alert.get('energy')}.message")
+                return f"{energy}: {text}" if energy else text
             except (KeyError, IndexError, ValueError):
                 pass
         return _alert_text(alert)

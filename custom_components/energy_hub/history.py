@@ -8,7 +8,7 @@ degradation, shading, string mismatch, battery health). Everything is plain JSON
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, tzinfo
+from datetime import date, datetime, time, timedelta, tzinfo
 from typing import Any
 
 from .const import BUCKET_SECONDS, BUCKETS_KEPT, DAYS_KEPT
@@ -25,6 +25,8 @@ WATER_HOUR_DAYS_KEPT = 3
 # Marks the daily records rebuilt from the recorder's statistics: totals only, replaced by a new rebuild (#71).
 RECORDER_SOURCE = "recorder"
 # The meters whose index is read, and their role.
+# An index not read for longer than this over a midnight: what was used is shared between the days.
+GAP_SECONDS = 3 * 3600
 METERS = {"electricity": "grid_import_energy", "water": "water_meter", "gas": "gas_meter"}
 # Hours whose lowest power is the home's standby use.
 NIGHT_HOURS = range(1, 5)
@@ -238,7 +240,7 @@ def recorder_days(
 def meter_used(history: History, kind: str, key: str) -> float | None:
     """The water or gas used that day: by the meters read live and by those a supplier only gives statistics of."""
     parts = [(history.days.get(key) or {}).get(kind), history.meter_days.get(kind, {}).get(key)]
-    known = [p for p in parts if p is not None]
+    known = [p for p in (*parts, history.meter_gaps.get(kind, {}).get(key)) if p is not None]
     return sum(known) if known else None
 
 
@@ -259,6 +261,11 @@ class History:
     indexes: dict[str, float] = field(default_factory=dict)
     # Daily use of the meters without an entity (statistics a supplier's integration imports): {kind: {day: used}}.
     meter_days: dict[str, dict[str, float]] = field(default_factory=dict)
+    # When each index was read, and what was used over the days it was not, shared between them: {kind: {day: used}}.
+    indexes_at: dict[str, float] = field(default_factory=dict)
+    meter_gaps: dict[str, dict[str, float]] = field(default_factory=dict)
+    # The alerts told: {alert: [when it was told, when it was last there]}.
+    told: dict[str, list[float]] = field(default_factory=dict)
     _open: dict[str, Any] | None = None
     _last: Reading | None = None
     # Results computed from the history and kept until it changes (not stored).
@@ -276,6 +283,9 @@ class History:
             "rebuilt": self.rebuilt,
             "indexes": self.indexes,
             "meter_days": self.meter_days,
+            "indexes_at": self.indexes_at,
+            "meter_gaps": self.meter_gaps,
+            "told": self.told,
         }
 
     @classmethod
@@ -292,6 +302,9 @@ class History:
             rebuilt=data.get("rebuilt", {}),
             indexes=data.get("indexes", {}),
             meter_days=data.get("meter_days", {}),
+            indexes_at=data.get("indexes_at", {}),
+            meter_gaps=data.get("meter_gaps", {}),
+            told=data.get("told", {}),
         )
 
     def merge_recorder_days(self, records: dict[str, dict[str, Any]], before: str) -> int:
@@ -313,6 +326,10 @@ class History:
                     days[key] = {**current, **missing}
                 continue
             days[key] = record
+            for kind, gaps in self.meter_gaps.items():
+                if kind in record:
+                    # The recorder knows better than a share.
+                    gaps.pop(key, None)
             written += 1
         keys = sorted(days)
         for key in keys[:-DAYS_KEPT]:
@@ -348,6 +365,9 @@ class History:
     def _trim_days(self) -> None:
         for key in sorted(self.days)[:-DAYS_KEPT]:
             del self.days[key]
+        oldest = min(self.days)
+        for kind, gaps in self.meter_gaps.items():
+            self.meter_gaps[kind] = {k: v for k, v in gaps.items() if k >= oldest}
         for key in sorted(self.bins)[:-BIN_DAYS_KEPT]:
             del self.bins[key]
         for key in sorted(self.unit_bins)[:-UNIT_BIN_DAYS_KEPT]:
@@ -436,7 +456,7 @@ class History:
         if reading.grid_kw is not None and reading.grid_kw > record.get("grid_peak", 0.0):
             record["grid_peak"] = reading.grid_kw
             record["grid_peak_at"] = local.isoformat()
-        self._meters(record, reading, local.hour)
+        self._meters(record, reading, local)
         if reading.outdoor_c is not None:
             total, n = record.get("temp", (0.0, 0))
             record["temp"] = [round(total + reading.outdoor_c, 2), n + 1]
@@ -467,7 +487,7 @@ class History:
             self._night(record, self.buckets[-1], local)
         return closed
 
-    def _meters(self, record: dict[str, Any], reading: Reading, hour: int) -> None:
+    def _meters(self, record: dict[str, Any], reading: Reading, local: datetime) -> None:
         """The water and gas used since the last index. A lower index is a new meter, or a glitch (a sensor at 0 while
         it restarts): nothing used, and the former index is kept aside in case it comes back."""
         # The first meter of a kind is known by its kind, the others by their entity too.
@@ -477,6 +497,7 @@ class History:
             last = self.indexes.get(name)
             before = self.indexes.get(f"{name}_before")
             self.indexes[name] = value
+            at, self.indexes_at[name] = self.indexes_at.get(name, reading.t), reading.t
             if last is None:
                 continue
             used = 0.0
@@ -487,16 +508,35 @@ class History:
                 del self.indexes[f"{name}_before"]
             else:
                 used = value - last
-            record[kind] = record.get(kind, 0.0) + used
+            away = used > 0 and self._share(kind, used, at, local)
+            record[kind] = record.get(kind, 0.0) + (0.0 if away else used)
             if reading.more_meters:
                 # Each meter apart, by its entity ("": the main one), for a home that has several.
                 apart = record.setdefault("by_meter", {}).setdefault(kind, {})
                 entity = name.partition(":")[2]
                 apart[entity] = round(apart.get(entity, 0.0) + used, 5)
-            if kind == "water":
+            if kind == "water" and not away:
                 # Per hour, for the leaks; None: the meter was not read during that hour.
                 hours = record.setdefault("water24", [None] * 24)
-                hours[hour] = round((hours[hour] or 0.0) + used, 5)
+                hours[local.hour] = round((hours[local.hour] or 0.0) + used, 5)
+
+    def _share(self, kind: str, used: float, at: float, local: datetime) -> bool:
+        """What was used since the index was read, days ago, shared between these days; False when it was read lately.
+
+        Put on the day it came back, it would look like an unusual use, and be counted again for the missing days."""
+        since = datetime.fromtimestamp(at, local.tzinfo)
+        whole = local.timestamp() - at
+        if whole < GAP_SECONDS or since.date() == local.date():
+            return False
+        gaps = self.meter_gaps.setdefault(kind, {})
+        while since < local:
+            midnight = datetime.combine(since.date() + timedelta(days=1), time(), local.tzinfo)
+            until = min(midnight, local)
+            part = used * (until.timestamp() - since.timestamp()) / whole
+            key = since.date().isoformat()
+            gaps[key] = round(gaps.get(key, 0.0) + part, 5)
+            since = until
+        return True
 
     @staticmethod
     def _night(record: dict[str, Any], bucket: dict[str, Any], local: datetime) -> None:

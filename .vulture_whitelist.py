@@ -1,6 +1,7 @@
 CONFIG_SCHEMA  # unused variable (custom_components/energy_hub/__init__.py:42)
 async_setup_entry  # unused function (custom_components/energy_hub/__init__.py:73)
 async_unload_entry  # unused function (custom_components/energy_hub/__init__.py:85)
+async_remove_entry
 stored_kwh  # unused variable (custom_components/energy_hub/analytics/battery.py:28)
 spread_mv  # unused variable (custom_components/energy_hub/analytics/cells.py:17)
 min_index  # unused variable (custom_components/energy_hub/analytics/cells.py:18)

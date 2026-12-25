@@ -240,6 +240,12 @@
     },
     "alert_appliance_drift": {
       "message": "{name} har dragit {ratio} % mer än vanligt i två veckor."
+    },
+    "energy_electricity": {
+      "message": "El"
+    },
+    "energy_gas": {
+      "message": "Gas"
     }
   },
   "services": {

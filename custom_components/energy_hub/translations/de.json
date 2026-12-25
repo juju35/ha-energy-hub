@@ -240,6 +240,12 @@
     },
     "alert_appliance_drift": {
       "message": "{name} verbraucht seit zwei Wochen {ratio} % mehr als sonst."
+    },
+    "energy_electricity": {
+      "message": "Strom"
+    },
+    "energy_gas": {
+      "message": "Gas"
     }
   },
   "services": {

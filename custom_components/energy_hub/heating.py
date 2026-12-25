@@ -241,7 +241,7 @@ def alerts(section: dict[str, Any] | None, today: date) -> list[dict[str, Any]]:
     if section is None:
         return []
     out = [
-        {"kind": "heating_drift", "severity": "warning", "ratio": i["drift"]}
+        {"kind": "heating_drift", "severity": "warning", "ratio": i["drift"], "energy": i["kind"]}
         for i in section["items"]
         if i["kind"] == "electricity" and (i.get("drift") or 0) >= DRIFT_ALERT
     ]

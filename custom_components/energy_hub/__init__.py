@@ -51,6 +51,7 @@ from .const import (
 from .coordinator import EnergyHubConfigEntry, EnergyHubCoordinator
 from .simulator import async_setup_simulator
 from .sources import role_entities
+from .surplus_sharing import async_forget
 from .usages_ws import async_setup_usages
 
 _LOGGER = logging.getLogger(__name__)
@@ -119,7 +120,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) ->
 async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> bool:
     entry.runtime_data.closed = True
     entry.runtime_data.tracker.stop()
-    await entry.runtime_data.sharing.async_stop()
+    if entry.disabled_by:
+        # A mere reload (a setting saved) lets them run: they are followed again right after.
+        await entry.runtime_data.sharing.async_stop()
     await entry.runtime_data.async_save()
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
@@ -127,6 +130,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -
             hass, PANEL_REMOVE_DELAY, HassJob(partial(_async_check_panel_later, hass), cancel_on_shutdown=True)
         )
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> None:
+    await async_forget(hass, entry.entry_id)
 
 
 # What is followed as it changes, without a reload.

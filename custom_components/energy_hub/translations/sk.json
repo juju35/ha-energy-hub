@@ -240,6 +240,12 @@
     },
     "alert_appliance_drift": {
       "message": "{name} už dva týždne spotrebuje o {ratio} % viac ako zvyčajne."
+    },
+    "energy_electricity": {
+      "message": "Elektrina"
+    },
+    "energy_gas": {
+      "message": "Plyn"
     }
   },
   "services": {

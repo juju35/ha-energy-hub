@@ -562,3 +562,12 @@ test('Overview: the moment, what runs, what to look at and the month', () => {
   // No price, no surplus: nothing to say of the moment
   assert.doesNotMatch(render(panel('home', (d) => { d.home.advice = null; Object.assign(d.outlook, { price_level: 'normal', surplus: null }); }), 'overview'), /class="moment"/);
 });
+
+test('Alerts: which heating drifts', () => {
+  const drift = (energy) => ({ kind: 'heating_drift', severity: 'warning', ratio: 0.2, energy });
+  const [p] = admin('home', usages);
+  p._data = { ...p._data, alerts: [drift('gas'), drift('electricity')] };
+  const html = p._alertTiles(['heating_drift']);
+  assert.match(html, /Heating drifting · Gas/);
+  assert.match(html, /Heating drifting · Electricity/);
+});

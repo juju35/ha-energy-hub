@@ -158,6 +158,21 @@ def test_a_silent_meter_or_a_missing_switch():
     assert _run(Sharing([HEATER]), -3.0, {"switch.heater": None}, 0)[1] == []
 
 
+def test_a_stop_that_does_not_get_through_is_asked_again():
+    sharing, on = Sharing([HEATER]), {"switch.heater": None}
+    sharing.started = {"switch.heater": 0.0}
+    # Home Assistant restarts: neither the meter nor the switch answers yet, nothing is given up
+    assert sharing.decide(10_000, None, on) is None
+    assert sharing.decide(10_030, None, on) is None
+    on["switch.heater"] = True
+    asked = [t for t in range(10_060, 10_960, 30) if sharing.decide(t, 2.0, on)]
+    assert len(asked) > 5 and "switch.heater" in sharing.started
+    # Off at last: free again, but not at once
+    on["switch.heater"] = False
+    assert sharing.decide(11_000, -3.0, on) is None
+    assert sharing.started == {} and sharing.stopping == {}
+
+
 # ---- in Home Assistant
 async def _setup(hass, yaml: dict):
     entry = MockConfigEntry(domain=DOMAIN)
@@ -186,8 +201,13 @@ async def test_the_surplus_switches_only_what_the_yaml_lists(hass, freezer) -> N
         await coordinator.async_refresh()
     assert calls == [("turn_on", "switch.heater")]
     assert coordinator.data["planner"]["sharing"]["devices"] == [{"name": "Heater", "kw": 1.8, "state": "running"}]
-    # Unloaded, nobody would stop it any more
-    assert await hass.config_entries.async_unload(entry.entry_id)
+    # A setting saved reloads the integration: the heater goes on, still followed
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert calls == [("turn_on", "switch.heater")]
+    assert "switch.heater" in entry.runtime_data.sharing.sharing.started
+    # Removed, nobody would stop it any more
+    await hass.config_entries.async_remove(entry.entry_id)
     assert calls[-1] == ("turn_off", "switch.heater")
 
 

@@ -46,7 +46,7 @@ In **Settings → Alerts**, an administrator turns each alert on or off with its
 
 ## Notifications
 
-Each alert is sent **once a day at most**, in the language of Home Assistant. Nothing is sent in demo mode.
+Each alert is sent when it appears, **once a day at most**, in the language of Home Assistant. One that lasts (a budget, a tank to fill) is not sent again every day; an error, such as a water leak, is sent again after a day. Nothing is sent in demo mode.
 
 - **With [Notify Hub](https://github.com/juju35/ha-notify-hub)** installed, alerts go through it by default: its rules decide who receives them and when.
 - **Otherwise**, give a target in YAML, for example your phone with the Home Assistant app:

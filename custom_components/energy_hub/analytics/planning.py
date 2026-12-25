@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 SLOT_MINUTES = 30
@@ -43,6 +43,12 @@ def slot_start(when: datetime) -> datetime:
     return floor if when - floor < timedelta(minutes=1) else floor + SLOT
 
 
+def half_hours(first: datetime, count: int) -> list[datetime]:
+    """``count`` half hours from ``first``, real ones: none is skipped or invented when the clocks change."""
+    start = first.astimezone(UTC)
+    return [(start + SLOT * i).astimezone(first.tzinfo) for i in range(count)]
+
+
 def windows(slots: Sequence[Slot], minutes: int, kwh: float, export_price: float = 0.0) -> list[Window]:
     """Every window of ``minutes`` in the consecutive ``slots``, ``kwh`` being spread evenly, cheapest first."""
     n = max(-(-minutes // SLOT_MINUTES), 1)
@@ -50,7 +56,7 @@ def windows(slots: Sequence[Slot], minutes: int, kwh: float, export_price: float
     out = []
     for i in range(len(slots) - n + 1):
         part = slots[i : i + n]
-        if part[-1].start - part[0].start != SLOT * (n - 1):
+        if part[-1].start.astimezone(UTC) - part[0].start.astimezone(UTC) != SLOT * (n - 1):
             continue  # an hour without a price in between
         solar = [min(each, max(s.surplus_kwh, 0.0)) for s in part]
         cost = sum((each - sun) * s.price + sun * export_price for s, sun in zip(part, solar, strict=True))
