@@ -191,7 +191,7 @@ Every water and gas meter of the Energy dashboard is read, including those your 
 - the **budget** of each energy and of all of them, and the **people in the home**.
 
 > [!TIP]
-> Does your supplier's integration also give the **cost** of the water or the gas? In the Energy dashboard, edit the meter, choose to track the **total costs** and pick that statistic. Energy Hub then uses it as it is, so leave the prices empty: a price typed here replaces it.
+> Does your supplier's integration also give the **cost** of the water or the gas? In the Energy dashboard, edit the meter, choose to track the **total costs** and pick that statistic. Energy Hub then uses it as it is, so leave the prices empty: a price typed here replaces it. For the gas, the **Heating** tab needs a typed price to show what the week ahead will cost: without it, it shows the kWh only.
 
 ![Settings, prices and budgets](shot:home-settings-tariffs|760)
 
