@@ -5,6 +5,7 @@ import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_OK, EH_RED, EH_SCARCE, EH_TEAL
 import { ehLookAt, ehMoment } from "./now-view.js";
 import { ehAppliances } from "./usages-view.js";
 import { ehAllEnergies, ehMeterMore, ehPowerBox, ehReport, ehWaterAlerts, ehYears } from "./energies-view.js";
+import { ehStatistics } from "./stats-view.js";
 import { ehSimTab, ehSimulator } from "./plan-view.js";
 import { ehFlowLink, ehPortraitCard, ehStretchedLink } from "./flow-portrait.js";
 
@@ -433,5 +434,5 @@ export const ehHomeMeters = (p) => {
   );
   const tiles = `<div class="kpis">${power}${ehStat(p._t('hv.max_power'), today.peak_kw != null ? `${p._num(today.peak_kw, 1)} k${H.unit}` : '–', today.peak_at ? p._time(Date.parse(today.peak_at) / 1000) : '')}${ehStat(p._t('hv.period'), period, t.next ? p._t('hv.until', { v: p._time(Date.parse(t.next.at) / 1000) }) : '')}${ehStat(p._t('contract'), H.offer ? H.offer.name.split(' · ').pop() : '–', `${H.kva} kVA${H.kva_assumed ? ` · ${p._t('assumed')}` : ''}`)}</div>`;
   const name = d.layout.meter || p._t('grid');
-  return `${ehWaterAlerts(p)}${p._box(name, H.meter_age != null ? p._t('last_seen', { v: H.meter_age < 60 ? `${H.meter_age} s` : ehDelay(p, Math.round(H.meter_age / 60)) }) : '', tiles)}<div class="meters">${H.meters.map((m) => ehMeterBox(p, m)).join('')}</div>${ehPowerBox(p)}`;
+  return `${ehWaterAlerts(p)}${p._box(name, H.meter_age != null ? p._t('last_seen', { v: H.meter_age < 60 ? `${H.meter_age} s` : ehDelay(p, Math.round(H.meter_age / 60)) }) : '', tiles)}<div class="meters">${H.meters.map((m) => ehMeterBox(p, m)).join('')}</div>${ehStatistics(p)}${ehPowerBox(p)}`;
 };

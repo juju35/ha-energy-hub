@@ -10,6 +10,8 @@ supplier:
     index: index
     forecast: forecast_month
     forecast_cost: forecast_month_cost
+    forecast_year: forecast_year
+    forecast_year_cost: forecast_year_cost
     delay: reading_delay
     suspected_leak: suspected_leak
     high_use: high_usage

@@ -14,7 +14,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.energy_hub import _meters_payload, recorder_history, settings_yaml
+from custom_components.energy_hub import _meters_payload, meter_days, recorder_history, settings_yaml
 from custom_components.energy_hub.config import YAML_SCHEMA, parse
 from custom_components.energy_hub.const import DOMAIN
 from custom_components.energy_hub.coordinator import EnergyHubCoordinator
@@ -215,6 +215,8 @@ def _veolia(hass: HomeAssistant, portal: str = "") -> Installation:
         ("sensor", "billed_index"),
         ("sensor", "forecast_month"),
         ("sensor", "forecast_month_cost"),
+        ("sensor", "forecast_year"),
+        ("sensor", "forecast_year_cost"),
         ("sensor", "reading_delay"),
         ("binary_sensor", "suspected_leak"),
         ("binary_sensor", "high_usage"),
@@ -240,6 +242,8 @@ async def test_the_entities_beside_the_statistics_are_found(hass: HomeAssistant)
         "index": "sensor.veolia_index",
         "forecast": "sensor.veolia_forecast_month",
         "forecast_cost": "sensor.veolia_forecast_month_cost",
+        "forecast_year": "sensor.veolia_forecast_year",
+        "forecast_year_cost": "sensor.veolia_forecast_year_cost",
         "delay": "sensor.veolia_reading_delay",
         "suspected_leak": "binary_sensor.veolia_suspected_leak",
         "high_use": "binary_sensor.veolia_high_usage",
@@ -248,7 +252,7 @@ async def test_the_entities_beside_the_statistics_are_found(hass: HomeAssistant)
     }
     assert inst.supplier_ids() <= inst.entity_ids()
     source = next(s for s in inst.sources if s.key == "veolia_compteur")
-    assert (source.role, source.status, len(source.entities)) == ("prefs", "beta", 8)
+    assert (source.role, source.status, len(source.entities)) == ("prefs", "beta", 10)
     # Without its statistics in the Energy dashboard, there is no meter to complete.
     assert not discover(hass, parse({}), None, load_profiles()).suppliers
 
@@ -275,6 +279,7 @@ async def test_what_the_entities_say_is_read(hass: HomeAssistant):
             "suspected_leak": {"limit": 450, "days": 3},
             "away_use": {"limit": 20, "days": 2},
             "high_use": False,
+            "high_limit": 0.6,
         }
     }
 
@@ -330,6 +335,31 @@ def test_two_meters_of_a_supplier_keep_their_names():
     del said["supplier:garden"]["forecast"]
     data = build_snapshot(history, inst, parse({}), reading, NOW)
     assert data["utilities"]["items"][0]["projected"] == pytest.approx(9.3)
+
+
+def test_the_days_of_a_meter_for_its_statistics():
+    history, inst, _ = _late(3)
+    said = {"high_limit": 0.45, "forecast_year": 110.0, "forecast_year_cost": 511.0}
+    reading = Reading(t=NOW.timestamp(), suppliers={"supplier:meter": said})
+    data = meter_days.payload(history, inst, parse({}), reading, NOW)
+    assert data["today"] == _day(0)
+    (water,) = data["kinds"]
+    assert (water["kind"], water["unit"], water["late"], water["first"]) == ("water", "m³", True, _day(419))
+    assert water["used"][-5:] == [0.3, 0.3, None, None, None]
+    assert water["eur"][-5:] == [1.4, 1.4, None, None, None]
+    assert (water["limit"], water["year"], water["spread"]) == (0.45, [110.0, 511.0], False)
+    # A price given: the tiers start again in January, and the subscription is spread over the month.
+    contract = {"price": 4, "subscription": 372, "tiers": [{"up_to": 0.45, "price": 2}]}
+    (water,) = meter_days.payload(history, inst, parse({"tariff": {"water": contract}}), None, NOW)["kinds"]
+    first = (NOW.date() - timedelta(days=419)).isoformat()
+    january = (datetime(2026, 1, 1).date() - datetime.fromisoformat(first).date()).days
+    assert water["eur"][january : january + 3] == [pytest.approx(v) for v in (1.6, 1.9, 2.2)]
+    assert (water["limit"], water["year"], water["spread"]) == (None, None, True)
+    # No price, no reading, no meter.
+    history.meter_costs, inst.meter_costs = {}, {}
+    assert meter_days.payload(history, inst, parse({}), None, NOW)["kinds"][0]["eur"] is None
+    assert meter_days.payload(History(), inst, parse({}), None, NOW)["kinds"] == []
+    assert meter_days.payload(history, Installation(), parse({}), None, NOW)["kinds"] == []
 
 
 async def test_the_statistics_of_the_supplier_are_read(hass: HomeAssistant):

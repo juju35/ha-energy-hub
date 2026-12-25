@@ -10,6 +10,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const source = read('../custom_components/energy_hub/frontend/energy-hub-panel.js');
 const fixtures = { home: JSON.parse(read('./fixtures/demo-home.json')), solar: JSON.parse(read('./fixtures/demo.json')) };
 const usages = JSON.parse(read('./fixtures/demo-usages.json'));
+const meterDays = JSON.parse(read('./fixtures/demo-meters.json'));
 const simulation = JSON.parse(read('./fixtures/demo-simulation.json'));
 
 const context = {
@@ -26,7 +27,7 @@ const context = {
   URL, URLSearchParams, console, Date, Intl, setTimeout,
 };
 vm.createContext(context);
-vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs, ehCsv, ehPayback, ehHomeMessage };`, context);
+vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs, ehCsv, ehPayback, ehHomeMessage, ehSeries, ehStatPeriod, ehMeterStats, ehLoadStats, ehPickBar };`, context);
 const E = context.e;
 const I18N = new URL('../custom_components/energy_hub/frontend/i18n/', import.meta.url);
 for (const f of readdirSync(I18N)) E.EH_I18N[f.slice(0, -5)] = JSON.parse(readFileSync(new URL(f, I18N), 'utf8'));
@@ -644,4 +645,107 @@ test("the alerts of the supplier's integration show with the water", () => {
   assert.match(html, /Leak suspected · Water<.*Days in a row above the usual: 3</);
   assert.match(html, /Reading overdue · Garden<.*Days without a new reading: 6</);
   for (const lang of Object.keys(E.EH_I18N)) clean(render(panel('home', said, lang), 'meters'), lang);
+});
+
+// Water of 0.3 m³ a day (0.6 at the weekend) and 1.40 a day from 1 January 2025, the last day read being `last`.
+const daily = (last, today, change = () => {}) => {
+  const day = (iso) => Date.parse(`${iso}T00:00Z`) / 864e5;
+  const first = day('2025-01-01');
+  const used = Array.from({ length: day(today) - first + 1 }, (_, i) => (first + i > day(last) ? null : [5, 6].includes((first + i + 3) % 7) ? 0.6 : 0.3));
+  const kind = { kind: 'water', unit: 'm³', late: true, first: '2025-01-01', used, eur: used.map((v) => (v == null ? null : 1.4)), limit: null, year: null, spread: false };
+  change(kind, (iso) => day(iso) - first);
+  return kind;
+};
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);
+const iso = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+
+test('the week, the month and the year follow the last reading and go back to the first one', () => {
+  const s = E.ehSeries(daily('2026-12-15', '2026-12-18'), '2026-12-18');
+  const week = E.ehStatPeriod(s, 'week', 0);
+  assert.deepEqual([iso(week.from), iso(week.to), week.ref], ['2026-12-14', '2026-12-20', 'week']);
+  // Two days are read: they are compared with the same two of the week before.
+  near(week.used, 0.6);
+  near(week.change, 0);
+  assert.ok(week.bars.every((b) => !b.missing));
+  const month = E.ehStatPeriod(s, 'month', 1);
+  assert.deepEqual([iso(month.from), iso(month.to), month.ref, month.bars.length], ['2026-11-01', '2026-11-30', 'year', 30]);
+  // 2025 has no year before: its months are compared with the month before, January with nothing.
+  assert.equal(E.ehStatPeriod(s, 'month', 13).ref, 'month');
+  const january = E.ehStatPeriod(s, 'month', 23);
+  assert.deepEqual([iso(january.from), january.ref, january.older], ['2025-01-01', null, false]);
+  const year = E.ehStatPeriod(s, 'year', 0);
+  assert.deepEqual([year.bars.length, year.ref, year.bars[10].partial, year.bars[11].partial], [12, 'year', false, true]);
+  near(year.eur, 349 * 1.4);
+});
+
+test('a missing day is told, and too few days to compare with give no change', () => {
+  const s = E.ehSeries(daily('2026-12-15', '2026-12-18', (k, at) => { k.used[at('2026-12-09')] = null; k.eur[at('2026-12-09')] = null; }), '2026-12-18');
+  const before = E.ehStatPeriod(s, 'week', 1);
+  assert.deepEqual([...before.bars.map((b) => b.missing)], [false, false, true, false, false, false, false]);
+  assert.equal(E.ehStatPeriod(s, 'month', 0).bars.length, 31);
+  const gap = E.ehSeries(daily('2026-12-15', '2026-12-18', (k, at) => k.used.fill(null, at('2026-12-07'), at('2026-12-14'))), '2026-12-18');
+  assert.deepEqual([E.ehStatPeriod(gap, 'week', 0).change, E.ehStatPeriod(gap, 'week', 0).ref], [null, null]);
+});
+
+test('the 29 February has no day a year before', () => {
+  const kind = daily('2028-02-29', '2028-03-01');
+  const s = E.ehSeries(kind, '2028-03-01');
+  const month = E.ehStatPeriod(s, 'month', 0);
+  assert.deepEqual([month.bars.length, month.ref, month.bars[28].past], [29, 'year', null]);
+});
+
+test('the averages, records and changes are those of the year', () => {
+  const s = E.ehSeries(daily('2026-12-15', '2026-12-18', (k, at) => { k.used[at('2026-07-04')] = 2; k.used[at('2026-03-10')] = 0.1; }), '2026-12-18');
+  const f = E.ehMeterStats(s);
+  near(f.recent[0][1], (5 * 0.3 + 2 * 0.6) / 7);
+  assert.deepEqual([iso(f.records.max_day.at), f.records.max_day.used, iso(f.records.min_day.at)], ['2026-07-04', 2, '2026-03-10']);
+  assert.equal(iso(f.records.max_month.at), '2026-07-01');
+  assert.ok(f.weekend > f.workdays && f.weekdays.length === 7);
+  assert.deepEqual([...f.changes.map(([k, ref]) => `${k} ${ref}`)], ['day day', 'week week', 'month year', 'year year']);
+  // The day in progress of a meter read live is in no average.
+  const live = E.ehSeries(daily('2026-12-18', '2026-12-18', (k, at) => { k.used[at('2026-12-18')] = 0; }), '2026-12-18');
+  assert.equal(iso(live.full), '2026-12-17');
+  assert.notEqual(E.ehMeterStats(live).records.min_day.used, 0);
+  // Too early in the year for a record.
+  const early = E.ehMeterStats(E.ehSeries(daily('2026-01-05', '2026-01-07'), '2026-01-07'));
+  assert.deepEqual([early.records.max_day, early.year, early.weekdays], [null, null, null]);
+});
+
+test('the statistics show in every language, for each period, in volume and in money', async () => {
+  for (const lang of Object.keys(E.EH_I18N)) {
+    const p = panel('home', undefined, lang);
+    assert.match(render(p, 'meters'), /data-stats/);
+    p._hass.callWS = async (msg) => (assert.equal(msg.type, 'energy_hub/meter_days'), structuredClone(meterDays));
+    await E.ehLoadStats(p);
+    for (const kind of ['water', 'gas']) for (const span of ['week', 'month', 'year']) for (const eur of [false, true]) {
+      Object.assign(p._stats, { kind, span, eur });
+      const html = render(p, 'meters');
+      clean(html, `${lang} ${span}`);
+      assert.doesNotMatch(html, />st\.\w+/);
+      assert.match(html, /data-stat-bar=/);
+    }
+  }
+});
+
+test('a bar of the year opens its month, a day tells its figures, a day over the limit is red', async () => {
+  const p = panel('home');
+  const kind = daily('2026-12-15', '2026-12-17', (k) => { k.limit = 0.45; k.year = [130.4, 520]; });
+  let asked = 0;
+  p._hass.callWS = async () => { asked += 1; return { today: '2026-12-17', kinds: [kind] }; };
+  await E.ehLoadStats(p);
+  await E.ehLoadStats(p);
+  assert.equal(asked, 1);
+  p._stats.span = 'year';
+  E.ehPickBar(p, Date.parse('2026-10-01T00:00Z') / 864e5);
+  assert.deepEqual([p._stats.span, p._stats.back.month], ['month', 2]);
+  assert.match(render(p, 'meters'), /October 2026/);
+  p._stats.back.month = 0;
+  E.ehPickBar(p, Date.parse('2026-12-12T00:00Z') / 864e5);
+  const html = render(p, 'meters');
+  assert.match(html, /class="readout"><b>Saturday, December 12, 2026<\/b><strong>600 L<\/strong><strong>€1\.40/);
+  assert.match(html, /High use above 450 L/);
+  assert.match(html, /fill="#E24B4A"/);
+  assert.match(html, /Expected this year<\/span><b>130 m³ · €520/);
+  p._stats.back.month = 1;
+  assert.doesNotMatch(render(p, 'meters'), /High use above/);
 });

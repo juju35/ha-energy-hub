@@ -220,6 +220,11 @@ The power drawn now against your subscription, the day's highest power, the tari
 - **Subscribed power**: the highest power of the year, and whether a smaller subscription would do (after 60 days).
 - **Water**: the last 24 hours, and the litres per person and per day.
 - **A meter your supplier reads once a day**: the last reading and its date, often a few days old, instead of the index and today. The comparisons with last month and a year ago count the same days only. With [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur), the index and that integration's own forecasts of the month show too.
+- **Statistics**: the water and the gas by **week, month or year**, in volume or in money, with ‹ and › to go back in time.
+  - The dashed line is the week before, or the same days a year ago (the month before when last year is unknown).
+  - Press a bar for its figures; in the year, it opens the month. A dashed frame is a day without a reading, a pale bar a month that is not complete.
+  - With [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur), the days above its high use threshold are red, and its forecast of the year shows.
+  - Below: the averages (7, 30 and 90 days, weekdays, weekend), the records of the year, and the changes.
 - **Gas**: how much goes to the heating and how much to the hot water and the cooking, and the kWh per day by outdoor temperature.
 
  Water and gas show only when their meters were found. With solar panels, the first figure becomes the power you feed into the grid while you sell.
