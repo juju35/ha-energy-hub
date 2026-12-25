@@ -9,7 +9,7 @@
 ### Fixes
 - Water and gas published a few days late: the month is compared with the same days of last month and of a year ago. A steady use looked 60 % lower on the 5th with readings 3 days late.
 - An unusual day of water or gas is noticed when it is published up to 10 days late, instead of 3.
-- The monthly report and the months wait for the last days of a water or gas month that is not fully published yet, instead of showing it lower.
+- The monthly report and the months wait for the last days of a water or gas month that is not fully published yet, instead of showing it lower. The total of all energies waits with them, so it no longer looks under the budget.
 
 ## 2.0.1 - 2026-12-25
 
