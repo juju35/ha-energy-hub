@@ -25,6 +25,10 @@ SAME_SHARE = 0.08
 LONGEST_RUN = 6 * 3600
 # Two meters that do not report together show a step on one before the other: gone within seconds, it is no use.
 SHORTEST_RUN = 30
+# A thermostat (oven, hob, iron) goes on and off: the same power again this soon is the same use.
+SAME_USE_SECONDS = 180
+# Cycles that short make a use when there are this many.
+SHORT_CYCLES = 3
 # An appliance is proposed once seen this often, on this many days.
 PROPOSED_RUNS = 5
 PROPOSED_DAYS = 3
@@ -90,14 +94,20 @@ class StepDetector:
         self._level, self._pending = kw, None
         return step
 
+    @property
+    def level(self) -> float | None:
+        """The power between two steps."""
+        return self._level
+
 
 @dataclass(slots=True)
 class Run:
-    """One use of an appliance."""
+    """One use of an appliance. ``on``: the seconds it drew its power, when a thermostat cut it in between."""
 
     start: float
     end: float
     kw: float
+    on: float | None = None
 
     @property
     def seconds(self) -> float:
@@ -105,29 +115,93 @@ class Run:
 
     @property
     def kwh(self) -> float:
-        return self.kw * self.seconds / 3600
+        return self.kw * (self.seconds if self.on is None else self.on) / 3600
 
 
 @dataclass(slots=True)
 class Pairing:
-    """Pairs each step down with the step up it closes: the nearest in power, the latest when several are as near."""
+    """Pairs each step down with the step up it closes: the nearest in power, the latest when several are as near.
+
+    A step down can be missed. What is on cannot draw more than the whole: a step up that no longer fits in the power
+    left is given up, or it would be closed hours later by the end of something else."""
 
     _on: list[Step] = field(default_factory=list)
+    # The last step's time and the power it led to.
+    _after: tuple[float, float] | None = None
 
-    def feed(self, step: Step) -> Run | None:
+    def feed(self, step: Step, level: float | None = None) -> Run | None:
+        """One step, and the power it leads to; returns the run it closes."""
         self._on = [s for s in self._on if step.t - s.t <= LONGEST_RUN]
+        # Only a power that lasted: a plug ahead of the main meter makes it dip for a few seconds.
+        if self._after and step.t - self._after[0] >= SHORTEST_RUN:
+            self._give_up(self._after[1])
+        self._after = None if level is None else (step.t, level)
         if step.kw > 0:
             self._on.append(step)
             return None
+        return self._close(step)
+
+    def _give_up(self, level: float) -> None:
+        room = level + max(SAME_KW, SAME_SHARE * level)
+        self._on = [s for s in self._on if s.kw <= room]
+        while self._on and sum(s.kw for s in self._on) > room:
+            self._on.pop(0)
+
+    def on_since(self, kw: float) -> float | None:
+        """When something of that power was switched on, if it still is."""
+        return next((s.t for s in reversed(self._on) if same_power(s.kw, kw)), None)
+
+    def _close(self, step: Step) -> Run | None:
         off = -step.kw
         near = [s for s in self._on if same_power(s.kw, off)]
         if not near:
             return None
         best = min(near, key=lambda s: (round(abs(s.kw - off) / SAME_KW), -s.t))
         self._on.remove(best)
-        if step.t - best.t < SHORTEST_RUN:
-            return None
         return Run(best.t, step.t, (best.kw + off) / 2)
+
+
+@dataclass(slots=True)
+class _Use:
+    run: Run
+    cycles: int = 1
+    longest: float = 0.0
+
+
+@dataclass(slots=True)
+class Recogniser:
+    """The uses a power shows: its steps, paired, the cycles of a thermostat put together."""
+
+    _steps: StepDetector = field(default_factory=StepDetector)
+    _pairs: Pairing = field(default_factory=Pairing)
+    _open: list[_Use] = field(default_factory=list)
+
+    def feed(self, t: float, kw: float) -> list[Run]:
+        """One reading; returns the uses that are over."""
+        if (step := self._steps.feed(t, kw)) and (run := self._pairs.feed(step, self._steps.level)):
+            self._add(run)
+        over = [u for u in self._open if self._over(u, t)]
+        self._open = [u for u in self._open if u not in over]
+        # A lone blink is two meters that do not report together, not a use.
+        return [u.run for u in over if u.longest >= SHORTEST_RUN or u.cycles >= SHORT_CYCLES]
+
+    def _add(self, run: Run) -> None:
+        for use in reversed(self._open):
+            seen = use.run
+            if same_power(seen.kw, run.kw) and 0 <= run.start - seen.end <= SAME_USE_SECONDS:
+                was = seen.seconds if seen.on is None else seen.on
+                seen.kw = (seen.kw * was + run.kw * run.seconds) / (was + run.seconds)
+                seen.on, seen.end = was + run.seconds, run.end
+                use.cycles, use.longest = use.cycles + 1, max(use.longest, run.seconds)
+                return
+        self._open.append(_Use(run, longest=run.seconds))
+
+    def _over(self, use: _Use, t: float) -> bool:
+        if t - use.run.end <= SAME_USE_SECONDS:
+            return False
+        # Switched on again in time, it goes on until that cycle ends.
+        again = self._pairs.on_since(use.run.kw)
+        return again is None or not 0 <= again - use.run.end <= SAME_USE_SECONDS
 
 
 @dataclass(slots=True)
@@ -187,18 +261,16 @@ class Check:
     """How far the main meter can be trusted: the runs of the appliances that do have a plug, looked for on the whole
     power of the household as if they had none."""
 
-    _whole: tuple[StepDetector, Pairing] = field(default_factory=lambda: (StepDetector(), Pairing()))
-    _plugs: dict[str, tuple[StepDetector, Pairing]] = field(default_factory=dict)
+    _whole: Recogniser = field(default_factory=Recogniser)
+    _plugs: dict[str, Recogniser] = field(default_factory=dict)
     _seen: list[Run] = field(default_factory=list)
     _waiting: list[Run] = field(default_factory=list)
 
     def feed(self, t: float, whole: float, plugs: Mapping[str, float]) -> list[tuple[float, float | None]]:
         """One reading; returns the (kWh of the plug, kWh found or None) of the runs that can now be told."""
-        if (run := _run(self._whole, t, whole)) is not None:
-            self._seen.append(run)
+        self._seen += self._whole.feed(t, whole)
         for key, kw in plugs.items():
-            if (run := _run(self._plugs.setdefault(key, (StepDetector(), Pairing())), t, kw)) is not None:
-                self._waiting.append(run)
+            self._waiting += self._plugs.setdefault(key, Recogniser()).feed(t, kw)
         out: list[tuple[float, float | None]] = []
         # The main meter can show the end a little after the plug.
         for run in [r for r in self._waiting if t - r.end >= CHECK_WAIT]:
@@ -215,11 +287,6 @@ class Check:
             out.append((run.kwh, found.kwh if found else None))
         self._seen = [s for s in self._seen if t - s.end < 4 * CHECK_WAIT]
         return out
-
-
-def _run(meter: tuple[StepDetector, Pairing], t: float, kw: float) -> Run | None:
-    step = meter[0].feed(t, kw)
-    return meter[1].feed(step) if step else None
 
 
 def explaining_entity(load: Load, changes: Mapping[str, Iterable[float]]) -> str | None:

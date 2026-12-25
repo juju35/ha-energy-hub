@@ -49,6 +49,8 @@ class Profile:
     match_device: list[re.Pattern]
     # Profiles reading the same hardware another way (cloud vs local): their pv_power is never added to this one's.
     same_hardware: list[str] = field(default_factory=list)
+    # The roles not found by entity id are looked for in the unique ids, the same in every language.
+    by_unique_id: bool = False
 
 
 def _patterns(section: dict[str, list[str]] | None) -> dict[str, list[re.Pattern]]:
@@ -96,6 +98,7 @@ def _profile(path: Path) -> Profile:
         capabilities=dict(raw.get("capabilities") or {}),
         match_device=[re.compile(p, re.IGNORECASE) for p in raw.get("match_device", [])],
         same_hardware=list(raw.get("same_hardware") or []),
+        by_unique_id=bool(raw.get("by_unique_id")),
     )
 
 
@@ -372,11 +375,14 @@ def _apply_profile(
     object_ids = _object_ids(entries)
     if not object_ids:
         return None
+    unique_ids = (
+        {str(e.unique_id): e.entity_id for e in entries if e.domain == "sensor"} if profile.by_unique_id else {}
+    )
     used: list[str] = []
     # An integration reading the same inverter another way is already there: nothing of this one adds up on top.
     same_hardware = any(s.key in profile.same_hardware for s in inst.sources)
     for role, patterns in profile.roles.items():
-        entity_id = _first(patterns, object_ids)
+        entity_id = _first(patterns, object_ids) or _first(patterns, unique_ids)
         if not entity_id:
             continue
         if role not in inst.roles:

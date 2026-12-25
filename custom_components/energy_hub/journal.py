@@ -32,6 +32,11 @@ def _r(value: float | None, digits: int = 3) -> float | None:
     return None if value is None else round(value, digits)
 
 
+def _run(run: Run) -> list[float]:
+    row = [round(run.start), round(run.end), round(run.kw, 3)]
+    return row if run.on is None else [*row, round(run.on)]
+
+
 @dataclass(slots=True)
 class Journal:
     events: list[dict[str, Any]] = field(default_factory=list)
@@ -72,7 +77,7 @@ class Journal:
                     "name": x.name,
                     "entity": x.entity,
                     "ignored": x.ignored,
-                    "runs": [[round(r.start), round(r.end), round(r.kw, 3)] for r in x.runs],
+                    "runs": [_run(r) for r in x.runs],
                 }
                 for x in self.loads
             ],
