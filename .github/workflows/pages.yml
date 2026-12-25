@@ -1,6 +1,7 @@
 name: User guide
 
-# Builds the user guide (docs/, Astro) and publishes it on GitHub Pages: https://juju35.github.io/ha-energy-hub/
+# Checks the user guide (docs/, Astro: broken links, unknown icons) and publishes https://juju35.github.io/ha-energy-hub/, which sends
+# each page to its chapter on the showcase site (https://juju35.github.io/homeassistant-projects/projects/ha-energy-hub/manual/).
 # (Settings → Pages → Source: GitHub Actions). Published again at each merge on main that touches the guide, and at
 # each release.
 on:
