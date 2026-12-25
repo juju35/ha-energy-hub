@@ -17,11 +17,16 @@
 - **Budget**: electricity, water and gas in one month with its forecast, each against its budget and a year ago; this year against the last one, month by month, with a CSV export.
 - **Monthly report** in Budget: the month that ended against its budget and a year ago, the gas at the same weather, what each appliance that can wait gained at low prices, and the standby use.
 - **Meters**: the last 24 hours of the water, its use per person, the gas by outdoor temperature with the heating's share, each meter apart when there are several, last month and a year ago, and whether the subscribed power fits.
+- **Planner** tab: the price and the solar surplus of the 24 hours ahead with the tense hours of the grid, the best moment of each machine, and tomorrow's sun.
+- **Simulator** in Budget (Finances with panels): panels, a battery or another contract replayed half hour by half hour over the last year, with the saving, where it comes from and the years to pay it back.
+- **Surplus shared** between appliances: `surplus:` in the YAML lists the switches, their power and their order. Nothing is ever switched without that list; what someone switches by hand is left alone.
+- **Price level** sensor: cheap, normal or expensive. Prices that change every quarter of an hour are averaged over the half hour.
 - **Best time** action (`energy_hub.best_time`): the cheapest moment of the next 24 hours to run an appliance, from the price, the solar surplus expected and EcoWatt.
 - **Hourly prices** (`price_forecast` entity) and tomorrow's solar forecast are read.
 - **Sensors**: electricity price, next off-peak hours, cost of the day, cost and forecast of the month, standby use, solar surplus, solar forecast of tomorrow, use, cost and forecast of the water and the gas, and an off-peak hours binary sensor. Each is added once the home has what it shows.
 
 ### Fixes
+- Meters: the cost of the electricity says it leaves out the subscription.
 - Finances: the direct and battery parts of the gains add up to the year's gain with a Tempo or peak / off-peak contract. They were valued at the flat price.
 
 ## 1.25.1 - 2026-12-24

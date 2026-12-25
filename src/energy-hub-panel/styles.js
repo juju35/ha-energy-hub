@@ -338,6 +338,31 @@ a.copy{text-decoration:none}
 .scroll.narrow .erow .ename{grid-column:2/-1}
 .scroll.narrow .erow .bar2{grid-column:1/-1}
 @media(max-width:700px){.erow{grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}.erow .ename{grid-column:2/-1}.erow .bar2{grid-column:1/-1}}
+.best{display:grid;grid-template-columns:150px minmax(0,1fr) 130px 100px;gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--divider-color)}
+.best b{font-weight:500;font-size:14px}
+.best .num{text-align:right}
+.track{position:relative;height:12px;border-radius:6px;background:var(--secondary-background-color);overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;border-radius:6px}
+.sim{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:12px;align-items:start}
+.simform{display:flex;flex-direction:column;gap:16px}
+.simrow{display:flex;flex-direction:column;gap:7px;font-size:13px}
+.simrow span{display:flex;justify-content:space-between}
+.simrow b{font-weight:500;font-size:15px}
+.simrow input[type=range]{width:100%;margin:0;accent-color:${EH_AMBER}}
+.simrow .entin{width:100%;box-sizing:border-box;min-height:40px}
+.event.gain{font-size:13px;align-items:center;padding:7px 0}
+.event.gain b{font-weight:500;font-size:14px;min-width:60px;text-align:right}
+.event.gain .tt{flex:1}
+.sim .kpis{margin-top:10px}
+.simbars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:end;margin-top:8px}
+.simbars div{display:flex;flex-direction:column;text-align:center}
+.simbars i:first-child{border-radius:4px 4px 0 0}
+.simbars em{font-style:normal;font-size:11px;color:var(--secondary-text-color);margin-top:4px;overflow:hidden}
+.scroll.narrow .sim{grid-template-columns:minmax(0,1fr)}
+.scroll.narrow .simbars{gap:3px}
+.scroll.narrow .best{grid-template-columns:minmax(0,1fr) auto auto}
+.scroll.narrow .best .track{grid-column:1/-1;grid-row:2}
+@media(max-width:700px){.sim{grid-template-columns:minmax(0,1fr)}.simbars{gap:3px}.best{grid-template-columns:minmax(0,1fr) auto auto}.best .track{grid-column:1/-1;grid-row:2}}
 .lane{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;font-size:12px;margin:5px 0}
 .lane>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lane>div{position:relative;height:14px;border-radius:4px;background:var(--secondary-background-color)}

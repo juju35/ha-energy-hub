@@ -16,7 +16,7 @@ from .analytics import planning, tariffs, utilities
 from .analytics.clearsky import Plane, clearsky_power
 from .config import KWH_PER_M3, HubConfig
 from .history import METERS, History, Reading, meter_used
-from .sources import Installation
+from .sources import Installation, appliance_kind
 
 KINDS = ("water", "gas")
 PROJECTION_DAYS = 14
@@ -362,11 +362,12 @@ def planner(
     tomorrow = today + timedelta(days=1)
     made = production(today) | production(tomorrow)
     rows = []
+    kinds: list[str] = []
     first = planning.slot_start(now)
     for i in range(SLOTS_AHEAD):
         start = first + planning.SLOT * i
         if ahead:
-            price = planning.price_at(ahead, start)
+            price = planning.slot_price(ahead, start)
         elif offer:
             price = offer.slot_price(start.date(), start.hour * 60 + start.minute, colors)
         else:
@@ -375,14 +376,48 @@ def planner(
             continue
         levels = (reading.ecowatt.get(_iso(start.date())) or {}).get("hours") if reading else None
         surplus = max(made.get(start, 0.0) - load, 0.0)
+        if offer and not ahead:
+            minute = start.hour * 60 + start.minute
+            color = colors.get(offer.color_day(start.date(), minute).isoformat()) if offer.colored else None
+            off = offer.is_offpeak(start.date(), minute, colors)
+            kinds.append("cheap" if off else "dear" if color in SCARCE else "normal")
         rows.append([start.isoformat(), _r(price, 4), _r(surplus, 3), bool(levels and (levels[start.hour] or 0) >= 2)])
     pv = forecast.get(_iso(tomorrow))
     spare = sum(max(kwh - load, 0.0) for start, kwh in made.items() if start.date() == tomorrow)
     return {
         "slots": rows,
+        # cheap, normal or dear, for each slot: the contract's periods, else where its price stands among them.
+        "levels": kinds or planning.levels([row[1] for row in rows]),
         "source": "prices" if ahead else "contract" if offer else "flat" if rows else None,
         "tomorrow": {"pv_kwh": _r(pv, 1), "surplus_kwh": _r(spare, 1) if made else None} if pv is not None else None,
     }
+
+
+# How long the machines take and what they use, until their own cycles are known.
+USUAL_CYCLES = {"washing": (120, 1.0), "dishwasher": (180, 1.2), "dryer": (90, 1.9)}
+# The power a car or a tank draws, for how long their day's energy takes.
+USUAL_KW = {"ev_charger": 7.0, "water_heater": 2.0}
+
+
+def machines(
+    history: History, inst: Installation, today: date, cycles: dict[str, tuple[float, float]]
+) -> list[dict[str, Any]]:
+    """What can wait: (minutes, kWh) of each, from its own cycles or its last days; the usual washing machine,
+    dishwasher and dryer when none of them is measured. ``cycles``: what the tracker learnt, by consumer."""
+    out = []
+    recent = [d for n in range(1, 31) if (d := history.days.get(_iso(today - timedelta(days=n))))]
+    for c in inst.consumers:
+        kind = appliance_kind(c.name, c.power) or c.kind
+        minutes, kwh = cycles.get(c.key) or USUAL_CYCLES.get(kind, (None, None))
+        if kind in USUAL_KW:
+            used = [row[0] for d in recent if (row := (d.get("consumers") or {}).get(c.key)) and row[0] > 0.3]
+            kwh = mean(used) if used else None
+            minutes = kwh / USUAL_KW[kind] * 60 if kwh else None
+        if minutes and kwh:
+            out.append({"kind": kind, "name": c.name, "minutes": max(round(minutes), 30), "kwh": _r(kwh, 1)})
+    if not any(m["kind"] in USUAL_CYCLES for m in out):
+        out += [{"kind": k, "name": None, "minutes": m, "kwh": kwh} for k, (m, kwh) in USUAL_CYCLES.items()]
+    return out
 
 
 def best_time(

@@ -105,6 +105,7 @@ export const EH_TABS = [
   ['batteries', 'battery-70'],
   ['losses', 'trending-down'],
   ['finances', 'currency-eur'],
+  ['planner', 'calendar-month'],
   ['usages', 'history'],
   ['settings', 'cog-outline'],
 ];
@@ -116,6 +117,7 @@ export const EH_HOME_TABS = [
   ['budget', 'currency-eur'],
   ['meters', 'meter-electric-outline'],
   ['batteries', 'battery-70'],
+  ['planner', 'calendar-month'],
   ['usages', 'history'],
   ['settings', 'cog-outline'],
 ];

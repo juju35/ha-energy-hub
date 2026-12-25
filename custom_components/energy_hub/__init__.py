@@ -46,6 +46,7 @@ from .const import (
     VERSION,
 )
 from .coordinator import EnergyHubConfigEntry, EnergyHubCoordinator
+from .simulator import async_setup_simulator
 from .sources import role_entities
 from .usages_ws import async_setup_usages
 
@@ -66,6 +67,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     add_extra_js_url(hass, badge_url)
     async_setup_actions(hass)
     async_setup_usages(hass)
+    async_setup_simulator(hass)
     websocket_api.async_register_command(hass, ws_snapshot)
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_settings)
@@ -112,6 +114,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) ->
 async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> bool:
     entry.runtime_data.closed = True
     entry.runtime_data.tracker.stop()
+    await entry.runtime_data.sharing.async_stop()
     await entry.runtime_data.async_save()
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
@@ -569,6 +572,13 @@ def settings_yaml(cfg, inst) -> str:
                 lines.append(f"      import_price: {c.import_price:g}")
             if c.separate_meter:
                 lines.append("      separate_meter: true")
+    if cfg.surplus:
+        lines.append("  surplus:")
+        for d in cfg.surplus:
+            lines += [f"    - entity: {d['entity']}", f"      power: {d['power']:g}"]
+            if d.get("name"):
+                lines.append(f'      name: "{d["name"]}"')
+            lines.append(f"      minutes: {d['minutes']:g}")
     if inst.excluded:
         lines.append("  ignore:")
         lines += [f"    - {e}" for e in sorted(inst.excluded)]

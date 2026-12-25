@@ -13,5 +13,6 @@ def test_demo_fixture_is_current():
     for name, source in (("demo", module.snapshot), ("demo-home", module.home_snapshot)):
         current = (ROOT / "test" / "fixtures" / f"{name}.json").read_text(encoding="utf-8")
         assert current == module.fixture_text(source), "run: python scripts/screenshots.py --refresh-fixture"
-    current = (ROOT / "test" / "fixtures" / "demo-usages.json").read_text(encoding="utf-8")
-    assert current == module.usages_text(), "run: python scripts/screenshots.py --refresh-fixture"
+    for name, text in (("demo-usages", module.usages_text), ("demo-simulation", module.simulation_text)):
+        current = (ROOT / "test" / "fixtures" / f"{name}.json").read_text(encoding="utf-8")
+        assert current == text(), "run: python scripts/screenshots.py --refresh-fixture"

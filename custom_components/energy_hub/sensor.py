@@ -201,6 +201,9 @@ SENSORS: tuple[HubSensorDescription, ...] = (
         attrs=lambda d: {"alerts": d["alerts"]},
     ),
     _outlook("price", unit=lambda d: f"{d['currency']}/kWh", state_class=SensorStateClass.MEASUREMENT, icon="mdi:cash"),
+    _outlook(
+        "price_level", device_class=SensorDeviceClass.ENUM, options=["cheap", "normal", "dear"], icon="mdi:tag-outline"
+    ),
     _outlook("next_offpeak", device_class=SensorDeviceClass.TIMESTAMP, icon="mdi:clock-start"),
     *(
         _outlook(key, unit=_currency, device_class=SensorDeviceClass.MONETARY, state_class=SensorStateClass.TOTAL)

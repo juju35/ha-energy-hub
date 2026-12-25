@@ -15,6 +15,7 @@ CONF_PHONE_HEADER: Final = "phone_header"
 CONF_PANEL_MODULES: Final = "panel_modules"
 # The journal of what the energy was used for: off until an administrator turns it on.
 CONF_USAGES: Final = "usages"
+CONF_SURPLUS: Final = "surplus"
 PANEL_MODULES: Final = (
     "production",
     "batteries",
@@ -23,6 +24,7 @@ PANEL_MODULES: Final = (
     "consumption",
     "budget",
     "meters",
+    "planner",
     "usages",
 )
 PHONE_HEADERS: Final = ("normal", "tall")

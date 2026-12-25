@@ -350,6 +350,7 @@ class History:
             del self.unit_bins[key]
         for key in sorted(self.days)[:-IMPORT_SLOT_DAYS_KEPT]:
             self.days[key].pop("imp48", None)
+            self.days[key].pop("exp48", None)
         for key in sorted(self.days)[:-WATER_HOUR_DAYS_KEPT]:
             self.days[key].pop("water24", None)
 
@@ -383,9 +384,11 @@ class History:
             if grid is not None:
                 record["import" if grid > 0 else "export"] += abs(grid) * h
                 slots = record.setdefault("imp48", [0.0] * 48)
-                if grid > 0:
-                    begin = local - timedelta(seconds=dt)
-                    slots[(begin.hour * 60 + begin.minute) // 30] += grid * h
+                if grid < 0:
+                    # Only for the homes that sell: what a battery would have kept.
+                    slots = record.setdefault("exp48", [0.0] * 48)
+                begin = local - timedelta(seconds=dt)
+                slots[(begin.hour * 60 + begin.minute) // 30] += abs(grid) * h
             load = _avg(last.load_kw, reading.load_kw)
             if load is not None:
                 record["load"] += load * h

@@ -146,6 +146,14 @@
       },
       "total_month_forecast": {
         "name": "Prévision de toutes les énergies ce mois-ci"
+      },
+      "price_level": {
+        "name": "Niveau de prix",
+        "state": {
+          "cheap": "Bon marché",
+          "normal": "Normal",
+          "dear": "Cher"
+        }
       }
     },
     "binary_sensor": {

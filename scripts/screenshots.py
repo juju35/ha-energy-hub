@@ -28,6 +28,7 @@ PANEL = ROOT / "custom_components/energy_hub/frontend/energy-hub-panel.js"
 FIXTURE = ROOT / "test/fixtures/demo.json"
 HOME_FIXTURE = ROOT / "test/fixtures/demo-home.json"
 USAGES_FIXTURE = ROOT / "test/fixtures/demo-usages.json"
+SIMULATION_FIXTURE = ROOT / "test/fixtures/demo-simulation.json"
 HOME_SHOTS = (
     ("overview", "home-overview"),
     ("consumption", "home-consumption"),
@@ -124,6 +125,22 @@ def usages_text() -> str:
     return json.dumps(demo_usages.shown(payload), separators=(",", ":"), sort_keys=True) + "\n"
 
 
+def simulation_text() -> str:
+    """What the simulator answers for the demo home: 3 kWp and 5 kWh, the panel's first question."""
+    from zoneinfo import ZoneInfo
+
+    from custom_components.energy_hub import demo, simulator
+    from custom_components.energy_hub.config import parse
+    from custom_components.energy_hub.history import History
+
+    history = History()
+    demo.backfill_home(history, HOME_NOW)
+    now = HOME_NOW.astimezone(ZoneInfo("Europe/Paris"))
+    what = {"kwp": 3, "battery_kwh": 5, "offer_key": None, "tilt": simulator.TILT, "azimuth": simulator.AZIMUTH}
+    answer = simulator.run(history, parse(HOME_YAML), demo.home_installation(), now, LAT, LON, **what)
+    return json.dumps(answer, separators=(",", ":"), sort_keys=True) + "\n"
+
+
 def fixture_text(source=snapshot) -> str:
     """The fixture file's content for the current demo plant (or home)."""
     snap, settings = source()
@@ -199,6 +216,7 @@ def main() -> None:
         FIXTURE.write_text(fixture_text(), encoding="utf-8")
         HOME_FIXTURE.write_text(fixture_text(home_snapshot), encoding="utf-8")
         USAGES_FIXTURE.write_text(usages_text(), encoding="utf-8")
+        SIMULATION_FIXTURE.write_text(simulation_text(), encoding="utf-8")
         return
     from playwright.sync_api import sync_playwright
 

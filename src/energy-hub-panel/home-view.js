@@ -3,6 +3,7 @@
 // are shown only when a tariff is known; the tariff and EcoWatt bands, water and gas only when their entities exist.
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_OK, EH_RED, EH_SCARCE, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehPill, ehTicks } from "./colours-helpers.js";
 import { ehAllEnergies, ehMeterMore, ehPowerBox, ehReport, ehWaterAlerts, ehYears } from "./energies-view.js";
+import { ehSimTab, ehSimulator } from "./plan-view.js";
 import { ehFlowLink, ehPortraitCard, ehStretchedLink } from "./flow-portrait.js";
 
 const EH_OFFPEAK = EH_TEAL;
@@ -358,9 +359,12 @@ const ehSavingsBox = (p) => {
 
 /** The month going on, or the report of the one that ended. */
 export const ehHomeBudget = (p) => {
-  const report = p._budgetView === 'report' && p._data.months?.report;
-  const nav = p._data.months?.report ? `<div class="seg">${['month', 'report'].map((k) => `<button class="${(report ? 'report' : 'month') === k ? 'on' : ''}" data-budget="${k}">${ehEsc(p._t(k === 'month' ? 'this_month' : 'mt.report'))}</button>`).join('')}</div>` : '';
-  return `${nav}${report ? ehReport(p) : `${ehAllEnergies(p)}${ehElectricityBudget(p)}`}`;
+  const report = p._data.months?.report;
+  const view = p._budgetView === 'simulator' || (report && p._budgetView === 'report') ? p._budgetView : 'month';
+  const button = (key, label) => `<button class="${view === key ? 'on' : ''}" data-budget="${key}">${ehEsc(p._t(label))}</button>`;
+  const nav = `<div class="seg">${button('month', 'this_month')}${report ? button('report', 'mt.report') : ''}${ehSimTab(p, view)}</div>`;
+  if (view === 'simulator') return `${nav}${ehSimulator(p)}`;
+  return `${nav}${view === 'report' ? ehReport(p) : `${ehAllEnergies(p)}${ehElectricityBudget(p)}`}`;
 };
 
 const ehElectricityBudget = (p) => {
@@ -401,7 +405,7 @@ const ehMeterBox = (p, m) => {
   const [whole, decimals] = m.index == null ? ['–', ''] : [String(Math.floor(m.index)).padStart(6, '0').replace(/(\d{3})(\d{3})$/, '$1 $2'), unit === 'kWh' ? '' : `${p._num(m.index % 1, 2)}`.slice(1)];
   const bars = m.days.map(([d, v]) => `<i style="height:${(((v || 0) / max) * 100).toFixed(0)}%;background:${colour}" title="${ehEsc(`${ehDate(p, d, { day: 'numeric', month: 'short' })} · ${amount(v)}`)}"></i>`).join('');
   const cell = (label, value) => `<div><div class="k1">${ehEsc(label)}</div><b>${ehEsc(value)}</b></div>`;
-  return `<section class="box"><div class="hd"><h3 class="mname"><span style="color:${colour}">${ehIcon(icon, 18)}</span>${ehEsc(p._t(`hv.meter.${m.kind}`))}</h3>${m.age != null ? `<span class="hint">${ehEsc(p._t('last_seen', { v: ehDelay(p, Math.max(Math.round(m.age / 60), 1)) }))}</span>` : ''}</div><div class="index">${whole}<small>${decimals} ${ehEsc(unit)}</small></div><div class="mvals">${cell(p._t('periods.today'), amount(m.today))}${cell(p._t('this_month'), amount(m.month))}${m.month_eur != null ? cell(p._t('hv.month_cost'), p._eur(m.month_eur, m.month_eur < 100 ? 2 : 0)) : ''}</div><div class="nights mdays">${bars}</div><div class="hint">${ehEsc(p._t('hv.last_14'))}</div>${ehMeterMore(p, m.kind)}</section>`;
+  return `<section class="box"><div class="hd"><h3 class="mname"><span style="color:${colour}">${ehIcon(icon, 18)}</span>${ehEsc(p._t(`hv.meter.${m.kind}`))}</h3>${m.age != null ? `<span class="hint">${ehEsc(p._t('last_seen', { v: ehDelay(p, Math.max(Math.round(m.age / 60), 1)) }))}</span>` : ''}</div><div class="index">${whole}<small>${decimals} ${ehEsc(unit)}</small></div><div class="mvals">${cell(p._t('periods.today'), amount(m.today))}${cell(p._t('this_month'), amount(m.month))}${m.month_eur != null ? cell(p._t(m.kind === 'electricity' ? 'mt.energy_cost' : 'hv.month_cost'), p._eur(m.month_eur, m.month_eur < 100 ? 2 : 0)) : ''}</div><div class="nights mdays">${bars}</div><div class="hint">${ehEsc(p._t('hv.last_14'))}</div>${ehMeterMore(p, m.kind)}</section>`;
 };
 
 export const ehHomeMeters = (p) => {

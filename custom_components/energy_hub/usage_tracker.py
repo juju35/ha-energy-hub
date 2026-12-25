@@ -68,6 +68,7 @@ class Appliance:
     litres: float = 0.0
     # Minutes of the last cycles, for the time left.
     minutes: list[float] = field(default_factory=list)
+    kwh: list[float] = field(default_factory=list)
     # When the laundry was ready, until the door opens.
     ready: float | None = None
 
@@ -138,10 +139,11 @@ class UsageTracker:
             cycles = old.cycles if old else CycleDetector(QUIET_SECONDS.get(kind, DEFAULT_QUIET_SECONDS))
             self.appliances[c.key] = a = Appliance(c, kind, cycles, doors.get(kind) if kind in LAUNDRY else None)
             if old:
-                a.litres, a.minutes, a.ready = old.litres, old.minutes, old.ready
+                a.litres, a.minutes, a.kwh, a.ready = old.litres, old.minutes, old.kwh, old.ready
             else:
                 past = [e for e in self.journal.events if e.get("key") == c.key][-10:]
                 a.minutes = [(e["end"] - e["start"]) / 60 for e in past]
+                a.kwh = [e["kwh"] for e in past if e.get("kwh")]
         watched = frozenset(
             e
             for e in (
@@ -231,6 +233,7 @@ class UsageTracker:
         if cycle is None:
             return
         a.minutes = [*a.minutes, (cycle.end - cycle.start) / 60][-10:]
+        a.kwh = [*a.kwh, cycle.kwh][-10:]
         if a.door and (state := self.hass.states.get(a.door)) and state.state == STATE_OFF:
             opened = state.last_changed.timestamp()
             a.ready = cycle.end if opened < cycle.end else None
@@ -343,6 +346,14 @@ class UsageTracker:
                 }
             )
         return out
+
+    def cycles(self) -> dict[str, tuple[float, float]]:
+        """The usual (minutes, kWh) of the machines, once three of their cycles were seen."""
+        return {
+            key: (median(a.minutes), median(a.kwh))
+            for key, a in self.appliances.items()
+            if a.kind != "cooking" and len(a.minutes) >= 3 and len(a.kwh) >= 3
+        }
 
     def alerts(self, now: float) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []

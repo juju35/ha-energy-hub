@@ -107,8 +107,8 @@ test('language of Home Assistant: regional and script variants', () => {
 test('every tab renders the demo snapshot, in both languages', () => {
   for (const lang of ['en', ...E.EH_LANGS]) {
     const p = panel(lang);
-    // The journal of uses has its own data and test
-    for (const [tab] of E.EH_TABS.filter(([key]) => key !== 'usages')) {
+    // The journal of uses and the Planner have their own tests
+    for (const [tab] of E.EH_TABS.filter(([key]) => !['usages', 'planner'].includes(key))) {
       p._tab = tab;
       const html = p._header() + { overview: p._overview, production: p._production, batteries: p._batteries, losses: p._losses, finances: p._finances, settings: p._settingsTab }[tab].call(p);
       assert.ok(html.length > 1000, `${lang}/${tab}`);

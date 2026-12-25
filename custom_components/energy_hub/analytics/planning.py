@@ -99,6 +99,26 @@ def price_at(series: Mapping[datetime, float], when: datetime) -> float | None:
     return series[max(known)] if known else None
 
 
+def slot_price(series: Mapping[datetime, float], start: datetime) -> float | None:
+    """The price of a half hour: the mean of its quarters when the prices change that often."""
+    inside = [price for at, price in series.items() if start < at < start + SLOT]
+    first = price_at(series, start)
+    known = [first, *inside] if first is not None else inside
+    return sum(known) / len(known) if known else None
+
+
+def levels(prices: Sequence[float]) -> list[str]:
+    """cheap, normal or dear: the bottom and top quarters of what the hours ahead go through. All normal when they
+    hardly change."""
+    if not prices:
+        return []
+    low, high = min(prices), max(prices)
+    if high - low < 0.05 * max(abs(high), 0.01):
+        return ["normal"] * len(prices)
+    quarter = (high - low) / 4
+    return ["cheap" if p <= low + quarter else "dear" if p >= high - quarter else "normal" for p in prices]
+
+
 def share_out(total: float, shape: Iterable[float]) -> list[float]:
     """``total`` shared in proportion of ``shape`` (the day's production along its clear-sky curve)."""
     weights = list(shape)

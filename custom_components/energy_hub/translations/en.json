@@ -146,6 +146,14 @@
       },
       "total_month_forecast": {
         "name": "All energies forecast this month"
+      },
+      "price_level": {
+        "name": "Price level",
+        "state": {
+          "cheap": "Cheap",
+          "normal": "Normal",
+          "dear": "Expensive"
+        }
       }
     },
     "binary_sensor": {

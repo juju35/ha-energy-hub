@@ -6,6 +6,7 @@ import { ehBindEnergies } from "./energies-view.js";
 import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
 import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
 import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHouseholdRules, ehHomeOverview } from "./home-view.js";
+import { ehBindPlan, ehPlanner, ehSimTab, ehSimulator } from "./plan-view.js";
 import { EH_CSS } from "./styles.js";
 import { ehAppliances, ehBindUsages, ehLoadUsages, ehUsages } from "./usages-view.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
@@ -1196,11 +1197,13 @@ export class EnergyHubPanel extends HTMLElement {
 
   _finances() {
     const d = this._data;
+    const nav = `<div class="seg"><button class="${this._budgetView === 'simulator' ? '' : 'on'}" data-budget="month">${ehEsc(this._t('tabs.finances'))}</button>${ehSimTab(this, this._budgetView)}</div>`;
+    if (this._budgetView === 'simulator') return `${nav}${ehSimulator(this)}`;
     const F = d.finances;
     const share = F.share_paid ?? 0;
     const ring = `<svg width="140" height="140" viewBox="0 0 150 150" role="img" aria-label="${this._pct(share)}"><circle cx="75" cy="75" r="62" fill="none" stroke="var(--divider-color)" stroke-width="12"/><circle cx="75" cy="75" r="62" fill="none" stroke="#639922" stroke-width="12" stroke-linecap="round" transform="rotate(-90 75 75)" stroke-dasharray="${(389.6 * share).toFixed(1)} 390"/><text x="75" y="72" text-anchor="middle" class="svgth" style="font-size:22px">${this._pct(share)}</text><text x="75" y="92" text-anchor="middle" class="svgt">${ehEsc(this._t('amortised'))}</text></svg>`;
     const be = this._breakEven(this._rate);
-    let o = `<div class="ringrow">${ring}<div class="grid2 tight">
+    let o = `${nav}<div class="ringrow">${ring}<div class="grid2 tight">
       ${this._tile('piggy-bank-outline', EH_OK, this._t('gained_since'), this._eur(F.since, 0), F.net_cost ? this._t('of_net_cost', { v: this._eur(F.net_cost, 0) }) : '', EH_OK)}
       ${this._tile('flag-outline', EH_BLUE, this._t('break_even'), be.label, be.sub, EH_BLUE)}
       ${this._tile('calendar-month', EH_OK, this._t('this_month'), this._eur(F.month), '')}
@@ -1790,7 +1793,7 @@ export class EnergyHubPanel extends HTMLElement {
         overview: this._data.home ? ehHomeOverview : this._overview,
         consumption: ehHomeConsumption, budget: ehHomeBudget, meters: ehHomeMeters,
         production: this._production, losses: this._losses, finances: this._finances,
-        batteries: this._batteries, usages: ehUsages, settings: this._settingsTab,
+        batteries: this._batteries, usages: ehUsages, planner: ehPlanner, settings: this._settingsTab,
       }[this._tab];
       const imports = this._data.household && ['consumption', 'budget'].includes(this._tab)
         ? `<div class="hint">${ehEsc(this._t('role.grid_import_energy'))}</div>` : '';
@@ -1892,6 +1895,7 @@ export class EnergyHubPanel extends HTMLElement {
     this._bindModules(root);
     ehBindUsages(this, root);
     ehBindEnergies(this, root);
+    ehBindPlan(this, root);
     for (const el of root.querySelectorAll('[data-tab]')) {
       el.addEventListener('click', () => {
         // The bell and the alerts of a home without solar open the alerts of the settings.

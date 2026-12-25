@@ -57,6 +57,7 @@ from .sources import (
     role_entities,
     unwired_strings,
 )
+from .surplus_sharing import SurplusSharing
 from .usage_tracker import UsageTracker
 from .views import contract_offer
 
@@ -214,6 +215,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Since when each entity in use has had no usable value: {entity_id: timestamp}.
         self._down_since: dict[str, float] = {}
         self.reading: Reading | None = None
+        self.sharing = SurplusSharing(hass, self)
         self.tracker = UsageTracker(hass, self, cfg.demo or bool(entry.options.get(CONF_USAGES)))
         self._rebuild_lock = asyncio.Lock()
         # Set at unload: a rebuild finishing afterwards must not save over the reloaded entry's history.
@@ -255,6 +257,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
         self.history = History.from_json(await self.store.async_load())
         await self.tracker.async_load()
+        await self.sharing.async_load()
         await self._async_discover()
 
     async def _async_discover(self) -> None:
@@ -384,6 +387,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.reading = reading
             if not self.demo:
                 self.tracker.tick(now.timestamp())
+                await self.sharing.async_update(now.timestamp(), reading)
         if not self.demo:
             self.store.async_delay_save(self._data_to_save, SAVE_DELAY)
         snapshot = await self.hass.async_add_executor_job(
@@ -399,9 +403,11 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 latitude=self.hass.config.latitude,
                 longitude=self.hass.config.longitude,
                 panel_modules=self.config_entry.options.get(CONF_PANEL_MODULES),
+                machine_cycles=self.tracker.cycles(),
             )
         )
         snapshot["entities"]["configured"] = self._configured_entities()
+        snapshot["planner"]["sharing"] = self.sharing.state()
         snapshot["laundry"] = any(a.door for a in self.tracker.appliances.values())
         snapshot["appliances"] = self.tracker.running(now.timestamp())
         snapshot["alerts"] += self.tracker.alerts(now.timestamp())

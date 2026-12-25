@@ -10,7 +10,8 @@
     "consumption": "Consommation",
     "budget": "Budget",
     "meters": "Compteurs",
-    "usages": "Usages"
+    "usages": "Usages",
+    "planner": "Planifier"
   },
   "demo": "Démo",
   "phone_header": "En-tête sur téléphone",
@@ -372,7 +373,8 @@
     "unsaved": "Modifications non enregistrées",
     "discard": "Annuler",
     "found": "détectés",
-    "usages": "Repas, douches et cycles d’appareils, pour les administrateurs"
+    "usages": "Repas, douches et cycles d’appareils, pour les administrateurs",
+    "planner": "Prix des heures à venir et meilleur moment de chaque machine"
   },
   "subtabs": {
     "sources": "Sources",
@@ -778,6 +780,70 @@
     "shifted": "Gagné en attendant les prix bas",
     "no_shift": "Aucun appareil mesuré n’a tourné à un prix plus bas.",
     "standby_up": "{v} de plus depuis le {d}.",
-    "standby_year": "Environ {v} de plus par an si rien ne change."
+    "standby_year": "Environ {v} de plus par an si rien ne change.",
+    "energy_cost": "Coût hors abonnement"
+  },
+  "pl": {
+    "ahead": "Les 24 heures à venir",
+    "cents": "{c} par kWh",
+    "surplus": "surplus solaire",
+    "tense": "réseau tendu",
+    "level": {
+      "cheap": "bon marché",
+      "normal": "normal",
+      "dear": "cher"
+    },
+    "best": "Le meilleur moment",
+    "than_now": "par rapport à un départ maintenant",
+    "now": "maintenant",
+    "today_at": "aujourd’hui {v}",
+    "tomorrow_at": "demain {v}",
+    "less": "{v} de moins",
+    "usual": "Durées habituelles : une machine sur une prise mesurée affiche les siennes.",
+    "dear_day": "Jour au prix fort : {v} par kWh en heures pleines",
+    "sun": "{v} de soleil attendus",
+    "spare": "{v} de plus que la maison n’en utilise",
+    "sharing": "Partage du surplus",
+    "available": "{v} disponibles",
+    "running": "en marche",
+    "manual": "allumé, pas par le partage",
+    "waiting": "attend",
+    "waits": "attend {v} de plus",
+    "missing": "entité introuvable"
+  },
+  "si": {
+    "title": "Simulateur",
+    "if": "Et si j’avais…",
+    "panels": "Panneaux",
+    "more_panels": "Panneaux en plus",
+    "more_battery": "Batterie en plus",
+    "yours": "{v}, le vôtre",
+    "cost": "Prix de l’installation",
+    "save": "{v} de moins par an",
+    "lose": "{v} de plus par an",
+    "payback": "remboursé en",
+    "year": "{a} ans",
+    "years": "{a} à {b} ans",
+    "never": "plus de 40 ans",
+    "today": "Aujourd’hui",
+    "after": "Simulation",
+    "used": "Utilisé à la maison",
+    "autonomy": "Autonomie",
+    "from": "D’où vient le gain, par an",
+    "gain": {
+      "direct": "Direct du toit",
+      "battery": "Par la batterie",
+      "sold": "Surplus vendu",
+      "contract": "Changement de contrat"
+    },
+    "months": "Mois par mois",
+    "bought": "acheté",
+    "battery": "par la batterie",
+    "direct": "du toit",
+    "note": "Rejoué sur vos 12 derniers mois, demi-heure par demi-heure.",
+    "note_short": "Rejoué sur {n} jours enregistrés, étendus à un an : l’estimation s’améliore avec le temps.",
+    "note_sun": "Le soleil est estimé pour votre lieu, plein sud à 30° : comptez 15 % d’écart.",
+    "note_battery": "Sans panneaux, la batterie se charge aux heures les moins chères.",
+    "learning_solar": "Ce que vous vendez par demi-heure est enregistré depuis la version 3.0 : {d} jours sur {n}."
   }
 }

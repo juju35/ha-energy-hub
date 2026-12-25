@@ -92,6 +92,7 @@ from .const import (
     CONF_PLANES,
     CONF_SHOW_PANEL,
     CONF_STRINGS,
+    CONF_SURPLUS,
     CONF_TARIFF,
     CONF_TILT,
     CONF_VIEW,
@@ -332,6 +333,16 @@ INSTALLATION_SCHEMA: dict[Any, Any] = {
     vol.Optional(CONF_IGNORE): [cv.entity_id],
 }
 
+# What the solar surplus may switch, the most important first. Without this list nothing is ever switched.
+SURPLUS_SCHEMA = vol.Schema(
+    {
+        vol.Required("entity"): cv.entity_domain(["switch", "input_boolean"]),
+        vol.Required("power"): vol.All(vol.Coerce(float), vol.Range(min=0.05, max=50)),
+        vol.Optional("name"): cv.string,
+        vol.Optional("minutes", default=10): vol.All(vol.Coerce(float), vol.Range(min=1, max=600)),
+    }
+)
+
 YAML_SCHEMA = vol.Schema(
     {
         vol.Optional(CONF_DEMO): cv.boolean,
@@ -345,6 +356,7 @@ YAML_SCHEMA = vol.Schema(
         vol.Optional(CONF_ENTITIES, default={}): {vol.In(ROLES): vol.Any(cv.entity_id, [cv.entity_id])},
         vol.Optional(CONF_BATTERIES, default={}): {cv.slug: BATTERY_SCHEMA},
         vol.Optional(CONF_IGNORE, default=[]): [cv.entity_id],
+        vol.Optional(CONF_SURPLUS, default=[]): [SURPLUS_SCHEMA],
         vol.Optional(CONF_CONSUMERS, default={}): {cv.slug: CONSUMER_SCHEMA},
         vol.Optional(CONF_FORECAST, default=[]): [cv.entity_id],
         vol.Optional(CONF_PANELS, default=[]): [PANEL_SCHEMA],
@@ -460,6 +472,8 @@ class HubConfig:
     batteries: list[BatteryConfig] = field(default_factory=list)
     ignore: set[str] = field(default_factory=set)
     consumers: list[ConsumerConfig] = field(default_factory=list)
+    # What the solar surplus switches, in the order of priority: {entity, name, power (kW), minutes}.
+    surplus: list[dict[str, Any]] = field(default_factory=list)
     forecast: list[str] = field(default_factory=list)
     # Panels and strings declared by hand (template sensors no profile finds): added, or renaming a detected one.
     panels: list[UnitConfig] = field(default_factory=list)
@@ -631,6 +645,7 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
             )
             for key, c in data[CONF_CONSUMERS].items()
         ],
+        surplus=[dict(d) for d in data[CONF_SURPLUS]],
         forecast=list(data[CONF_FORECAST]),
         panels=_units(_declared(options, CONF_PANELS, data[CONF_PANELS])),
         strings=_units(_declared(options, CONF_STRINGS, data[CONF_STRINGS])),

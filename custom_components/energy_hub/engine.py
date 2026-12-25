@@ -184,6 +184,7 @@ def build_snapshot(
     latitude: float | None = None,
     longitude: float | None = None,
     panel_modules: list[str] | None = None,
+    machine_cycles: dict[str, tuple[float, float]] | None = None,
 ) -> dict[str, Any]:
     today = now.date()
     day_start = now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
@@ -543,6 +544,10 @@ def build_snapshot(
         latitude,
         longitude,
     )
+    planner["machines"] = [
+        {**m, "best": household_view.best_time(planner, m["minutes"], m["kwh"], cfg.export_price, None)}
+        for m in household_view.machines(history, inst, today, machine_cycles or {})
+    ]
     # Keep `home` as the overview selector, even when a solar household shows the other view's tabs. Without a choice,
     # its Meters tab shows once a water or gas meter was found.
     extra: dict[str, Any] = {}
@@ -567,6 +572,7 @@ def build_snapshot(
         "outlook": {
             "price": household["tariff"]["price"],
             "offpeak": household["tariff"]["off"],
+            "price_level": planner["levels"][0] if planner["levels"] else None,
             "next_offpeak": (household["tariff"]["next_off"] or {}).get("at"),
             "cost_today": household["today"]["eur"],
             "month_cost": (household["month"] or {}).get("spent"),

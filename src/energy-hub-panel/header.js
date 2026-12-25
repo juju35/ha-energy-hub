@@ -14,7 +14,7 @@ const EH_LED = { off: '#1fa862', peak: '#f2a516', red: '#e03b3b', none: '#8b9a2b
 /** The modules (tabs that can be turned off) by group: the household ones only for a home without solar panels. */
 const EH_MODULE_GROUPS = [
   { key: 'solar', icon: 'solar-power-variant', modules: ['production', 'batteries', 'losses', 'finances'] },
-  { key: 'home', icon: 'home-lightning-bolt-outline', modules: ['meters', 'consumption', 'budget', 'usages'] },
+  { key: 'home', icon: 'home-lightning-bolt-outline', modules: ['meters', 'consumption', 'budget', 'planner', 'usages'] },
 ];
 const ehModuleGroups = (d) => {
   if (!d.home) return EH_MODULE_GROUPS;
@@ -30,7 +30,9 @@ const ehModulesOn = (d) => {
     // Nothing of a choice made for the other view (panels added or removed since) applies here: what was detected.
     if (chosen.length || !d.panel_modules.length) return chosen;
   }
-  return d.home ? groups[0].modules : [...EH_MODULE_GROUPS[0].modules, ...(d.utility_meters ? ['meters'] : []), 'usages'];
+  const found = d.home ? groups[0].modules : [...EH_MODULE_GROUPS[0].modules, ...(d.utility_meters ? ['meters'] : []), 'planner', 'usages'];
+  // The Planner needs a price for the hours ahead.
+  return found.filter((key) => key !== 'planner' || d.planner?.slots.length);
 };
 
 /** What Settings > Modules shows: the groups and their modules in the order of the tabs, those turned off last. */
