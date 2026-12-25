@@ -163,6 +163,30 @@ def test_the_month_that_ended_waits_for_its_last_days():
     assert next(r for r in rows[3] if r["m"] == "2026-10")["water"][0] == 9.3
 
 
+@pytest.mark.parametrize("lag", [2, 3])
+def test_the_total_of_the_month_waits_for_the_supplier_too(lag: int):
+    history, _, snap = _late(lag, NOW.replace(day=2))
+    for n in range(420):
+        history.day(NOW.date() - timedelta(days=n)).update({"import": 10.0, "import_eur": 2.0, "load": 10.0})
+    months = snap({"tariff": {"import": 0.2}, "budget": {"total": 90}})["months"]
+    row = next(r for r in months["rows"] if r["m"] == "2026-11")
+    report = months["report"]
+    assert row["electricity"] == [300.0, 60.0]
+    if lag == 2:
+        assert (row["eur"], report["over"], report["change"]) == (102.0, 12.0, 0.0)
+        return
+    # 60 for the electricity alone would read as 30 under the budget.
+    assert (row["eur"], report["eur"], report["over"], report["change"]) == (None, None, None, None)
+    assert [k["kind"] for k in report["kinds"]] == ["electricity"]
+
+
+def test_a_cost_never_read_is_not_free():
+    history, _, snap = _late(3, NOW.replace(day=1))
+    assert snap()["utilities"]["items"][0]["eur"] == 0
+    history.meter_costs = {}
+    assert snap()["utilities"]["items"][0]["eur"] is None
+
+
 async def test_the_statistics_of_the_supplier_are_read(hass: HomeAssistant):
     await hass.config.async_set_time_zone("Europe/Paris")
     source = {"type": "water", "stat_energy_from": "supplier:meter", "stat_cost": "supplier:cost"}
