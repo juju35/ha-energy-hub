@@ -7,6 +7,7 @@
 
 ### Fixes
 - Home Assistant no longer freezes, one core at 100 %, when the cycle of a machine ends with the **Uses** tab turned on (#121).
+- Water and gas are no longer counted twice after a meter read live is replaced by the statistics of a supplier: the days both know take the supplier's value. The totals were too high and could raise false alerts (#122).
 
 ## 2.1.0 - 2026-12-26
 
