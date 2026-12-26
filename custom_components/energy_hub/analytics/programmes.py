@@ -35,13 +35,12 @@ def profile(trace: Sequence[tuple[float, float]], start: float, end: float) -> l
     energy = [0.0] * PARTS
     for i, (since, kw) in enumerate(trace):
         until = min(trace[i + 1][0] if i + 1 < len(trace) else end, end)
-        t = max(since, start)
-        while t < until - 1e-6:
-            part = min(int((t - start) / width + 1e-9), PARTS - 1)
-            stop = until if part == PARTS - 1 else min(start + (part + 1) * width, until)
-            energy[part] += kw * (stop - t)
-            t = stop
-    return [round(e / width, 3) for e in energy]
+        # Counted in parts, over a known range of them: stepping from one edge to the next in epoch seconds can stay on
+        # an edge for ever, as they round to 0.2 µs.
+        first, last = max((since - start) / width, 0.0), min((until - start) / width, float(PARTS))
+        for part in range(int(first), min(int(last) + 1, PARTS)):
+            energy[part] += kw * max(min(last, part + 1) - max(first, part), 0.0)
+    return [round(e, 3) for e in energy]
 
 
 def _build_up(curve: Sequence[float]) -> list[float]:

@@ -50,6 +50,21 @@ def test_the_profile_keeps_the_energy() -> None:
     assert profile([], 0, 60) == [] == profile([(0, 1)], 5, 5)
 
 
+def test_the_profile_ends_with_epoch_times() -> None:
+    """Edges of parts that fall between two floats froze Home Assistant (#121)."""
+    rng = random.Random(1)
+    for _ in range(2000):
+        start = 1798280000 + rng.random() * 1e5
+        end = start + rng.uniform(300, 7200)
+        half = (start + end) / 2
+        assert profile([(start, 1.0)], start, end) == [1.0] * PARTS
+        # Readings from before the start and after the end only count for what is inside.
+        trace = [(start - 60, 1.0), (half, 2.0), (end + 60, 9.0)]
+        assert profile(trace, start, end) == pytest.approx([1.0] * (PARTS // 2) + [2.0] * (PARTS // 2), abs=0.002)
+    # A cycle shorter than what a float tells apart
+    assert len(profile([(start, 1.0)], start, start + 1e-6)) == PARTS
+
+
 def test_programmes_are_told_apart_and_learnt() -> None:
     known = []
     for seed in range(5):

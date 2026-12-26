@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1 - 2026-12-26
+
+### Fixes
+- Home Assistant no longer freezes, one core at 100 %, when the cycle of a machine ends with the **Uses** tab turned on (#121).
+
 ## 2.1.0 - 2026-12-26
 
 ### Features
