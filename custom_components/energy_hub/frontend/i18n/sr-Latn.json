@@ -784,8 +784,8 @@
     "next_sync": "Sledeća: {d}",
     "sync_again": "Ponovo moguće: {d}",
     "sync_failed": "Poslednja sinhronizacija nije uspela.",
-    "sync_reauth": "Prijavite se ponovo u podešavanjima integracije svog dobavljača.",
-    "sync_hint": "Traži od dobavljača najnovija očitavanja, koja često kasne nekoliko dana."
+    "sync_reauth": "Prijavite se ponovo u podešavanjima integracije svog snabdevača.",
+    "sync_hint": "Traži od snabdevača najnovija očitavanja, koja često kasne nekoliko dana."
   },
   "iv": {
     "next": "Sledeća uplata",
@@ -802,7 +802,7 @@
     "bill": "Poslednji račun za vodu",
     "issued": "Izdat {d}",
     "billed": "Fakturisana količina",
-    "index": "Fakturisano stanje",
+    "index": "Fakturisano stanje brojila",
     "price": "Prosečna cena, sve uključeno",
     "variable": "Cena bez pretplate",
     "volume_gap": "Očitavanja minus fakturisana količina",

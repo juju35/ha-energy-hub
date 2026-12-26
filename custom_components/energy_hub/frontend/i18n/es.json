@@ -784,8 +784,8 @@
     "next_sync": "Próxima: {d}",
     "sync_again": "Posible de nuevo: {d}",
     "sync_failed": "La última sincronización falló.",
-    "sync_reauth": "Vuelva a iniciar sesión en los ajustes de la integración de su proveedor.",
-    "sync_hint": "Pide a su proveedor las últimas lecturas, a menudo publicadas con unos días de retraso."
+    "sync_reauth": "Vuelva a iniciar sesión en los ajustes de la integración de su compañía.",
+    "sync_hint": "Pide a su compañía las últimas lecturas, a menudo publicadas con unos días de retraso."
   },
   "iv": {
     "next": "Próximo pago",
@@ -802,7 +802,7 @@
     "bill": "Última factura de agua",
     "issued": "Emitida el {d}",
     "billed": "Volumen facturado",
-    "index": "Índice facturado",
+    "index": "Lectura facturada",
     "price": "Precio medio, todo incluido",
     "variable": "Precio sin la cuota fija",
     "volume_gap": "Lecturas menos volumen facturado",

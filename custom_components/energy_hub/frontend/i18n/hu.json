@@ -791,7 +791,7 @@
     "next": "Következő fizetés",
     "no_next": "Nincs közelgő fizetés",
     "plan": "Vízdíjrészletek",
-    "paid": "{a} fizetve ennyiből: {b}",
+    "paid": "Fizetve: {a} / {b}",
     "confirmed": "Megerősített fizetések",
     "left": "Hátralévő",
     "schedule": "Fizetési ütemterv",

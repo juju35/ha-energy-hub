@@ -798,7 +798,7 @@
     "s_paid": "Betald",
     "s_upcoming": "Kommande",
     "s_unconfirmed": "Ej bekräftad",
-    "s_excluded": "Avbruten eller nekad",
+    "s_excluded": "Annullerad eller nekad",
     "bill": "Senaste vattenräkningen",
     "issued": "Utfärdad {d}",
     "billed": "Fakturerad volym",

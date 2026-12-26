@@ -802,7 +802,7 @@
     "bill": "Zadnji račun za vodo",
     "issued": "Izdan {d}",
     "billed": "Zaračunana količina",
-    "index": "Zaračunano stanje",
+    "index": "Zaračunano stanje števca",
     "price": "Povprečna cena, vse vključeno",
     "variable": "Cena brez naročnine",
     "volume_gap": "Odčitki minus zaračunana količina",

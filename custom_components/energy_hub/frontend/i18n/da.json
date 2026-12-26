@@ -793,7 +793,7 @@
     "plan": "Rater for vand",
     "paid": "{a} betalt af {b}",
     "confirmed": "Bekræftede betalinger",
-    "left": "Mangler",
+    "left": "Resterer",
     "schedule": "Betalingsplan",
     "s_paid": "Betalt",
     "s_upcoming": "Kommende",
