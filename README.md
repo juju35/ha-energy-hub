@@ -116,6 +116,7 @@ Showers, baths, meals, laundry: recognised from the meters and the metering plug
 <a href="https://www.home-assistant.io/integrations/victron_gx"><img src="https://brands.home-assistant.io/victron_gx/icon.png" alt="Victron" height="40"></a>
 <a href="https://github.com/Phil-0805/hoymiles-home-assistant"><img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/hoymiles.png" alt="Hoymiles" height="40"></a>
 <a href="https://www.home-assistant.io/integrations/forecast_solar"><img src="https://brands.home-assistant.io/forecast_solar/icon.png" alt="Forecast.Solar" height="40"></a>
+<a href="https://github.com/damien51/ha-veolia-compteur"><img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/veolia_compteur.png" alt="Veolia Compteur" height="40"></a>
 </p>
 
 Each integration below is detected automatically.
@@ -152,7 +153,7 @@ Each integration below is detected automatically.
 | [EDF Zen Flex](https://github.com/AuroreVgn/edf-zen-flex) | | tariff | | eco / sobriety day |
 | [My EcoWatt by RTE](https://github.com/kamaradclimber/rte-ecowatt), [EcoWatt](https://github.com/adetante/ha-ecowatt), [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_import) (MQTT) | | | | EcoWatt: tense hours of the grid (view without solar) |
 | Water and gas meters of the [Energy dashboard](https://www.home-assistant.io/docs/energy/) | | | | index, daily use, cost (view without solar) |
-| [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur) (with its statistics in the Energy dashboard) | | | | water index, forecasts of the month, leak, high use, absence and overdue reading alerts |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/veolia_compteur.png" alt="" width="16"> [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur) (with its statistics in the Energy dashboard) | | | | water index, forecasts of the month and the year, leak, high use, absence and overdue reading alerts, bills and instalments, synchronisation |
 | Any weather station with an irradiance sensor (<img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/ecowitt.png" alt="" width="16"> [Ecowitt](https://www.home-assistant.io/integrations/ecowitt), <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/weatherflow.png" alt="" width="16"> [WeatherFlow](https://www.home-assistant.io/integrations/weatherflow)…) | irradiance | | | |
 | Any <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/home_assistant.png" alt="" width="16"> [weather](https://www.home-assistant.io/integrations/weather) entity (Météo-France, Met.no, OpenWeatherMap…) | cloud cover | | | |
 
