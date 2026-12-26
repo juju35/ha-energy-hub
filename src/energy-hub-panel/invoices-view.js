@@ -79,12 +79,13 @@ export const ehInvoices = (p) => {
 export const ehLoadInvoices = async (p) => {
   const st = (p._invoices ??= {});
   const key = p._data.generated.slice(0, 13);
-  if (st.key === key) return;
+  // Not loaded yet: asked again with the next snapshot, not in an hour.
+  if (st.key === key || st.failed === p._data.generated) return;
   st.key = key;
   try {
-    Object.assign(st, { meters: (await p._hass.callWS({ type: 'energy_hub/invoices' })).meters, error: null });
+    Object.assign(st, { meters: (await p._hass.callWS({ type: 'energy_hub/invoices' })).meters, error: null, failed: null });
   } catch (err) {
-    st.error = err?.message || String(err);
+    Object.assign(st, { error: err?.message || String(err), failed: p._data.generated, key: undefined });
   }
   if (p._tab === 'budget' || p._tab === 'finances') p._softRender();
 };

@@ -835,3 +835,25 @@ test('the synchronisation: its hours, a button, what went wrong', async () => {
     }
   }
 });
+
+test('the statistics and the bills refused while Energy Hub starts are asked again with the next snapshot', async () => {
+  for (const [load, state, tab, answer] of [[E.ehLoadStats, '_stats', 'meters', meterDays], [E.ehLoadInvoices, '_invoices', 'budget', bills]]) {
+    const p = panel('home');
+    let calls = 0;
+    let ready = false;
+    p._tab = tab;
+    p._softRender = () => {};
+    p._hass.user = { is_admin: true };
+    p._hass.callWS = async () => { calls += 1; if (!ready) throw new Error('Energy Hub is not loaded'); return structuredClone(answer); };
+    await load(p);
+    await load(p);
+    assert.equal(calls, 1, 'once for each snapshot');
+    assert.equal(p[state].error, 'Energy Hub is not loaded');
+    ready = true;
+    p._data.generated = p._data.generated.replace(/:\d\d(?=[.+Z-]|$)/, ':59');
+    await load(p);
+    await load(p);
+    assert.equal(calls, 2);
+    assert.equal(p[state].error, null);
+  }
+});

@@ -51,7 +51,7 @@ class Profile:
     same_hardware: list[str] = field(default_factory=list)
     # The roles not found by entity id are looked for in the unique ids, the same in every language.
     by_unique_id: bool = False
-    # The entities beside a meter known by its statistics: ``statistic`` (its group is the subscription), ``entities``
+    # The entities beside a meter known by its statistics: ``statistic`` (its group is the subscription), ``entities``,
     # ``invoices`` and ``sync`` (what each is: the end of its unique id) and ``attributes`` (names tried in turn).
     supplier: dict[str, Any] = field(default_factory=dict)
 
@@ -63,8 +63,11 @@ def _patterns(section: dict[str, list[str]] | None) -> dict[str, list[re.Pattern
 def _supplier_spec(raw: dict[str, Any] | None) -> dict[str, Any]:
     if not raw:
         return {}
+    statistic = re.compile(raw["statistic"])
+    if not statistic.groups:
+        raise ValueError("supplier: statistic needs a group, the subscription")
     return {
-        "statistic": re.compile(raw["statistic"]),
+        "statistic": statistic,
         "entities": dict(raw["entities"]),
         "invoices": dict(raw.get("invoices") or {}),
         "sync": dict(raw.get("sync") or {}),
@@ -90,7 +93,7 @@ def _read_profiles(directory: Path, strict: bool) -> list[Profile]:
     for path in sorted(directory.glob("*.yaml")):
         try:
             profiles.append(_profile(path))
-        except (OSError, yaml.YAMLError, KeyError, TypeError, AttributeError, re.error) as err:
+        except (OSError, yaml.YAMLError, KeyError, TypeError, ValueError, AttributeError, re.error) as err:
             if strict:
                 raise
             _LOGGER.warning("Energy Hub: user profile %s skipped: %s", path, err)

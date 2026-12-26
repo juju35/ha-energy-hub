@@ -93,6 +93,13 @@ def _number(state: State | None) -> float | None:
         return None
 
 
+def _finite(value: Any) -> float | None:
+    """The number an attribute of another integration gives; None for a text, NaN or nothing."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value if math.isfinite(value) else None
+
+
 # A state of health above this (%) is not one: a capacity in Wh read by mistake (10240 for a 10.24 kWh BYD, #47).
 SOH_MAX = 110.0
 
@@ -234,6 +241,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # When the statistics of the meters were last read, and the days before the history's with what they answer to.
         self._meters_read_at: datetime | None = None
         self._older_days: tuple[tuple[Any, ...], recorder_history.OlderDays] | None = None
+        # Several panels asking together read the recorder once.
+        self._older_lock = asyncio.Lock()
         # Set at unload: a rebuild finishing afterwards must not save over the reloaded entry's history.
         self.closed = False
 
@@ -318,6 +327,10 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         synchronised are read first, without waiting for the next hour."""
         if self.demo or "recorder" not in self.hass.config.components:
             return None
+        async with self._older_lock:
+            return await self._async_older_meter_days()
+
+    async def _async_older_meter_days(self) -> recorder_history.OlderDays | None:
         inst = self.installation
         syncs = [self.hass.states.get(s.sync["last"]) for s in inst.suppliers.values() if "last" in s.sync]
         synced = [state.last_changed for state in syncs if state]
@@ -757,22 +770,31 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _suppliers(self) -> dict[str, dict[str, Any]]:
         """What the suppliers' integrations say of their meters: numbers (the volumes in m³), and for each alert the
-        attributes it gives when it is raised, False when it is not."""
+        attributes it gives when it is raised, False when it is not. One turned off is never raised, so that it does not
+        hide the others that tell the same days."""
         out: dict[str, dict[str, Any]] = {}
+        muted = self.muted if self.installation.suppliers else set()
         for statistic_id, source in self.installation.suppliers.items():
             values = out[statistic_id] = {}
+            limits = source.attributes.get("limit", [])
             for what, entity_id in source.entities.items():
                 state = self.hass.states.get(entity_id)
                 if entity_id.startswith("binary_sensor."):
                     if state is not None and state.state in ("on", "off"):
-                        values[what] = state.state == "on" and {
-                            name: next((v for k in keys if (v := state.attributes.get(k)) is not None), None)
-                            for name, keys in source.attributes.items()
-                        }
-                        limit = next((state.attributes.get(k) for k in source.attributes.get("limit", [])), None)
-                        if what == "high_use" and isinstance(limit, (int, float)):
+                        values[what] = (
+                            state.state == "on"
+                            and what not in muted
+                            and {
+                                name: next(
+                                    (v for k in keys if (v := _finite(state.attributes.get(k))) is not None), None
+                                )
+                                for name, keys in source.attributes.items()
+                            }
+                        )
+                        limit = next((v for k in limits if (v := _finite(state.attributes.get(k))) is not None), None)
+                        if what == "high_use" and limit is not None:
                             values["high_limit"] = limit / 1000
-                elif (value := _number(state)) is not None:
+                elif (value := _finite(_number(state))) is not None:
                     unit = state.attributes.get("unit_of_measurement")
                     values[what] = value * VOLUME_FACTORS.get(unit, 1.0)
         return out

@@ -103,7 +103,9 @@ def supplier_year(inst: Installation, reading: Reading | None, kind: str) -> dic
     }
 
 
-def _supplier_alerts(inst: Installation, reading: Reading | None, kind: str) -> list[dict[str, Any]]:
+def _supplier_alerts(
+    history: History, inst: Installation, reading: Reading | None, kind: str, today: date
+) -> list[dict[str, Any]]:
     """The alerts the supplier's integration raises, with its own thresholds."""
     out = []
     said = _said(inst, reading, kind)
@@ -116,8 +118,13 @@ def _supplier_alerts(inst: Installation, reading: Reading | None, kind: str) -> 
             told = values[key]
             alert = {"kind": key, "severity": "info" if key == "late_reading" else "warning", "energy": kind}
             alert["days"] = told.get("days")
-            if key == "late_reading" and (delay := values.get("delay")) is not None:
-                alert["days"] = round(delay)
+            if key == "late_reading":
+                # Its delay entity may be turned off: the last day published tells it too.
+                delay, last = values.get("delay"), last_reading(history, inst, kind)
+                if delay is not None:
+                    alert["days"] = round(delay)
+                elif last:
+                    alert["days"] = (today - date.fromisoformat(last)).days
             if (limit := told.get("limit")) is not None:
                 alert["usual"] = f"{limit:.0f} L"
             if len(said) > 1:
@@ -343,7 +350,7 @@ def _utility(
         "unusual": _unusual(history, inst, kind, today),
         "by_meter": _by_meter(history, inst, kind, month),
         # The alerts its integration raises, and those it can.
-        "supplier": _supplier_alerts(inst, reading, kind),
+        "supplier": _supplier_alerts(history, inst, reading, kind, today),
         "supplier_rules": [k for k in SUPPLIER_ALERTS if any(k in s for s in _said(inst, reading, kind))],
     }
     if kind == "water":

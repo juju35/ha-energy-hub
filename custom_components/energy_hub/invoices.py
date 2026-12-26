@@ -6,6 +6,7 @@ sensor and no history, and a user kept from these entities still opens the panel
 
 from __future__ import annotations
 
+import math
 from datetime import date, timedelta
 from typing import Any
 
@@ -22,14 +23,26 @@ REFERENCE = "reference_total"
 STATUSES = ("paid", "upcoming", "unconfirmed", "excluded")
 
 
-def _value(state: State | None) -> float | str | None:
-    """A number, a date or a word; None while the entity has no value."""
+DATES = ("next_payment_date", "invoice_date", "billed_start", "billed_end")
+WORDS = ("forecast_price_source",)
+
+
+def _finite(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _value(what: str, state: State | None) -> float | str | None:
+    """A date, a word or a number, as ``what`` calls for; None when the entity gives something else or nothing."""
     if state is None or state.state in ("unknown", "unavailable", ""):
         return None
-    try:
-        return float(state.state)
-    except ValueError:
-        return state.state
+    if what in DATES:
+        day = dt_util.parse_date(state.state)
+        return day.isoformat() if day else None
+    return state.state if what in WORDS else _finite(state.state)
 
 
 def _schedule(state: State | None) -> list[list[Any]]:
@@ -38,8 +51,10 @@ def _schedule(state: State | None) -> list[list[Any]]:
     out = []
     for row in rows if isinstance(rows, list) else []:
         try:
-            day, amount, status = date.fromisoformat(row["date"]), float(row["amount"]), row["status"]
+            day, amount, status = date.fromisoformat(row["date"]), _finite(row["amount"]), row["status"]
         except (KeyError, TypeError, ValueError):
+            continue
+        if amount is None:
             continue
         out.append([day.isoformat(), amount, status if status in STATUSES else "unconfirmed"])
     return sorted(out)
@@ -50,7 +65,7 @@ def payload(hass: HomeAssistant, inst: Installation) -> list[dict[str, Any]]:
     meters = []
     for statistic_id, source in inst.suppliers.items():
         states = {what: hass.states.get(entity_id) for what, entity_id in source.invoices.items()}
-        values = {what: _value(state) for what, state in states.items()}
+        values = {what: _value(what, state) for what, state in states.items()}
         if all(v is None for v in values.values()):
             continue
         said = {what: state.attributes for what, state in states.items() if state is not None}
@@ -61,7 +76,7 @@ def payload(hass: HomeAssistant, inst: Installation) -> list[dict[str, Any]]:
                 "schedule": _schedule(states.get("plan_total")),
                 # The figures the integration could only estimate, and last year's totals over the same periods.
                 "estimated": [what for what, a in said.items() if a.get(QUALITY) not in (None, "confirmed")],
-                "references": {what: a[REFERENCE] for what, a in said.items() if a.get(REFERENCE)},
+                "references": {what: v for what, a in said.items() if (v := _finite(a.get(REFERENCE)))},
             }
         )
     return meters

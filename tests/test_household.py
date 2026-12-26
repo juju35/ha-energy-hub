@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -276,6 +277,7 @@ async def test_a_subscription_of_another_portal_is_found(hass: HomeAssistant):
 async def test_what_the_entities_say_is_read(hass: HomeAssistant):
     coordinator = EnergyHubCoordinator.__new__(EnergyHubCoordinator)
     coordinator.hass, coordinator.installation = hass, _veolia(hass)
+    coordinator.cfg, coordinator.config_entry = parse({}), MockConfigEntry(domain="energy_hub")
     hass.states.async_set("sensor.veolia_index", "412.5", {"unit_of_measurement": "m³"})
     hass.states.async_set("sensor.veolia_forecast_month", "9500", {"unit_of_measurement": "L"})
     hass.states.async_set("sensor.veolia_forecast_month_cost", "unknown")
@@ -293,6 +295,38 @@ async def test_what_the_entities_say_is_read(hass: HomeAssistant):
             "high_limit": 0.6,
         }
     }
+
+
+async def test_an_alert_turned_off_hides_no_other_and_odd_values_are_left_out(hass: HomeAssistant):
+    coordinator = EnergyHubCoordinator.__new__(EnergyHubCoordinator)
+    coordinator.hass, coordinator.installation = hass, _veolia(hass)
+    coordinator.cfg = parse({})
+    coordinator.config_entry = MockConfigEntry(domain="energy_hub", options={"mute_alerts": ["suspected_leak"]})
+    hass.states.async_set("sensor.veolia_reading_delay", "nan")
+    hass.states.async_set("sensor.veolia_index", "inf")
+    hass.states.async_set("binary_sensor.veolia_suspected_leak", "on", {"seuil_l": 450, "jours_requis": 3})
+    hass.states.async_set("binary_sensor.veolia_high_usage", "on", {"seuil_l": "600", "jours_requis": float("nan")})
+    said = coordinator._suppliers()[VEOLIA]
+    assert said == {"suspected_leak": False, "high_use": {"limit": None, "days": None}}
+    history, inst, _ = _late(3)
+    reading = Reading(t=NOW.timestamp(), suppliers={"supplier:meter": said})
+    snap = build_snapshot(history, inst, parse(None), reading, NOW)
+    assert "high_use" in _alerts(snap)
+    # The switch of the alert turned off stays in Settings.
+    assert "suspected_leak" in snap["utilities"]["items"][0]["supplier_rules"]
+
+
+def test_a_late_reading_counts_its_days_without_the_delay_entity():
+    said = {"late_reading": {"limit": None, "days": None}}
+    assert _alerts(_supplied(**said))["late_reading"]["days"] == 3
+    assert _alerts(_supplied(**said, delay=6.0))["late_reading"]["days"] == 6
+
+
+def test_a_supplier_profile_without_the_subscription_is_skipped(tmp_path, caplog):
+    text = "name: Mine\nplatform: mine\nsupplier:\n  statistic: '^mine:water$'\n  entities: {index: index}\n"
+    (tmp_path / "mine.yaml").write_text(text, encoding="utf-8")
+    assert "mine" not in {p.key for p in load_profiles(user_directory=tmp_path)}
+    assert "supplier: statistic needs a group" in caplog.text
 
 
 def _supplied(yaml: dict | None = None, spike: float = 0.3, **said) -> dict:
@@ -415,6 +449,14 @@ async def test_the_bills_are_read_apart(hass: HomeAssistant):
         ["2027-01-08", 52.0, "upcoming"],
     ]
     assert (meter["estimated"], meter["references"]) == (["invoiced_year"], {"invoiced_year": 601.2})
+    # What is not a day or a number never reaches the panel, which could not draw it.
+    hass.states.async_set("sensor.veolia_next_payment_date", "soon")
+    hass.states.async_set("sensor.veolia_next_payment", "nan")
+    hass.states.async_set("sensor.veolia_invoiced_year", "624.76", {"reference_total": "a lot"})
+    hass.states.async_set("sensor.veolia_plan_total", "156", {"schedule": [{**rows[0], "amount": "nan"}]})
+    (meter,) = invoices.payload(hass, inst)
+    assert (meter["next_payment"], meter["next_payment_date"]) == (None, None)
+    assert (meter["references"], meter["schedule"]) == ({}, [])
     hass.states.async_set("sensor.veolia_plan_total", "156", {"schedule": None})
     assert invoices.payload(hass, inst)[0]["schedule"] == []
 
@@ -503,6 +545,7 @@ async def test_a_synchronisation_is_read_at_once_and_the_past_once_a_day(hass: H
     hub.hass, hub.cfg, hub.installation, hub.history = hass, parse({}), _veolia(hass), History()
     hub.history.meter_days = {"water": {_day(1): 0.3}}
     hub._older_days, hub._meters_read_at = None, dt_util.utcnow()
+    hub._older_lock = asyncio.Lock()
     assert await hub.async_older_meter_days() is None  # no recorder
     hass.config.components.add("recorder")
     recorder = SimpleNamespace(async_block_till_done=AsyncMock())
@@ -512,8 +555,9 @@ async def test_a_synchronisation_is_read_at_once_and_the_past_once_a_day(hass: H
         patch.object(recorder_history, "async_read_meter_statistics", AsyncMock(return_value={})) as latest,
         patch.object(recorder_history, "async_read_older_days", AsyncMock(return_value=older)) as past,
     ):
-        assert await hub.async_older_meter_days() is older
-        assert await hub.async_older_meter_days() is older
+        # Two panels opened together read the recorder once.
+        both = await asyncio.gather(hub.async_older_meter_days(), hub.async_older_meter_days())
+        assert both == [older, older]
         assert (latest.await_count, past.await_count) == (0, 1)
         hass.states.async_set("sensor.veolia_last_sync", dt_util.utcnow().isoformat())
         await hub.async_older_meter_days()

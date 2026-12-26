@@ -267,12 +267,13 @@ const ehCurrency = (p) => new Intl.NumberFormat(p._locale, { style: 'currency', 
 export const ehLoadStats = async (p) => {
   const st = ehStatState(p);
   const key = `${p._data.generated.slice(0, 13)}|${JSON.stringify((p._data.home ?? p._data.household)?.meters.map((m) => m.last))}`;
-  if (st.key === key) return;
+  // Refused or not loaded yet: asked again with the next snapshot, not in an hour.
+  if (st.key === key || st.failed === p._data.generated) return;
   st.key = key;
   try {
-    Object.assign(st, { answer: await p._hass.callWS({ type: 'energy_hub/meter_days' }), error: null });
+    Object.assign(st, { answer: await p._hass.callWS({ type: 'energy_hub/meter_days' }), error: null, failed: null });
   } catch (err) {
-    st.error = err?.message || String(err);
+    Object.assign(st, { error: err?.message || String(err), failed: p._data.generated, key: undefined });
   }
   if (p._tab === 'meters') p._softRender();
 };
@@ -285,7 +286,7 @@ export const ehSyncMeter = async (p, button) => {
   p._render();
   try {
     await p._hass.callService('button', 'press', { entity_id: button }, undefined, false);
-    st.key = null;
+    Object.assign(st, { key: null, failed: null });
   } catch (err) {
     st.syncError = { [button]: err?.message || String(err) };
   }
