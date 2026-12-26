@@ -777,7 +777,15 @@
     "changes": "Veränderungen",
     "day": "Tag",
     "expected": "Dieses Jahr erwartet",
-    "spread": "Die Grundgebühr ist auf die Tage des Monats verteilt."
+    "spread": "Die Grundgebühr ist auf die Tage des Monats verteilt.",
+    "sync": "Jetzt synchronisieren",
+    "syncing": "Synchronisierung…",
+    "last_sync": "Letzte Synchronisierung: {d}",
+    "next_sync": "Nächste: {d}",
+    "sync_again": "Wieder möglich: {d}",
+    "sync_failed": "Die letzte Synchronisierung ist fehlgeschlagen.",
+    "sync_reauth": "Melden Sie sich in den Einstellungen der Integration Ihres Versorgers neu an.",
+    "sync_hint": "Fragt Ihren Versorger nach den neuesten Ablesungen, die oft einige Tage später erscheinen."
   },
   "iv": {
     "next": "Nächste Zahlung",

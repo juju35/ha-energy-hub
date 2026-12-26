@@ -17,6 +17,11 @@ supplier:
     high_use: high_usage
     away_use: away_usage
     late_reading: reading_overdue
+  # When it last asked for the readings and will next, and the button that asks now.
+  sync:
+    last: last_sync
+    next: next_sync
+    button: refresh
   # Its bills and instalments, when its option "Factures et mensualisation" is on: for administrators only.
   invoices:
     next_payment: next_payment

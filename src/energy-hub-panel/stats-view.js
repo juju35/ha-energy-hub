@@ -1,7 +1,7 @@
 // ── Statistics of the water and the gas ──
 // The weeks, months and years of a meter, back to the first day known, with what they are compared to; then its
 // averages, its records and its changes. Drawn from the days asked when the Meters tab opens (`energy_hub/meter_days`).
-import { EH_AMBER, EH_BLUE, EH_RED, EH_VIOLET, ehEsc, ehTicks } from "./colours-helpers.js";
+import { EH_AMBER, EH_BLUE, EH_RED, EH_VIOLET, ehEsc, ehInk, ehTicks } from "./colours-helpers.js";
 import { ehSigned, ehVolume } from "./energies-view.js";
 
 const EH_MS_DAY = 864e5;
@@ -190,6 +190,31 @@ const ehStatDay = (p, s, w, st) => {
   return `<div class="readout"><b>${ehEsc(ehSpell(p, b.at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</b><strong>${ehEsc(ehVolume(p, b.used, s.unit))}</strong>${b.eur != null ? `<strong>${ehEsc(p._eur(b.eur))}</strong>` : ''}${past}</div>`;
 };
 
+const ehSyncTime = (p, iso) => {
+  const at = new Date(iso);
+  const time = { hour: '2-digit', minute: '2-digit' };
+  return at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString(p._locale, time) : at.toLocaleString(p._locale, { day: 'numeric', month: 'short', ...time });
+};
+
+/** When the supplier's integration last asked for the readings and will next, and a button to ask now. They are read
+ *  from Home Assistant itself: a user kept from these entities does not see them. */
+const ehSync = (p, s, st) => (s.sync || []).map((m) => {
+  const state = (key) => {
+    const found = p._hass?.states?.[m[key]];
+    return found && found.state !== 'unavailable' ? found : null;
+  };
+  const [last, next, button] = ['last', 'next', 'button'].map(state);
+  if (!last && !button) return '';
+  const moment = (from, key) => (from && !Number.isNaN(Date.parse(from.state)) ? p._t(key, { d: ehSyncTime(p, from.state) }) : '');
+  const { sync_status: status, manual_available_at: again } = last?.attributes || {};
+  const wait = again && Date.parse(again) > Date.now();
+  const busy = st.syncing === m.button;
+  const words = [s.sync.length > 1 ? m.name : '', moment(last, 'st.last_sync'), moment(next, 'st.next_sync'), wait && !busy ? p._t('st.sync_again', { d: ehSyncTime(p, again) }) : ''].filter(Boolean).join(' · ');
+  const wrong = st.syncError?.[m.button] || (['reauth', 'failed'].includes(status) ? p._t(`st.sync_${status}`) : '');
+  const press = button ? `<div class="seg gap"><button data-stat-sync="${ehEsc(m.button)}" title="${ehEsc(p._t('st.sync_hint'))}"${busy || wait || status === 'reauth' ? ' disabled' : ''}>${ehEsc(p._t(busy ? 'st.syncing' : 'st.sync'))}</button></div>` : '';
+  return `<div class="hint gap">${ehEsc(words)}</div>${wrong ? `<div class="hint" style="color:${ehInk(EH_AMBER)}" role="status">${ehEsc(wrong)}</div>` : ''}${press}`;
+}).join('');
+
 const ehStatTiles = (p, s) => {
   const f = ehMeterStats(s);
   const row = (label, value) => `<div class="split"><span>${ehEsc(label)}</span><b>${ehEsc(value)}</b></div>`;
@@ -233,7 +258,7 @@ export const ehStatistics = (p) => {
   const change = w.change != null ? `<span class="t3">${ehEsc(`${ehSigned(p, w.change)} · ${p._t(`st.ref_${w.ref}`)}`)}</span>` : '';
   const total = `<div class="alltop"><b>${ehEsc(ehVolume(p, w.used, s.unit))}</b>${w.eur != null ? `<span>${ehEsc(p._eur(w.eur))}</span>` : ''}${change}</div>`;
   const note = s.spread ? `<div class="hint">${ehEsc(p._t('st.spread'))}</div>` : '';
-  return wrap(`${p._box(p._t('st.title'), kinds.length > 1 ? '' : p._t(`hv.meter.${s.kind}`), `${tools}${nav}${total}${ehStatChart(p, chosen.eur ? s : { ...s, eur: null }, w, st)}${ehStatDay(p, s, w, st)}${note}`)}${ehStatTiles(p, s)}`);
+  return wrap(`${p._box(p._t('st.title'), kinds.length > 1 ? '' : p._t(`hv.meter.${s.kind}`), `${tools}${nav}${total}${ehStatChart(p, chosen.eur ? s : { ...s, eur: null }, w, st)}${ehStatDay(p, s, w, st)}${note}${ehSync(p, s, st)}`)}${ehStatTiles(p, s)}`);
 };
 
 const ehCurrency = (p) => new Intl.NumberFormat(p._locale, { style: 'currency', currency: p._data.currency || 'EUR' }).formatToParts(0).find((x) => x.type === 'currency').value;
@@ -250,6 +275,23 @@ export const ehLoadStats = async (p) => {
     st.error = err?.message || String(err);
   }
   if (p._tab === 'meters') p._softRender();
+};
+
+/** Asks the supplier's integration for its latest readings, then reads the days again. */
+export const ehSyncMeter = async (p, button) => {
+  const st = ehStatState(p);
+  if (st.syncing) return;
+  Object.assign(st, { syncing: button, syncError: null });
+  p._render();
+  try {
+    await p._hass.callService('button', 'press', { entity_id: button }, undefined, false);
+    st.key = null;
+  } catch (err) {
+    st.syncError = { [button]: err?.message || String(err) };
+  }
+  st.syncing = null;
+  if (st.key === null) await ehLoadStats(p);
+  else if (p._tab === 'meters') p._render();
 };
 
 /** Opens the day or the month of a bar. */
@@ -285,5 +327,6 @@ export const ehBindStats = (p, root) => {
   on('span', (span) => set({ span, day: null }));
   on('unit', (unit) => set({ eur: unit === 'eur' }));
   on('step', (by) => set({ day: null, back: { ...st.back, [st.span]: Number(by) ? Math.max(st.back[st.span] + Number(by), 0) : 0 } }));
+  on('sync', (button) => ehSyncMeter(p, button));
   on('bar', (at) => ehPickBar(p, Number(at)));
 };

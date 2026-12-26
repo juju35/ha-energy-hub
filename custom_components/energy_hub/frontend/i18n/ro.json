@@ -777,7 +777,15 @@
     "changes": "Variații",
     "day": "Zi",
     "expected": "Estimat anul acesta",
-    "spread": "Abonamentul este repartizat pe zilele lunii."
+    "spread": "Abonamentul este repartizat pe zilele lunii.",
+    "sync": "Sincronizează",
+    "syncing": "Se sincronizează…",
+    "last_sync": "Ultima sincronizare: {d}",
+    "next_sync": "Următoarea: {d}",
+    "sync_again": "Din nou posibil: {d}",
+    "sync_failed": "Ultima sincronizare a eșuat.",
+    "sync_reauth": "Conectați-vă din nou în setările integrării furnizorului dvs.",
+    "sync_hint": "Cere furnizorului ultimele citiri, publicate adesea cu câteva zile întârziere."
   },
   "iv": {
     "next": "Următoarea plată",

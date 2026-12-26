@@ -777,7 +777,15 @@
     "changes": "Variaciones",
     "day": "Día",
     "expected": "Previsto este año",
-    "spread": "La cuota fija se reparte entre los días del mes."
+    "spread": "La cuota fija se reparte entre los días del mes.",
+    "sync": "Sincronizar",
+    "syncing": "Sincronizando…",
+    "last_sync": "Última sincronización: {d}",
+    "next_sync": "Próxima: {d}",
+    "sync_again": "Posible de nuevo: {d}",
+    "sync_failed": "La última sincronización falló.",
+    "sync_reauth": "Vuelva a iniciar sesión en los ajustes de la integración de su proveedor.",
+    "sync_hint": "Pide a su proveedor las últimas lecturas, a menudo publicadas con unos días de retraso."
   },
   "iv": {
     "next": "Próximo pago",

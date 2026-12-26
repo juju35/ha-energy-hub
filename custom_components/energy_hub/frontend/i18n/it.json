@@ -777,7 +777,15 @@
     "changes": "Variazioni",
     "day": "Giorno",
     "expected": "Previsto quest’anno",
-    "spread": "La quota fissa è ripartita sui giorni del mese."
+    "spread": "La quota fissa è ripartita sui giorni del mese.",
+    "sync": "Sincronizza",
+    "syncing": "Sincronizzazione…",
+    "last_sync": "Ultima sincronizzazione: {d}",
+    "next_sync": "Prossima: {d}",
+    "sync_again": "Di nuovo possibile: {d}",
+    "sync_failed": "L’ultima sincronizzazione non è riuscita.",
+    "sync_reauth": "Accedi di nuovo nelle impostazioni dell’integrazione del tuo fornitore.",
+    "sync_hint": "Chiede al fornitore le ultime letture, spesso pubblicate con qualche giorno di ritardo."
   },
   "iv": {
     "next": "Prossimo pagamento",

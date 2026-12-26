@@ -777,7 +777,15 @@
     "changes": "Variações",
     "day": "Dia",
     "expected": "Previsto este ano",
-    "spread": "A assinatura é repartida pelos dias do mês."
+    "spread": "A assinatura é repartida pelos dias do mês.",
+    "sync": "Sincronizar",
+    "syncing": "A sincronizar…",
+    "last_sync": "Última sincronização: {d}",
+    "next_sync": "Próxima: {d}",
+    "sync_again": "Novamente possível: {d}",
+    "sync_failed": "A última sincronização falhou.",
+    "sync_reauth": "Inicie sessão novamente nas definições da integração do seu fornecedor.",
+    "sync_hint": "Pede ao seu fornecedor as últimas leituras, muitas vezes publicadas com alguns dias de atraso."
   },
   "iv": {
     "next": "Próximo pagamento",

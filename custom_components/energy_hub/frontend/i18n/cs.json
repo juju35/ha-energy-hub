@@ -777,7 +777,15 @@
     "changes": "Změny",
     "day": "Den",
     "expected": "Očekáváno letos",
-    "spread": "Stálý poplatek je rozložen na dny měsíce."
+    "spread": "Stálý poplatek je rozložen na dny měsíce.",
+    "sync": "Synchronizovat",
+    "syncing": "Synchronizace…",
+    "last_sync": "Poslední synchronizace: {d}",
+    "next_sync": "Další: {d}",
+    "sync_again": "Znovu možné: {d}",
+    "sync_failed": "Poslední synchronizace selhala.",
+    "sync_reauth": "Přihlaste se znovu v nastavení integrace svého dodavatele.",
+    "sync_hint": "Vyžádá od dodavatele nejnovější odečty, které často vycházejí s několikadenním zpožděním."
   },
   "iv": {
     "next": "Další platba",

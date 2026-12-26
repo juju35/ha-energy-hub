@@ -28,7 +28,7 @@ const context = {
   URL, URLSearchParams, console, Date, Intl, setTimeout,
 };
 vm.createContext(context);
-vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs, ehCsv, ehPayback, ehHomeMessage, ehSeries, ehStatPeriod, ehMeterStats, ehLoadStats, ehPickBar, ehLoadInvoices };`, context);
+vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs, ehCsv, ehPayback, ehHomeMessage, ehSeries, ehStatPeriod, ehMeterStats, ehLoadStats, ehPickBar, ehLoadInvoices, ehSyncMeter };`, context);
 const E = context.e;
 const I18N = new URL('../custom_components/energy_hub/frontend/i18n/', import.meta.url);
 for (const f of readdirSync(I18N)) E.EH_I18N[f.slice(0, -5)] = JSON.parse(readFileSync(new URL(f, I18N), 'utf8'));
@@ -798,4 +798,40 @@ test('the bills say what they know, and nothing of what they do not', async () =
   assert.doesNotMatch(bill, /Water instalments|year by year/);
   // No bill at all: nothing shows.
   assert.match(await show((_, answer) => { answer.meters = []; }), /data-invoices hidden><\/div>/);
+});
+
+test('the synchronisation: its hours, a button, what went wrong', async () => {
+  const [last, next, button] = ['sensor.last', 'sensor.next', 'button.sync'];
+  for (const lang of Object.keys(E.EH_I18N)) {
+    const p = panel('home', undefined, lang);
+    const kind = daily('2026-12-15', '2026-12-17', (k) => { k.sync = [{ name: 'Home', last, next, button }]; });
+    let asked = 0;
+    const pressed = [];
+    p._hass.callWS = async () => { asked += 1; return { today: '2026-12-17', kinds: [kind] }; };
+    p._hass.callService = async (...args) => { pressed.push(args.slice(0, 3)); };
+    const say = (attributes = {}) => { p._hass.states = { [last]: { state: '2026-12-17T09:05:00+00:00', attributes }, [next]: { state: '2026-12-17T15:05:00+00:00', attributes: {} }, [button]: { state: 'unknown', attributes: {} } }; };
+    const show = () => { const html = render(p, 'meters'); clean(html, lang); assert.doesNotMatch(html, />st\.\w+/); return html; };
+    await E.ehLoadStats(p);
+    // A user kept from the entities sees neither the hours nor the button.
+    assert.doesNotMatch(show(), /data-stat-sync/);
+    say();
+    assert.match(show(), /data-stat-sync="button\.sync" title="[^"]+">/);
+    await E.ehSyncMeter(p, button);
+    assert.equal(JSON.stringify(pressed), JSON.stringify([['button', 'press', { entity_id: button }]]));
+    assert.equal(asked, 2);
+    p._hass.callService = async () => { throw new Error('Wait 20 s'); };
+    await E.ehSyncMeter(p, button);
+    assert.equal(asked, 2);
+    assert.match(show(), /Wait 20 s/);
+    p._stats.syncError = null;
+    say({ sync_status: 'reauth' });
+    assert.match(show(), /data-stat-sync="button\.sync" title="[^"]+" disabled>/);
+    say({ sync_status: 'ok', manual_available_at: new Date(Date.now() + 6e4).toISOString() });
+    assert.match(show(), / disabled>/);
+    if (lang === 'en') {
+      assert.match(show(), /Last sync: .*Next sync: .*Possible again: /);
+      say({ sync_status: 'failed' });
+      assert.match(show(), /The last sync failed\./);
+    }
+  }
 });

@@ -777,7 +777,15 @@
     "changes": "Veranderingen",
     "day": "Dag",
     "expected": "Verwacht dit jaar",
-    "spread": "Het vastrecht is over de dagen van de maand verdeeld."
+    "spread": "Het vastrecht is over de dagen van de maand verdeeld.",
+    "sync": "Nu synchroniseren",
+    "syncing": "Synchroniseren…",
+    "last_sync": "Laatste synchronisatie: {d}",
+    "next_sync": "Volgende: {d}",
+    "sync_again": "Weer mogelijk: {d}",
+    "sync_failed": "De laatste synchronisatie is mislukt.",
+    "sync_reauth": "Meld u opnieuw aan in de instellingen van de integratie van uw leverancier.",
+    "sync_hint": "Vraagt uw leverancier om de nieuwste metingen, die vaak enkele dagen later verschijnen."
   },
   "iv": {
     "next": "Volgende betaling",

@@ -231,6 +231,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.sharing = SurplusSharing(hass, self)
         self.tracker = UsageTracker(hass, self, cfg.demo or bool(entry.options.get(CONF_USAGES)))
         self._rebuild_lock = asyncio.Lock()
+        # When the statistics of the meters were last read, and the days before the history's with what they answer to.
+        self._meters_read_at: datetime | None = None
+        self._older_days: tuple[tuple[Any, ...], recorder_history.OlderDays] | None = None
         # Set at unload: a rebuild finishing afterwards must not save over the reloaded entry's history.
         self.closed = False
 
@@ -296,14 +299,44 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         inst.meter_names = {e: state.name for e in meters if e and (state := self.hass.states.get(e))}
         self.installation = inst
         if inst.meter_statistics and "recorder" in self.hass.config.components:
-            try:
-                inst.meter_units = await recorder_history.async_read_meter_statistics(self.hass, self.history, inst)
-            except Exception:  # noqa: BLE001
-                _LOGGER.warning("Energy Hub: the water or gas statistics could not be read", exc_info=True)
+            await self._async_read_meters()
         elif not inst.meter_statistics:
             self.history.meter_days, self.history.meter_costs = {}, {}
         self._discovered_at = time.monotonic()
         self.tracker.watch()
+
+    async def _async_read_meters(self) -> None:
+        self._meters_read_at = dt_util.utcnow()
+        inst = self.installation
+        try:
+            inst.meter_units = await recorder_history.async_read_meter_statistics(self.hass, self.history, inst)
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("Energy Hub: the water or gas statistics could not be read", exc_info=True)
+
+    async def async_older_meter_days(self) -> recorder_history.OlderDays | None:
+        """The days of the meters before the history's, for the statistics. The readings a supplier's integration just
+        synchronised are read first, without waiting for the next hour."""
+        if self.demo or "recorder" not in self.hass.config.components:
+            return None
+        inst = self.installation
+        syncs = [self.hass.states.get(s.sync["last"]) for s in inst.suppliers.values() if "last" in s.sync]
+        synced = [state.last_changed for state in syncs if state]
+        if synced and self._meters_read_at and max(synced) > self._meters_read_at:
+            from homeassistant.components.recorder import get_instance  # noqa: PLC0415
+
+            # The integration hands its readings to the recorder, which writes them a moment later.
+            await get_instance(self.hass).async_block_till_done()
+            await self._async_read_meters()
+        first = recorder_history.first_days(self.history, inst)
+        # The past does not change: read once a day, or when the history starts on another day.
+        key = (dt_util.now().date(), first, inst.meter_statistics, inst.meter_costs)
+        if self._older_days is None or self._older_days[0] != key:
+            try:
+                self._older_days = (key, await recorder_history.async_read_older_days(self.hass, inst, first))
+            except Exception:  # noqa: BLE001
+                _LOGGER.warning("Energy Hub: the older water or gas statistics could not be read", exc_info=True)
+                return None
+        return self._older_days[1]
 
     def _capacity_from_energy_left(self, b: BatterySource, value: float | None, soc: float | None) -> float | None:
         """The capacity from a reading named "energy left": divided by the SoC when it is the energy left, as is

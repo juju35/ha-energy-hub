@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from unittest.mock import patch
+from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 import pytest
 import voluptuous as vol
@@ -222,6 +223,9 @@ def _veolia(hass: HomeAssistant, portal: str = "") -> Installation:
         ("binary_sensor", "high_usage"),
         ("binary_sensor", "away_usage"),
         ("binary_sensor", "reading_overdue"),
+        ("sensor", "last_sync"),
+        ("sensor", "next_sync"),
+        ("button", "refresh"),
     ):
         for subscription, name in ((f"{portal}123456", "veolia"), ("9123456", "other")):
             registry.async_get_or_create(
@@ -250,6 +254,13 @@ async def test_the_entities_beside_the_statistics_are_found(hass: HomeAssistant)
         "away_use": "binary_sensor.veolia_away_usage",
         "late_reading": "binary_sensor.veolia_reading_overdue",
     }
+    sync = {"last": "sensor.veolia_last_sync", "next": "sensor.veolia_next_sync", "button": "button.veolia_refresh"}
+    assert inst.suppliers[VEOLIA].sync == sync
+    assert not set(sync.values()) & inst.entity_ids()
+    inst.meter_names[VEOLIA] = "Water"
+    history = History()
+    history.meter_days = {"water": {_day(1): 0.3}}
+    assert meter_days.payload(history, inst, parse({}), None, NOW)["kinds"][0]["sync"] == [{"name": "Water", **sync}]
     assert inst.supplier_ids() <= inst.entity_ids()
     source = next(s for s in inst.sources if s.key == "veolia_compteur")
     assert (source.role, source.status, len(source.entities)) == ("prefs", "beta", 10)
@@ -441,6 +452,76 @@ async def test_the_statistics_of_the_supplier_are_read(hass: HomeAssistant):
         {"water": {day: 1.4}},
     )
     assert _meters_payload(inst) == [{"kind": "water", "name": "Water of the house", "how": "daily_cost"}]
+
+
+async def test_the_days_before_the_history_are_read_when_asked(hass: HomeAssistant):
+    await hass.config.async_set_time_zone("Europe/Paris")
+    hass.states.async_set("sensor.gas", "9000", {"unit_of_measurement": "ft³"})
+    inst = Installation(
+        roles={"gas_meter": "sensor.gas"},
+        meter_statistics={"water": ["supplier:meter"]},
+        meter_costs={"water": ["supplier:cost"]},
+    )
+    history = _history(1, gas=2.0)
+    history.meter_days = {"water": {_day(2): 0.3}}
+    history.meter_costs = {"water": {_day(2): 1.4}}
+    first = recorder_history.first_days(history, inst)
+    assert first == {"water": _day(2), "gas": _day(1)}
+
+    def rows(*changes):
+        return [
+            {"start": dt_util.start_of_local_day(datetime.fromisoformat(d).date()).timestamp(), "change": v}
+            for d, v in changes
+        ]
+
+    asked = []
+
+    class _Recorder:
+        async def async_add_executor_job(self, func, hass, start, end, ids, *args):
+            asked.append((start.year, ids))
+            return {
+                "supplier:meter": rows(("2019-03-01", 0.2), ("2019-03-03", 0.4), (_day(2), 9.0)),
+                "supplier:cost": rows(("2019-03-01", 1.1), (_day(2), 9.0)),
+                "sensor.gas": rows((_day(3), 1.0)),
+            }
+
+    with patch("homeassistant.components.recorder.get_instance", return_value=_Recorder()):
+        older = await recorder_history.async_read_older_days(hass, inst, first)
+        assert await recorder_history.async_read_older_days(hass, inst, {}) == recorder_history.OlderDays()
+    assert asked == [(2000, {"supplier:meter", "supplier:cost", "sensor.gas"})]
+    # What the history knows is not read again, and the gas keeps the unit it is read in.
+    assert older.used == {"water": {"2019-03-01": 0.2, "2019-03-03": 0.4}, "gas": {_day(3): pytest.approx(35.3147)}}
+    assert older.costs == {"water": {"2019-03-01": 1.1}, "gas": {}}
+    water, gas = meter_days.payload(history, inst, parse({}), None, NOW, older)["kinds"]
+    assert (water["first"], water["used"][:3], water["eur"][:3]) == ("2019-03-01", [0.2, None, 0.4], [1.1, None, None])
+    assert (water["used"][-3:], len(water["used"])) == ([0.3, None, None], (NOW.date() - date(2019, 3, 1)).days + 1)
+    assert (gas["first"], gas["used"]) == (_day(3), [pytest.approx(35.3147), None, 2.0, 2.0])
+
+
+async def test_a_synchronisation_is_read_at_once_and_the_past_once_a_day(hass: HomeAssistant):
+    hub = EnergyHubCoordinator.__new__(EnergyHubCoordinator)
+    hub.hass, hub.cfg, hub.installation, hub.history = hass, parse({}), _veolia(hass), History()
+    hub.history.meter_days = {"water": {_day(1): 0.3}}
+    hub._older_days, hub._meters_read_at = None, dt_util.utcnow()
+    assert await hub.async_older_meter_days() is None  # no recorder
+    hass.config.components.add("recorder")
+    recorder = SimpleNamespace(async_block_till_done=AsyncMock())
+    older = recorder_history.OlderDays({"water": {"2019-03-01": 0.2}})
+    with (
+        patch("homeassistant.components.recorder.get_instance", return_value=recorder),
+        patch.object(recorder_history, "async_read_meter_statistics", AsyncMock(return_value={})) as latest,
+        patch.object(recorder_history, "async_read_older_days", AsyncMock(return_value=older)) as past,
+    ):
+        assert await hub.async_older_meter_days() is older
+        assert await hub.async_older_meter_days() is older
+        assert (latest.await_count, past.await_count) == (0, 1)
+        hass.states.async_set("sensor.veolia_last_sync", dt_util.utcnow().isoformat())
+        await hub.async_older_meter_days()
+        await hub.async_older_meter_days()
+        assert (latest.await_count, past.await_count, recorder.async_block_till_done.await_count) == (1, 1, 1)
+        hub._older_days = None
+        past.side_effect = RuntimeError
+        assert await hub.async_older_meter_days() is None
 
 
 def test_prices_with_subscription_tiers_and_the_gas_per_kwh():
