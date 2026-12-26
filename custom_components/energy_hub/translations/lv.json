@@ -202,6 +202,18 @@
     "alert_unusual_water": {
       "message": "Neparasts ūdens patēriņš: {use} dienā, nevis {usual}."
     },
+    "alert_suspected_leak": {
+      "message": "Aizdomas par noplūdi. Dienas pēc kārtas virs ierastā: {days}."
+    },
+    "alert_high_use": {
+      "message": "Liels patēriņš: vairāk nekā {usual} pēdējā nolasītajā dienā."
+    },
+    "alert_away_use": {
+      "message": "Patēriņš jūsu prombūtnes laikā. Dienas virs {usual}: {days}."
+    },
+    "alert_late_reading": {
+      "message": "Rādījums kavējas. Dienas bez jauna rādījuma: {days}."
+    },
     "alert_unusual_gas": {
       "message": "Neparasts gāzes patēriņš: {use} dienā, nevis {usual}."
     },
@@ -243,6 +255,9 @@
     },
     "energy_electricity": {
       "message": "Elektrība"
+    },
+    "energy_water": {
+      "message": "Ūdens"
     },
     "energy_gas": {
       "message": "Gāze"

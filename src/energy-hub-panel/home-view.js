@@ -5,6 +5,8 @@ import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_OK, EH_RED, EH_SCARCE, EH_TEAL
 import { ehLookAt, ehMoment } from "./now-view.js";
 import { ehAppliances } from "./usages-view.js";
 import { ehAllEnergies, ehMeterMore, ehPowerBox, ehReport, ehWaterAlerts, ehYears } from "./energies-view.js";
+import { ehInvoices } from "./invoices-view.js";
+import { ehStatistics } from "./stats-view.js";
 import { ehSimTab, ehSimulator } from "./plan-view.js";
 import { ehFlowLink, ehPortraitCard, ehStretchedLink } from "./flow-portrait.js";
 
@@ -366,7 +368,7 @@ export const ehHomeBudget = (p) => {
   const button = (key, label) => `<button class="${view === key ? 'on' : ''}" data-budget="${key}">${ehEsc(p._t(label))}</button>`;
   const nav = `<div class="seg">${button('month', 'this_month')}${report ? button('report', 'mt.report') : ''}${ehSimTab(p, view)}</div>`;
   if (view === 'simulator') return `${nav}${ehSimulator(p)}`;
-  return `${nav}${view === 'report' ? ehReport(p) : `${ehAllEnergies(p)}${ehElectricityBudget(p)}`}`;
+  return `${nav}${view === 'report' ? ehReport(p) : `${ehAllEnergies(p)}${ehInvoices(p)}${ehElectricityBudget(p)}`}`;
 };
 
 const ehElectricityBudget = (p) => {
@@ -391,6 +393,7 @@ export const ehHouseholdRules = (d) => {
   return [
     ...(kinds.has('water') ? ['leak', 'refill', 'long_flow', 'unusual_water'] : []),
     ...(kinds.has('gas') ? ['unusual_gas'] : []),
+    ...new Set((d.utilities?.items || []).flatMap((i) => i.supplier_rules)),
     ...(d.heating?.items.length ? ['heating_drift'] : []),
     ...(d.heating?.tank ? ['tank'] : []),
     ...(priced ? ['budget'] : []),
@@ -410,8 +413,8 @@ const ehMeterBox = (p, m) => {
   const [whole, decimals] = m.index == null ? ['–', ''] : [String(Math.floor(m.index)).padStart(6, '0').replace(/(\d{3})(\d{3})$/, '$1 $2'), unit === 'kWh' ? '' : `${p._num(m.index % 1, 2)}`.slice(1)];
   const bars = m.days.map(([d, v]) => `<i style="height:${(((v || 0) / max) * 100).toFixed(0)}%;background:${colour}" title="${ehEsc(`${ehDate(p, d, { day: 'numeric', month: 'short' })} · ${amount(v)}`)}"></i>`).join('');
   const cell = (label, value) => `<div><div class="k1">${ehEsc(label)}</div><b>${ehEsc(value)}</b></div>`;
-  // A supplier's statistics have no index, and today is not published: the last day that is.
-  const index = m.last ? '' : `<div class="index">${whole}<small>${decimals} ${ehEsc(unit)}</small></div>`;
+  // A supplier's statistics may have no index, and today is not published: the last day that is.
+  const index = m.last && m.index == null ? '' : `<div class="index">${whole}<small>${decimals} ${ehEsc(unit)}</small></div>`;
   const day = m.last ? cell(p._t('mt.read_on', { d: ehDate(p, m.last[0], { day: 'numeric', month: 'short' }) }), amount(m.last[1])) : cell(p._t('periods.today'), amount(m.today));
   return `<section class="box"><div class="hd"><h3 class="mname"><span style="color:${colour}">${ehIcon(icon, 18)}</span>${ehEsc(p._t(`hv.meter.${m.kind}`))}</h3>${m.age != null ? `<span class="hint">${ehEsc(p._t('last_seen', { v: ehDelay(p, Math.max(Math.round(m.age / 60), 1)) }))}</span>` : ''}</div>${index}<div class="mvals">${day}${cell(p._t('this_month'), amount(m.month))}${m.month_eur != null ? cell(p._t(m.kind === 'electricity' ? 'mt.energy_cost' : 'hv.month_cost'), p._eur(m.month_eur, m.month_eur < 100 ? 2 : 0)) : ''}</div><div class="nights mdays">${bars}</div><div class="hint">${ehEsc(p._t('hv.last_14'))}</div>${ehMeterMore(p, m.kind)}</section>`;
 };
@@ -432,5 +435,5 @@ export const ehHomeMeters = (p) => {
   );
   const tiles = `<div class="kpis">${power}${ehStat(p._t('hv.max_power'), today.peak_kw != null ? `${p._num(today.peak_kw, 1)} k${H.unit}` : '–', today.peak_at ? p._time(Date.parse(today.peak_at) / 1000) : '')}${ehStat(p._t('hv.period'), period, t.next ? p._t('hv.until', { v: p._time(Date.parse(t.next.at) / 1000) }) : '')}${ehStat(p._t('contract'), H.offer ? H.offer.name.split(' · ').pop() : '–', `${H.kva} kVA${H.kva_assumed ? ` · ${p._t('assumed')}` : ''}`)}</div>`;
   const name = d.layout.meter || p._t('grid');
-  return `${ehWaterAlerts(p)}${p._box(name, H.meter_age != null ? p._t('last_seen', { v: H.meter_age < 60 ? `${H.meter_age} s` : ehDelay(p, Math.round(H.meter_age / 60)) }) : '', tiles)}<div class="meters">${H.meters.map((m) => ehMeterBox(p, m)).join('')}</div>${ehPowerBox(p)}`;
+  return `${ehWaterAlerts(p)}${p._box(name, H.meter_age != null ? p._t('last_seen', { v: H.meter_age < 60 ? `${H.meter_age} s` : ehDelay(p, Math.round(H.meter_age / 60)) }) : '', tiles)}<div class="meters">${H.meters.map((m) => ehMeterBox(p, m)).join('')}</div>${ehStatistics(p)}${ehPowerBox(p)}`;
 };

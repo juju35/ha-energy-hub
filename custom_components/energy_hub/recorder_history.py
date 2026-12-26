@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from functools import partial
 from typing import Any
@@ -192,20 +193,14 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
             minute = local.hour * 60
             return (offer.slot_price(local.date(), minute) + offer.slot_price(local.date(), minute + 30)) / 2
 
-        def factor(entity_id: str) -> float:
-            """The statistics come in m³; a meter read live in another unit (gallons, cubic feet) keeps its own."""
-            state = hass.states.get(entity_id)
-            unit = state.attributes.get("unit_of_measurement") if state else None
-            if unit in VOLUME_FACTORS or unit not in VolumeConverter.VALID_UNITS:
-                return 1.0
-            return VolumeConverter.convert(1.0, UnitOfVolume.CUBIC_METERS, unit)
-
         hours = hours_from_statistics(
             ids,
             stats,
             grid_export_positive=inst.signs.get("grid_power") == "export_positive",
             price_at=price_at,
-            volume_factors={k: factor(ids[f"meter:{k}"][0]) for k in ("water", "gas") if f"meter:{k}" in ids},
+            volume_factors={
+                k: _volume_factor(hass, ids[f"meter:{k}"][0]) for k in ("water", "gas") if f"meter:{k}" in ids
+            },
         )
         grid_expected = any(k in ids for k in ("import", "export", "grid_power"))
         records = recorder_days(
@@ -217,12 +212,21 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
     return written
 
 
-def _add_days(days: dict[str, float], rows: list[dict[str, Any]]) -> None:
+def _volume_factor(hass: HomeAssistant, entity_id: str) -> float:
+    """The statistics come in m³; a meter read live in another unit (gallons, cubic feet) keeps its own."""
+    state = hass.states.get(entity_id)
+    unit = state.attributes.get("unit_of_measurement") if state else None
+    if unit in VOLUME_FACTORS or unit not in VolumeConverter.VALID_UNITS:
+        return 1.0
+    return VolumeConverter.convert(1.0, UnitOfVolume.CUBIC_METERS, unit)
+
+
+def _add_days(days: dict[str, float], rows: list[dict[str, Any]], factor: float = 1.0) -> None:
     """Add the ``change`` of daily statistics to ``days``, by local day."""
     for row in rows:
         if (change := row.get("change")) is not None:
             key = dt_util.as_local(dt_util.utc_from_timestamp(_timestamp(row))).date().isoformat()
-            days[key] = round(days.get(key, 0.0) + max(change, 0.0), 4)
+            days[key] = round(days.get(key, 0.0) + max(change, 0.0) * factor, 4)
 
 
 async def async_read_meter_statistics(hass: HomeAssistant, history: History, inst: Installation) -> dict[str, str]:
@@ -261,3 +265,57 @@ async def async_read_meter_statistics(hass: HomeAssistant, history: History, ins
             _add_days(costs.setdefault(kind, {}), stats.get(statistic_id, []))
     history.meter_days, history.meter_costs = days, costs
     return units
+
+
+@dataclass(slots=True)
+class OlderDays:
+    """What the recorder knows of the meters before the history: the use and the cost of each day, by kind."""
+
+    used: dict[str, dict[str, float]] = field(default_factory=dict)
+    costs: dict[str, dict[str, float]] = field(default_factory=dict)
+
+
+def first_days(history: History, inst: Installation) -> dict[str, str]:
+    """The first day the history knows of each water and gas meter."""
+    out = {}
+    for kind in ("water", "gas"):
+        known = [k for k, day in history.days.items() if day.get(kind) is not None]
+        if known := [*known, *history.meter_days.get(kind, {})]:
+            out[kind] = min(known)
+    return out
+
+
+async def async_read_older_days(hass: HomeAssistant, inst: Installation, first: dict[str, str]) -> OlderDays:
+    """The days before ``first``, back to the first statistic of each meter. The history only keeps so many days: these
+    are read when the statistics of the Meters tab are asked, and not stored."""
+    from homeassistant.components.recorder import get_instance  # noqa: PLC0415
+    from homeassistant.components.recorder.statistics import statistics_during_period  # noqa: PLC0415
+
+    older = OlderDays()
+    if not first:
+        return older
+    live = statistic_ids(inst)
+    # Per kind: what is read, with its factor, and where it goes.
+    reads: list[tuple[str, dict[str, dict[str, float]], dict[str, float]]] = []
+    for kind in first:
+        meters = {e: _volume_factor(hass, e) for e in live.get(f"meter:{kind}", [])}
+        reads.append((kind, older.used, meters | dict.fromkeys(inst.meter_statistics.get(kind, []), 1.0)))
+        reads.append((kind, older.costs, dict.fromkeys(inst.meter_costs.get(kind, []), 1.0)))
+    if not (wanted := {e for _, _, factors in reads for e in factors}):
+        return older
+    stats = await get_instance(hass).async_add_executor_job(
+        statistics_during_period,
+        hass,
+        dt_util.start_of_local_day(date(2000, 1, 1)),
+        dt_util.start_of_local_day(date.fromisoformat(max(first.values()))),
+        wanted,
+        "day",
+        UNITS,
+        {"change"},
+    )
+    for kind, into, factors in reads:
+        days: dict[str, float] = {}
+        for statistic_id, factor in factors.items():
+            _add_days(days, stats.get(statistic_id, []), factor)
+        into[kind] = {day: value for day, value in days.items() if day < first[kind]}
+    return older

@@ -2,22 +2,27 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from unittest.mock import patch
+import asyncio
+from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 import pytest
 import voluptuous as vol
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
+from homeassistant.util import slugify
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.energy_hub import _meters_payload, recorder_history, settings_yaml
+from custom_components.energy_hub import _meters_payload, invoices, meter_days, recorder_history, settings_yaml
 from custom_components.energy_hub.config import YAML_SCHEMA, parse
 from custom_components.energy_hub.const import DOMAIN
+from custom_components.energy_hub.coordinator import EnergyHubCoordinator
 from custom_components.energy_hub.engine import build_snapshot
 from custom_components.energy_hub.history import History, Reading, meter_used
-from custom_components.energy_hub.sources import Installation, discover
+from custom_components.energy_hub.sources import Installation, discover, load_profiles
 
 TZ = timezone(timedelta(hours=1))
 NOW = datetime(2026, 12, 17, 14, 0, tzinfo=TZ)
@@ -199,6 +204,263 @@ def test_a_cost_never_read_is_not_free():
     assert snap()["utilities"]["items"][0]["eur"] is None
 
 
+VEOLIA = "veolia_compteur:eau_123456"
+
+
+def _veolia(hass: HomeAssistant, portal: str = "") -> Installation:
+    """The entities of Veolia Compteur for the subscription 123456, and another one's beside them."""
+    registry = er.async_get(hass)
+    entry = MockConfigEntry(domain="veolia_compteur")
+    entry.add_to_hass(hass)
+    for domain, key in (
+        ("sensor", "index"),
+        ("sensor", "billed_index"),
+        ("sensor", "forecast_month"),
+        ("sensor", "forecast_month_cost"),
+        ("sensor", "forecast_year"),
+        ("sensor", "forecast_year_cost"),
+        ("sensor", "reading_delay"),
+        ("binary_sensor", "suspected_leak"),
+        ("binary_sensor", "high_usage"),
+        ("binary_sensor", "away_usage"),
+        ("binary_sensor", "reading_overdue"),
+        ("sensor", "last_sync"),
+        ("sensor", "next_sync"),
+        ("button", "refresh"),
+    ):
+        for subscription, name in ((f"{portal}123456", "veolia"), ("9123456", "other")):
+            registry.async_get_or_create(
+                domain,
+                "veolia_compteur",
+                f"{subscription}_{key}",
+                suggested_object_id=f"{name}_{key}",
+                config_entry=entry,
+            )
+    statistic = VEOLIA.replace("123456", f"{slugify(portal)}_123456" if portal else "123456")
+    prefs = {"energy_sources": [{"type": "water", "stat_energy_from": statistic}]}
+    return discover(hass, parse({}), prefs, load_profiles())
+
+
+async def test_the_entities_beside_the_statistics_are_found(hass: HomeAssistant):
+    inst = _veolia(hass)
+    assert inst.suppliers[VEOLIA].entities == {
+        "index": "sensor.veolia_index",
+        "forecast": "sensor.veolia_forecast_month",
+        "forecast_cost": "sensor.veolia_forecast_month_cost",
+        "forecast_year": "sensor.veolia_forecast_year",
+        "forecast_year_cost": "sensor.veolia_forecast_year_cost",
+        "delay": "sensor.veolia_reading_delay",
+        "suspected_leak": "binary_sensor.veolia_suspected_leak",
+        "high_use": "binary_sensor.veolia_high_usage",
+        "away_use": "binary_sensor.veolia_away_usage",
+        "late_reading": "binary_sensor.veolia_reading_overdue",
+    }
+    sync = {"last": "sensor.veolia_last_sync", "next": "sensor.veolia_next_sync", "button": "button.veolia_refresh"}
+    assert inst.suppliers[VEOLIA].sync == sync
+    assert not set(sync.values()) & inst.entity_ids()
+    inst.meter_names[VEOLIA] = "Water"
+    history = History()
+    history.meter_days = {"water": {_day(1): 0.3}}
+    assert meter_days.payload(history, inst, parse({}), None, NOW)["kinds"][0]["sync"] == [{"name": "Water", **sync}]
+    assert inst.supplier_ids() <= inst.entity_ids()
+    source = next(s for s in inst.sources if s.key == "veolia_compteur")
+    assert (source.role, source.status, len(source.entities)) == ("prefs", "beta", 10)
+    # Without its statistics in the Energy dashboard, there is no meter to complete.
+    assert not discover(hass, parse({}), None, load_profiles()).suppliers
+
+
+async def test_a_subscription_of_another_portal_is_found(hass: HomeAssistant):
+    inst = _veolia(hass, "portal.example:")
+    assert inst.suppliers["veolia_compteur:eau_portal_example_123456"].entities["index"] == "sensor.veolia_index"
+
+
+async def test_what_the_entities_say_is_read(hass: HomeAssistant):
+    coordinator = EnergyHubCoordinator.__new__(EnergyHubCoordinator)
+    coordinator.hass, coordinator.installation = hass, _veolia(hass)
+    coordinator.cfg, coordinator.config_entry = parse({}), MockConfigEntry(domain="energy_hub")
+    hass.states.async_set("sensor.veolia_index", "412.5", {"unit_of_measurement": "m³"})
+    hass.states.async_set("sensor.veolia_forecast_month", "9500", {"unit_of_measurement": "L"})
+    hass.states.async_set("sensor.veolia_forecast_month_cost", "unknown")
+    hass.states.async_set("binary_sensor.veolia_suspected_leak", "on", {"seuil_l": 450, "jours_requis": 3})
+    hass.states.async_set("binary_sensor.veolia_away_usage", "on", {"seuil_l": 20, "jours_depassement": 2})
+    hass.states.async_set("binary_sensor.veolia_high_usage", "off", {"seuil_l": 600})
+    hass.states.async_set("binary_sensor.veolia_reading_overdue", "unavailable")
+    assert coordinator._suppliers() == {
+        VEOLIA: {
+            "index": 412.5,
+            "forecast": 9.5,
+            "suspected_leak": {"limit": 450, "days": 3},
+            "away_use": {"limit": 20, "days": 2},
+            "high_use": False,
+            "high_limit": 0.6,
+        }
+    }
+
+
+async def test_an_alert_turned_off_hides_no_other_and_odd_values_are_left_out(hass: HomeAssistant):
+    coordinator = EnergyHubCoordinator.__new__(EnergyHubCoordinator)
+    coordinator.hass, coordinator.installation = hass, _veolia(hass)
+    coordinator.cfg = parse({})
+    coordinator.config_entry = MockConfigEntry(domain="energy_hub", options={"mute_alerts": ["suspected_leak"]})
+    hass.states.async_set("sensor.veolia_reading_delay", "nan")
+    hass.states.async_set("sensor.veolia_index", "inf")
+    hass.states.async_set("binary_sensor.veolia_suspected_leak", "on", {"seuil_l": 450, "jours_requis": 3})
+    hass.states.async_set("binary_sensor.veolia_high_usage", "on", {"seuil_l": "600", "jours_requis": float("nan")})
+    said = coordinator._suppliers()[VEOLIA]
+    assert said == {"suspected_leak": False, "high_use": {"limit": None, "days": None}}
+    history, inst, _ = _late(3)
+    reading = Reading(t=NOW.timestamp(), suppliers={"supplier:meter": said})
+    snap = build_snapshot(history, inst, parse(None), reading, NOW)
+    assert "high_use" in _alerts(snap)
+    # The switch of the alert turned off stays in Settings.
+    assert "suspected_leak" in snap["utilities"]["items"][0]["supplier_rules"]
+
+
+def test_a_late_reading_counts_its_days_without_the_delay_entity():
+    said = {"late_reading": {"limit": None, "days": None}}
+    assert _alerts(_supplied(**said))["late_reading"]["days"] == 3
+    assert _alerts(_supplied(**said, delay=6.0))["late_reading"]["days"] == 6
+
+
+def test_a_supplier_profile_without_the_subscription_is_skipped(tmp_path, caplog):
+    text = "name: Mine\nplatform: mine\nsupplier:\n  statistic: '^mine:water$'\n  entities: {index: index}\n"
+    (tmp_path / "mine.yaml").write_text(text, encoding="utf-8")
+    assert "mine" not in {p.key for p in load_profiles(user_directory=tmp_path)}
+    assert "supplier: statistic needs a group" in caplog.text
+
+
+def _supplied(yaml: dict | None = None, spike: float = 0.3, **said) -> dict:
+    history, inst, _ = _late(3, spike=spike)
+    reading = Reading(t=NOW.timestamp(), suppliers={"supplier:meter": said})
+    return build_snapshot(history, inst, parse(yaml), reading, NOW)
+
+
+def test_the_index_and_the_forecasts_of_the_supplier_are_shown():
+    data = _supplied(index=412.5, forecast=10.4, forecast_cost=48.2)
+    water = data["utilities"]["items"][0]
+    assert (water["projected"], water["projected_eur"]) == (10.4, 48.2)
+    meter = next(m for m in data["home"]["meters"] if m["kind"] == "water")
+    assert (meter["index"], meter["last"][0]) == (412.5, _day(3))
+    # The user's own price wins, on the volume foreseen by the supplier.
+    water = _supplied({"tariff": {"water": 4}}, forecast=10, forecast_cost=48.2)["utilities"]["items"][0]
+    assert water["projected_eur"] == pytest.approx(40)
+    # A forecast already passed says no less than what was used; none leaves the one computed here.
+    assert _supplied(forecast=1)["utilities"]["items"][0]["projected"] == pytest.approx(4.2)
+    assert _supplied()["utilities"]["items"][0]["projected"] == pytest.approx(9.3)
+
+
+def test_the_alerts_of_the_supplier_are_raised_once():
+    leak = {"limit": 450, "days": 3}
+    alerts = _alerts(_supplied(spike=0.9, suspected_leak=leak, high_use=leak, away_use=False))
+    assert alerts["suspected_leak"] == {
+        "kind": "suspected_leak",
+        "severity": "warning",
+        "energy": "water",
+        "days": 3,
+        "usual": "450 L",
+    }
+    assert not {"high_use", "away_use", "unusual_water"} & set(alerts)
+    data = _supplied(high_use=False, late_reading={"limit": None, "days": None}, delay=6.0)
+    late = _alerts(data)["late_reading"]
+    assert (late["severity"], late["days"], "usual" in late) == ("info", 6, False)
+    assert data["utilities"]["items"][0]["supplier_rules"] == ["high_use", "late_reading"]
+
+
+def test_two_meters_of_a_supplier_keep_their_names():
+    history, inst, _ = _late(3)
+    inst.meter_statistics["water"].append("supplier:garden")
+    inst.meter_names["supplier:garden"] = "Garden"
+    said = {"supplier:meter": {"index": 1.0, "forecast": 9.0}, "supplier:garden": {"index": 2.0, "forecast": 3.0}}
+    said["supplier:garden"]["high_use"] = {"limit": 100, "days": None}
+    reading = Reading(t=NOW.timestamp(), suppliers=said)
+    data = build_snapshot(history, inst, parse({}), reading, NOW)
+    assert _alerts(data)["high_use"]["name"] == "Garden"
+    assert data["utilities"]["items"][0]["projected"] == 12
+    assert next(m for m in data["home"]["meters"] if m["kind"] == "water")["index"] is None
+    del said["supplier:garden"]["forecast"]
+    data = build_snapshot(history, inst, parse({}), reading, NOW)
+    assert data["utilities"]["items"][0]["projected"] == pytest.approx(9.3)
+
+
+def test_the_days_of_a_meter_for_its_statistics():
+    history, inst, _ = _late(3)
+    said = {"high_limit": 0.45, "forecast_year": 110.0, "forecast_year_cost": 511.0}
+    reading = Reading(t=NOW.timestamp(), suppliers={"supplier:meter": said})
+    data = meter_days.payload(history, inst, parse({}), reading, NOW)
+    assert data["today"] == _day(0)
+    (water,) = data["kinds"]
+    assert (water["kind"], water["unit"], water["late"], water["first"]) == ("water", "m³", True, _day(419))
+    assert water["used"][-5:] == [0.3, 0.3, None, None, None]
+    assert water["eur"][-5:] == [1.4, 1.4, None, None, None]
+    assert (water["limit"], water["year"], water["spread"]) == (0.45, [110.0, 511.0], False)
+    # A price given: the tiers start again in January, and the subscription is spread over the month.
+    contract = {"price": 4, "subscription": 372, "tiers": [{"up_to": 0.45, "price": 2}]}
+    (water,) = meter_days.payload(history, inst, parse({"tariff": {"water": contract}}), None, NOW)["kinds"]
+    first = (NOW.date() - timedelta(days=419)).isoformat()
+    january = (datetime(2026, 1, 1).date() - datetime.fromisoformat(first).date()).days
+    assert water["eur"][january : january + 3] == [pytest.approx(v) for v in (1.6, 1.9, 2.2)]
+    assert (water["limit"], water["year"], water["spread"]) == (None, None, True)
+    # No price, no reading, no meter.
+    history.meter_costs, inst.meter_costs = {}, {}
+    assert meter_days.payload(history, inst, parse({}), None, NOW)["kinds"][0]["eur"] is None
+    assert meter_days.payload(History(), inst, parse({}), None, NOW)["kinds"] == []
+    assert meter_days.payload(history, Installation(), parse({}), None, NOW)["kinds"] == []
+
+
+async def test_the_bills_are_read_apart(hass: HomeAssistant):
+    registry = er.async_get(hass)
+    entry = MockConfigEntry(domain="veolia_compteur")
+    entry.add_to_hass(hass)
+    for key in ("next_payment", "next_payment_date", "plan_total", "invoice_price", "invoiced_year"):
+        for subscription, name in (("123456", "veolia"), ("9123456", "other")):
+            registry.async_get_or_create(
+                "sensor",
+                "veolia_compteur",
+                f"{subscription}_{key}",
+                suggested_object_id=f"{name}_{key}",
+                config_entry=entry,
+            )
+    inst = _veolia(hass)
+    # No user is refused the panel for them, none is read with the rest, and Settings does not list them.
+    bills = set(inst.suppliers[VEOLIA].invoices.values())
+    assert len(bills) == 6
+    assert all(e.startswith("sensor.veolia_") for e in bills)
+    assert not bills & (inst.entity_ids() | {e for s in inst.sources for e in s.entities})
+    assert invoices.payload(hass, inst) == []
+    hass.states.async_set("sensor.veolia_next_payment", "52.0")
+    hass.states.async_set("sensor.veolia_next_payment_date", "2027-01-08")
+    hass.states.async_set("sensor.veolia_invoice_price", "unknown")
+    hass.states.async_set(
+        "sensor.veolia_invoiced_year", "624.76", {"reliability": "estimated", "reference_total": 601.2}
+    )
+    rows = [
+        {"date": "2027-01-08", "amount": 52, "status": "upcoming"},
+        {"date": "2026-12-08", "amount": 52, "status": "paid"},
+        {"date": "2026-11-08", "amount": 52, "status": "something new"},
+        {"date": "not a day", "amount": 52, "status": "paid"},
+        "nothing",
+    ]
+    hass.states.async_set("sensor.veolia_plan_total", "156", {"schedule": rows})
+    (meter,) = invoices.payload(hass, inst)
+    assert (meter["next_payment"], meter["next_payment_date"], meter["invoice_price"]) == (52.0, "2027-01-08", None)
+    assert meter["schedule"] == [
+        ["2026-11-08", 52.0, "unconfirmed"],
+        ["2026-12-08", 52.0, "paid"],
+        ["2027-01-08", 52.0, "upcoming"],
+    ]
+    assert (meter["estimated"], meter["references"]) == (["invoiced_year"], {"invoiced_year": 601.2})
+    # What is not a day or a number never reaches the panel, which could not draw it.
+    hass.states.async_set("sensor.veolia_next_payment_date", "soon")
+    hass.states.async_set("sensor.veolia_next_payment", "nan")
+    hass.states.async_set("sensor.veolia_invoiced_year", "624.76", {"reference_total": "a lot"})
+    hass.states.async_set("sensor.veolia_plan_total", "156", {"schedule": [{**rows[0], "amount": "nan"}]})
+    (meter,) = invoices.payload(hass, inst)
+    assert (meter["next_payment"], meter["next_payment_date"]) == (None, None)
+    assert (meter["references"], meter["schedule"]) == ({}, [])
+    hass.states.async_set("sensor.veolia_plan_total", "156", {"schedule": None})
+    assert invoices.payload(hass, inst)[0]["schedule"] == []
+
+
 async def test_the_statistics_of_the_supplier_are_read(hass: HomeAssistant):
     await hass.config.async_set_time_zone("Europe/Paris")
     source = {"type": "water", "stat_energy_from": "supplier:meter", "stat_cost": "supplier:cost"}
@@ -232,6 +494,78 @@ async def test_the_statistics_of_the_supplier_are_read(hass: HomeAssistant):
         {"water": {day: 1.4}},
     )
     assert _meters_payload(inst) == [{"kind": "water", "name": "Water of the house", "how": "daily_cost"}]
+
+
+async def test_the_days_before_the_history_are_read_when_asked(hass: HomeAssistant):
+    await hass.config.async_set_time_zone("Europe/Paris")
+    hass.states.async_set("sensor.gas", "9000", {"unit_of_measurement": "ft³"})
+    inst = Installation(
+        roles={"gas_meter": "sensor.gas"},
+        meter_statistics={"water": ["supplier:meter"]},
+        meter_costs={"water": ["supplier:cost"]},
+    )
+    history = _history(1, gas=2.0)
+    history.meter_days = {"water": {_day(2): 0.3}}
+    history.meter_costs = {"water": {_day(2): 1.4}}
+    first = recorder_history.first_days(history, inst)
+    assert first == {"water": _day(2), "gas": _day(1)}
+
+    def rows(*changes):
+        return [
+            {"start": dt_util.start_of_local_day(datetime.fromisoformat(d).date()).timestamp(), "change": v}
+            for d, v in changes
+        ]
+
+    asked = []
+
+    class _Recorder:
+        async def async_add_executor_job(self, func, hass, start, end, ids, *args):
+            asked.append((start.year, ids))
+            return {
+                "supplier:meter": rows(("2019-03-01", 0.2), ("2019-03-03", 0.4), (_day(2), 9.0)),
+                "supplier:cost": rows(("2019-03-01", 1.1), (_day(2), 9.0)),
+                "sensor.gas": rows((_day(3), 1.0)),
+            }
+
+    with patch("homeassistant.components.recorder.get_instance", return_value=_Recorder()):
+        older = await recorder_history.async_read_older_days(hass, inst, first)
+        assert await recorder_history.async_read_older_days(hass, inst, {}) == recorder_history.OlderDays()
+    assert asked == [(2000, {"supplier:meter", "supplier:cost", "sensor.gas"})]
+    # What the history knows is not read again, and the gas keeps the unit it is read in.
+    assert older.used == {"water": {"2019-03-01": 0.2, "2019-03-03": 0.4}, "gas": {_day(3): pytest.approx(35.3147)}}
+    assert older.costs == {"water": {"2019-03-01": 1.1}, "gas": {}}
+    water, gas = meter_days.payload(history, inst, parse({}), None, NOW, older)["kinds"]
+    assert (water["first"], water["used"][:3], water["eur"][:3]) == ("2019-03-01", [0.2, None, 0.4], [1.1, None, None])
+    assert (water["used"][-3:], len(water["used"])) == ([0.3, None, None], (NOW.date() - date(2019, 3, 1)).days + 1)
+    assert (gas["first"], gas["used"]) == (_day(3), [pytest.approx(35.3147), None, 2.0, 2.0])
+
+
+async def test_a_synchronisation_is_read_at_once_and_the_past_once_a_day(hass: HomeAssistant):
+    hub = EnergyHubCoordinator.__new__(EnergyHubCoordinator)
+    hub.hass, hub.cfg, hub.installation, hub.history = hass, parse({}), _veolia(hass), History()
+    hub.history.meter_days = {"water": {_day(1): 0.3}}
+    hub._older_days, hub._meters_read_at = None, dt_util.utcnow()
+    hub._older_lock = asyncio.Lock()
+    assert await hub.async_older_meter_days() is None  # no recorder
+    hass.config.components.add("recorder")
+    recorder = SimpleNamespace(async_block_till_done=AsyncMock())
+    older = recorder_history.OlderDays({"water": {"2019-03-01": 0.2}})
+    with (
+        patch("homeassistant.components.recorder.get_instance", return_value=recorder),
+        patch.object(recorder_history, "async_read_meter_statistics", AsyncMock(return_value={})) as latest,
+        patch.object(recorder_history, "async_read_older_days", AsyncMock(return_value=older)) as past,
+    ):
+        # Two panels opened together read the recorder once.
+        both = await asyncio.gather(hub.async_older_meter_days(), hub.async_older_meter_days())
+        assert both == [older, older]
+        assert (latest.await_count, past.await_count) == (0, 1)
+        hass.states.async_set("sensor.veolia_last_sync", dt_util.utcnow().isoformat())
+        await hub.async_older_meter_days()
+        await hub.async_older_meter_days()
+        assert (latest.await_count, past.await_count, recorder.async_block_till_done.await_count) == (1, 1, 1)
+        hub._older_days = None
+        past.side_effect = RuntimeError
+        assert await hub.async_older_meter_days() is None
 
 
 def test_prices_with_subscription_tiers_and_the_gas_per_kwh():

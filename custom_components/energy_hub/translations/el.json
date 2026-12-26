@@ -202,6 +202,18 @@
     "alert_unusual_water": {
       "message": "Ασυνήθιστη κατανάλωση νερού: {use} σε μια μέρα αντί για {usual}."
     },
+    "alert_suspected_leak": {
+      "message": "Πιθανή διαρροή. Συνεχόμενες ημέρες πάνω από το συνηθισμένο: {days}."
+    },
+    "alert_high_use": {
+      "message": "Υψηλή κατανάλωση: πάνω από {usual} την τελευταία ημέρα ένδειξης."
+    },
+    "alert_away_use": {
+      "message": "Κατανάλωση κατά την απουσία σας. Ημέρες πάνω από {usual}: {days}."
+    },
+    "alert_late_reading": {
+      "message": "Καθυστερημένη ένδειξη. Ημέρες χωρίς νέα ένδειξη: {days}."
+    },
     "alert_unusual_gas": {
       "message": "Ασυνήθιστη κατανάλωση αερίου: {use} σε μια μέρα αντί για {usual}."
     },
@@ -243,6 +255,9 @@
     },
     "energy_electricity": {
       "message": "Ηλεκτρισμός"
+    },
+    "energy_water": {
+      "message": "Νερό"
     },
     "energy_gas": {
       "message": "Αέριο"

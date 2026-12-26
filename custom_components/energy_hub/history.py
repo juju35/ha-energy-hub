@@ -95,6 +95,8 @@ class Reading:
     meters: dict[str, tuple[float, str]] = field(default_factory=dict)
     # The other water and gas meters of the home: (kind, entity) → index, in the unit of the first one.
     more_meters: dict[tuple[str, str], float] = field(default_factory=dict)
+    # What a supplier's integration says beside the statistics of a meter: {statistic: {what: value}}.
+    suppliers: dict[str, dict[str, Any]] = field(default_factory=dict)
     # The prices ahead listed by an hourly price entity, and the production foreseen per ISO date (kWh).
     price_ahead: dict[datetime, float] = field(default_factory=dict)
     forecast_kwh: dict[str, float] = field(default_factory=dict)

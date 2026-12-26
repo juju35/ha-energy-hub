@@ -202,6 +202,18 @@
     "alert_unusual_water": {
       "message": "Neuobičajena potrošnja vode: {use} za dan umesto {usual}."
     },
+    "alert_suspected_leak": {
+      "message": "Sumnja na curenje. Dana zaredom iznad uobičajenog: {days}."
+    },
+    "alert_high_use": {
+      "message": "Visoka potrošnja: preko {usual} poslednjeg očitanog dana."
+    },
+    "alert_away_use": {
+      "message": "Potrošnja tokom vašeg odsustva. Dana preko {usual}: {days}."
+    },
+    "alert_late_reading": {
+      "message": "Očitavanje kasni. Dana bez novog očitavanja: {days}."
+    },
     "alert_unusual_gas": {
       "message": "Neuobičajena potrošnja gasa: {use} za dan umesto {usual}."
     },
@@ -243,6 +255,9 @@
     },
     "energy_electricity": {
       "message": "Struja"
+    },
+    "energy_water": {
+      "message": "Voda"
     },
     "energy_gas": {
       "message": "Gas"

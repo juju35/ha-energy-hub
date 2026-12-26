@@ -11,6 +11,8 @@ import { ehHeating } from "./heating-view.js";
 import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHouseholdRules, ehHomeOverview } from "./home-view.js";
 import { ehBindPlan, ehPlanner, ehSimTab, ehSimulator } from "./plan-view.js";
 import { EH_CSS } from "./styles.js";
+import { ehBindInvoices, ehInvoices } from "./invoices-view.js";
+import { ehBindStats } from "./stats-view.js";
 import { ehAppliances, ehBindUsages, ehLoadUsages, ehUsages } from "./usages-view.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
 
@@ -326,9 +328,9 @@ export class EnergyHubPanel extends HTMLElement {
       };
       if (a.kind === 'soiling') p.pct = this._pct(a.loss, 1);
       const color = a.severity === 'error' ? EH_RED : a.severity === 'info' ? EH_BLUE : EH_AMBER;
-      const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline', leak: 'water-outline', unusual_water: 'water-outline', unusual_gas: 'fire', heating_drift: 'fire', budget: 'piggy-bank-outline', standby: 'power-plug-off-outline', scarce_day: 'flash-outline', power: 'flash-outline', refill: 'toilet', long_flow: 'water-outline', laundry: 'washing-machine', tank: 'propane-tank-outline', appliance_drift: 'trending-up' }[a.kind];
+      const icon = { clipping: 'alert-outline', string_lagging: 'solar-panel', shading: 'weather-cloudy-alert', soiling: 'water-off', cell_drift: 'scale-balance', battery_exchange: 'arrow-left-right', stale: 'power-plug-off-outline', leak: 'water-outline', unusual_water: 'water-outline', suspected_leak: 'water-outline', high_use: 'water-outline', away_use: 'water-outline', late_reading: 'water-outline', unusual_gas: 'fire', heating_drift: 'fire', budget: 'piggy-bank-outline', standby: 'power-plug-off-outline', scarce_day: 'flash-outline', power: 'flash-outline', refill: 'toilet', long_flow: 'water-outline', laundry: 'washing-machine', tank: 'propane-tank-outline', appliance_drift: 'trending-up' }[a.kind];
       const fill = (s) => Object.entries(p).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), s);
-      return `<button class="alert" ${ehAlertsTab(this._data) === 'settings' ? 'data-tab="settings" data-alerts' : 'data-tab="losses"'}><div class="pa" style="${ehTint(color)}">${ehIcon(icon, 18)}</div><div class="tt"><div class="a1">${ehEsc(fill(tpl[0]) + (a.energy ? ` · ${this._t(`hv.meter.${a.energy}`)}` : ''))}</div><div class="a2" style="color:${ehInk(color)}">${ehEsc(fill(tpl[1]))}</div></div>${ehIcon('chevron-right', 18)}</button>`;
+      return `<button class="alert" ${ehAlertsTab(this._data) === 'settings' ? 'data-tab="settings" data-alerts' : 'data-tab="losses"'}><div class="pa" style="${ehTint(color)}">${ehIcon(icon, 18)}</div><div class="tt"><div class="a1">${ehEsc(fill(tpl[0]) + (a.energy ? ` · ${a.name || this._t(`hv.meter.${a.energy}`)}` : ''))}</div><div class="a2" style="color:${ehInk(color)}">${ehEsc(fill(tpl[1]))}</div></div>${ehIcon('chevron-right', 18)}</button>`;
     });
     return `<div class="grid-auto">${tiles.join('')}</div>`;
   }
@@ -1231,7 +1233,7 @@ export class EnergyHubPanel extends HTMLElement {
     o += `<div class="grid2">${this._box(this._t('gains_calendar'), this._t('weeks_6'), this._calendar())}${this._box(this._t('bill_title'), '', this._bill())}</div>`;
     o += this._comparator();
     o += `<div class="grid2">${this._box(this._t('gains_month'), '', bars)}${this._box(this._t('gains_from'), this._eur(total, 0), row(this._t('direct'), bd.direct, '#639922') + row(this._t('battery_restored'), bd.battery, EH_TEAL) + row(this._t('export'), bd.export, EH_BLUE))}</div>`;
-    return o;
+    return o + ehInvoices(this);
   }
 
   _breakEven(rate) {
@@ -1900,6 +1902,8 @@ export class EnergyHubPanel extends HTMLElement {
     ehBindUsages(this, root);
     ehBindEnergies(this, root);
     ehBindPlan(this, root);
+    ehBindStats(this, root);
+    ehBindInvoices(this, root);
     for (const el of root.querySelectorAll('[data-tab]')) {
       el.addEventListener('click', () => {
         // The bell and the alerts of a home without solar open the alerts of the settings.

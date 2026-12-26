@@ -266,3 +266,30 @@ def test_the_levels_of_the_prices():
     quarters = {at + timedelta(minutes=15 * i): 0.1 * (i + 1) for i in range(4)}
     assert slot_price(quarters, at) == pytest.approx(0.15)
     assert slot_price(quarters, at + timedelta(hours=3)) is None
+
+
+async def test_the_days_of_the_meters_are_given_to_the_panel(hass, hass_ws_client) -> None:
+    entry = await _setup(hass, {"demo": True, "view": "home"})
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "energy_hub/meter_days"})
+    kinds = (await client.receive_json())["result"]["kinds"]
+    assert [k["kind"] for k in kinds] == ["water", "gas"]
+    assert all(len(k["used"]) > 400 for k in kinds)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await client.send_json_auto_id({"type": "energy_hub/meter_days"})
+    assert (await client.receive_json())["error"]["code"] == "not_loaded"
+
+
+async def test_only_an_administrator_receives_the_bills(hass, hass_ws_client, hass_read_only_access_token) -> None:
+    entry = await _setup(hass, {"demo": True, "view": "home"})
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "energy_hub/invoices"})
+    (meter,) = (await client.receive_json())["result"]["meters"]
+    assert meter["plan_paid"] + meter["plan_future"] == meter["plan_total"]
+    assert "invoice" not in str(entry.runtime_data.data["utilities"])
+    other = await hass_ws_client(hass, hass_read_only_access_token)
+    await other.send_json_auto_id({"type": "energy_hub/invoices"})
+    assert (await other.receive_json())["error"]["code"] == "unauthorized"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await client.send_json_auto_id({"type": "energy_hub/invoices"})
+    assert (await client.receive_json())["error"]["code"] == "not_loaded"

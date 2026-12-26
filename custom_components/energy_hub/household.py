@@ -45,7 +45,7 @@ def _iso(day: date) -> str:
     return day.isoformat()
 
 
-def _month_days(today: date) -> int:
+def month_days(today: date) -> int:
     first = today.replace(day=1)
     return ((first + timedelta(days=32)).replace(day=1) - first).days
 
@@ -67,6 +67,70 @@ def supplier_costs(inst: Installation, kind: str) -> bool:
 def last_reading(history: History, inst: Installation, kind: str) -> str | None:
     """The last day the supplier published; None for a meter read live."""
     return max(history.meter_days.get(kind) or {}, default=None) if by_supplier(inst, kind) else None
+
+
+SUPPLIER_ALERTS = ("suspected_leak", "high_use", "away_use", "late_reading")
+
+
+def _said(inst: Installation, reading: Reading | None, kind: str) -> list[dict[str, Any]]:
+    """What the integration of each meter of a kind says of it; empty for a meter read live."""
+    if reading is None or not by_supplier(inst, kind):
+        return []
+    return [reading.suppliers.get(s, {}) for s in inst.meter_statistics[kind]]
+
+
+def _supplier_sum(inst: Installation, reading: Reading | None, kind: str, what: str) -> float | None:
+    """A figure added up over the meters; None as soon as one does not give it."""
+    values = [s.get(what) for s in _said(inst, reading, kind)]
+    return sum(values) if values and None not in values else None
+
+
+def supplier_index(inst: Installation, reading: Reading | None, kind: str) -> float | None:
+    """The index of the only meter of a kind: two indexes do not add up to one."""
+    said = _said(inst, reading, kind)
+    return said[0].get("index") if len(said) == 1 else None
+
+
+def supplier_year(inst: Installation, reading: Reading | None, kind: str) -> dict[str, Any]:
+    """The volume over which a day of the only meter counts as a high use, and the year foreseen: [used, cost]."""
+    said = _said(inst, reading, kind)
+    foreseen = _supplier_sum(inst, reading, kind, "forecast_year")
+    return {
+        "limit": _r(said[0].get("high_limit"), 4) if len(said) == 1 else None,
+        "year": [_r(foreseen), _r(_supplier_sum(inst, reading, kind, "forecast_year_cost"))]
+        if foreseen is not None
+        else None,
+    }
+
+
+def _supplier_alerts(
+    history: History, inst: Installation, reading: Reading | None, kind: str, today: date
+) -> list[dict[str, Any]]:
+    """The alerts the supplier's integration raises, with its own thresholds."""
+    out = []
+    said = _said(inst, reading, kind)
+    for statistic_id, values in zip(inst.meter_statistics.get(kind, []), said, strict=False):
+        raised = [k for k in SUPPLIER_ALERTS if values.get(k)]
+        if "suspected_leak" in raised and "high_use" in raised:
+            # The same days, told once.
+            raised.remove("high_use")
+        for key in raised:
+            told = values[key]
+            alert = {"kind": key, "severity": "info" if key == "late_reading" else "warning", "energy": kind}
+            alert["days"] = told.get("days")
+            if key == "late_reading":
+                # Its delay entity may be turned off: the last day published tells it too.
+                delay, last = values.get("delay"), last_reading(history, inst, kind)
+                if delay is not None:
+                    alert["days"] = round(delay)
+                elif last:
+                    alert["days"] = (today - date.fromisoformat(last)).days
+            if (limit := told.get("limit")) is not None:
+                alert["usual"] = f"{limit:.0f} L"
+            if len(said) > 1:
+                alert["name"] = inst.meter_names.get(statistic_id, statistic_id)
+            out.append(alert)
+    return out
 
 
 def _supplier_cost(
@@ -96,7 +160,7 @@ def _projected(values: dict[str, float], today: date) -> float | None:
     return (
         sum(values.get(k, 0.0) for k in month)
         + max(daily - now, 0.0)
-        + daily * (_month_days(today) - today.day + missing)
+        + daily * (month_days(today) - today.day + missing)
     )
 
 
@@ -104,7 +168,7 @@ def _same_days(today: date, months: int, days: list[int]) -> list[str]:
     """The same ``days`` of the month ``months`` earlier, those it has."""
     index = today.year * 12 + today.month - 1 - months
     first = date(index // 12, index % 12 + 1, 1)
-    return [_iso(first.replace(day=n)) for n in days if n <= _month_days(first)]
+    return [_iso(first.replace(day=n)) for n in days if n <= month_days(first)]
 
 
 def _total(history: History, kind: str, keys: list[str]) -> float | None:
@@ -252,6 +316,9 @@ def _utility(
         if (v := meter_used(history, kind, k := _iso(today - timedelta(days=n)))) is not None
     }
     projected = _projected(known, today)
+    # The supplier's own forecast, the one its integration shows, as long as it has one for this month.
+    if (foreseen := _supplier_sum(inst, reading, kind, "forecast")) is not None:
+        projected = max(foreseen, used)
     # The days the supplier has not published yet are compared with nothing: only the same days of the other months.
     days = [n for n, k in enumerate(month, 1) if k in known]
     subscription = contract.get("subscription")
@@ -260,6 +327,9 @@ def _utility(
     if _supplier_cost(history, inst, cfg, kind, month):
         costs = history.meter_costs.get(kind, {})
         projected_eur = _projected({k: costs[k] for k in known if k in costs}, today) if spent is not None else None
+        foreseen = _supplier_sum(inst, reading, kind, "forecast_cost")
+        if spent is not None and foreseen is not None:
+            projected_eur = max(foreseen, spent)
     else:
         projected_eur = cost(history, inst, cfg, kind, today, projected) if projected is not None else None
         projected_eur = projected_eur + fixed if projected_eur is not None else None
@@ -279,6 +349,9 @@ def _utility(
         "over": _r(projected_eur - budget) if budget and projected_eur is not None else None,
         "unusual": _unusual(history, inst, kind, today),
         "by_meter": _by_meter(history, inst, kind, month),
+        # The alerts its integration raises, and those it can.
+        "supplier": _supplier_alerts(history, inst, reading, kind, today),
+        "supplier_rules": [k for k in SUPPLIER_ALERTS if any(k in s for s in _said(inst, reading, kind))],
     }
     if kind == "water":
         hours = _water_hours(history, now)
@@ -312,7 +385,7 @@ def _tank(history: History, cfg: HubConfig, today: date) -> dict[str, Any] | Non
         return None
     projected = None
     if past and past[1] >= PROJECTION_MIN_DAYS:
-        projected = (month[0] + past[0] / past[1] * (_month_days(today) - today.day)) * price
+        projected = (month[0] + past[0] / past[1] * (month_days(today) - today.day)) * price
     budget = cfg.budgets.get("tank")
     return {
         "kind": "tank",
@@ -398,6 +471,9 @@ def alerts(
                     "hours": found["hours"],
                 }
             )
+        elif any(a["kind"] in ("suspected_leak", "high_use") for a in item["supplier"]):
+            # The supplier's integration already tells it.
+            pass
         elif day := item["unusual"]:
             out.append(
                 {
@@ -407,6 +483,7 @@ def alerts(
                     "usual": f"{day['usual']:g} {unit}",
                 }
             )
+        out += item["supplier"]
         if (item.get("drift") or 0) >= DRIFT_ALERT:
             out.append({"kind": "heating_drift", "severity": "warning", "ratio": item["drift"], "energy": kind})
     # The projection of the first days follows last month's weather more than this one's.

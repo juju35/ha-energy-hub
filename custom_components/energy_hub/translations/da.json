@@ -202,6 +202,18 @@
     "alert_unusual_water": {
       "message": "Usædvanligt vandforbrug: {use} på en dag i stedet for {usual}."
     },
+    "alert_suspected_leak": {
+      "message": "Mistanke om læk. Dage i træk over det sædvanlige: {days}."
+    },
+    "alert_high_use": {
+      "message": "Højt forbrug: over {usual} den senest aflæste dag."
+    },
+    "alert_away_use": {
+      "message": "Forbrug mens du er væk. Dage over {usual}: {days}."
+    },
+    "alert_late_reading": {
+      "message": "Forsinket aflæsning. Dage uden ny aflæsning: {days}."
+    },
     "alert_unusual_gas": {
       "message": "Usædvanligt gasforbrug: {use} på en dag i stedet for {usual}."
     },
@@ -243,6 +255,9 @@
     },
     "energy_electricity": {
       "message": "El"
+    },
+    "energy_water": {
+      "message": "Vand"
     },
     "energy_gas": {
       "message": "Gas"

@@ -203,6 +203,7 @@ When no solar source is found, the panel keeps **Settings** and replaces the sol
 ![Budget tab](shot:home-budget|760)
 
 - **The month**: electricity, water, gas and tank, each with what was spent so far (subscription included when it is known), the forecast, its budget and a year ago.
+- **Water bills**, with [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur) and its option **Factures et mensualisation**: the next payment and the schedule, the last bill, the price really paid per m³, and this year against the last. Only administrators see them. With solar panels, they are at the end of **Finances**.
 - **This year and the last**: month by month, with **Export as CSV**.
 - **Monthly report**: the button at the top. The month that ended against its budget and a year ago, the gas at the same weather, what you gained by waiting for low prices, and the standby use. When your supplier publishes the water or the gas a few days late, that energy and the total come once the last day of the month is in.
 - **Where the money goes**: the subscription, each measured appliance, the standby and the rest.
@@ -219,7 +220,12 @@ The power drawn now against your subscription, the day's highest power, the tari
 
 - **Subscribed power**: the highest power of the year, and whether a smaller subscription would do (after 60 days).
 - **Water**: the last 24 hours, and the litres per person and per day.
-- **A meter your supplier reads once a day**: the last reading and its date, often a few days old, instead of the index and today. The comparisons with last month and a year ago count the same days only.
+- **A meter your supplier reads once a day**: the last reading and its date, often a few days old, instead of the index and today. The comparisons with last month and a year ago count the same days only. With [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur), the index and that integration's own forecasts of the month show too.
+- **Statistics**: the water and the gas by **week, month or year**, in volume or in money, with ‹ and › to go back to the first statistic of the meter in Home Assistant.
+  - The dashed line is the week before, or the same days a year ago (the month before when last year is unknown).
+  - Press a bar for its figures; in the year, it opens the month. A dashed frame is a day without a reading, a pale bar a month that is not complete.
+  - With [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur), the days above its high use threshold are red, and its forecast of the year shows. So do its last and next synchronisations, with a button to ask for the readings now: it does not make the supplier publish them sooner.
+  - Below: the averages (7, 30 and 90 days, weekdays, weekend), the records of the year, and the changes.
 - **Gas**: how much goes to the heating and how much to the hot water and the cooking, and the kWh per day by outdoor temperature.
 
  Water and gas show only when their meters were found. With solar panels, the first figure becomes the power you feed into the grid while you sell.

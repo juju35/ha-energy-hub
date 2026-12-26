@@ -17,7 +17,7 @@ const ehGap = (now, before) => (now != null && before ? now / before - 1 : null)
 export const ehMini = (label, value) => `<div class="kpi"><div class="k1">${ehEsc(label)}</div><div class="k2 small">${ehEsc(value)}</div></div>`;
 export const ehStrip = (width, colour) => `<div class="meter thin"><div style="width:${Math.min(Math.max(width, 0) * 100, 100).toFixed(1)}%;background:${colour}"></div></div>`;
 const ehMonthName = (p, month, opts = { month: 'long' }) => new Date(`${month}-15T12:00`).toLocaleDateString(p._locale, opts);
-const ehVolume = (p, v, unit) => (v == null ? '–' : unit === 'm³' && Math.abs(v) < 1 ? `${p._num(v * 1000, 0)} L` : `${p._num(v, v < 10 ? 1 : 0)} ${unit}`);
+export const ehVolume = (p, v, unit) => (v == null ? '–' : unit === 'm³' && Math.abs(v) < 1 ? `${p._num(v * 1000, 0)} L` : `${p._num(v, v < 10 ? 1 : 0)} ${unit}`);
 const ehItem = (p, kind) => (p._data.utilities?.items || []).find((i) => i.kind === kind);
 
 // ---------- Meters
@@ -89,7 +89,7 @@ export const ehPowerBox = (p) => {
   return p._box(title, `${w.kva} kVA`, `<div class="mrow wide"><span>${ehEsc(p._t('mt.peak', { v: p._num(w.peak, 1) }))}</span>${ehStrip(w.peak / w.kva, colour)}<b>${ehEsc(p._pct(w.peak / w.kva))}</b></div><div class="t3" style="color:${ehInk(colour)}">${ehEsc(text)}</div>`);
 };
 
-export const ehWaterAlerts = (p) => p._alertTiles(['leak', 'refill', 'long_flow', 'unusual_water', 'unusual_gas', 'heating_drift']);
+export const ehWaterAlerts = (p) => p._alertTiles(['leak', 'refill', 'long_flow', 'unusual_water', 'unusual_gas', 'suspected_leak', 'high_use', 'away_use', 'late_reading', 'heating_drift']);
 
 // ---------- Budget: the month, all energies
 const ehLastYear = (p, kind) => {

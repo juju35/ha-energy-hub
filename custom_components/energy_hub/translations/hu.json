@@ -202,6 +202,18 @@
     "alert_unusual_water": {
       "message": "Szokatlan vízfogyasztás: {use} egy nap alatt {usual} helyett."
     },
+    "alert_suspected_leak": {
+      "message": "Szivárgás gyanúja. Egymást követő napok a szokásos felett: {days}."
+    },
+    "alert_high_use": {
+      "message": "Magas fogyasztás: több mint {usual} az utolsó leolvasott napon."
+    },
+    "alert_away_use": {
+      "message": "Fogyasztás a távolléte alatt. Napok {usual} felett: {days}."
+    },
+    "alert_late_reading": {
+      "message": "Késő leolvasás. Napok új leolvasás nélkül: {days}."
+    },
     "alert_unusual_gas": {
       "message": "Szokatlan gázfogyasztás: {use} egy nap alatt {usual} helyett."
     },
@@ -243,6 +255,9 @@
     },
     "energy_electricity": {
       "message": "Villany"
+    },
+    "energy_water": {
+      "message": "Víz"
     },
     "energy_gas": {
       "message": "Gáz"

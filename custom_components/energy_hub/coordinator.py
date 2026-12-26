@@ -93,6 +93,13 @@ def _number(state: State | None) -> float | None:
         return None
 
 
+def _finite(value: Any) -> float | None:
+    """The number an attribute of another integration gives; None for a text, NaN or nothing."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value if math.isfinite(value) else None
+
+
 # A state of health above this (%) is not one: a capacity in Wh read by mistake (10240 for a 10.24 kWh BYD, #47).
 SOH_MAX = 110.0
 
@@ -231,6 +238,11 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.sharing = SurplusSharing(hass, self)
         self.tracker = UsageTracker(hass, self, cfg.demo or bool(entry.options.get(CONF_USAGES)))
         self._rebuild_lock = asyncio.Lock()
+        # When the statistics of the meters were last read, and the days before the history's with what they answer to.
+        self._meters_read_at: datetime | None = None
+        self._older_days: tuple[tuple[Any, ...], recorder_history.OlderDays] | None = None
+        # Several panels asking together read the recorder once.
+        self._older_lock = asyncio.Lock()
         # Set at unload: a rebuild finishing afterwards must not save over the reloaded entry's history.
         self.closed = False
 
@@ -296,14 +308,48 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         inst.meter_names = {e: state.name for e in meters if e and (state := self.hass.states.get(e))}
         self.installation = inst
         if inst.meter_statistics and "recorder" in self.hass.config.components:
-            try:
-                inst.meter_units = await recorder_history.async_read_meter_statistics(self.hass, self.history, inst)
-            except Exception:  # noqa: BLE001
-                _LOGGER.warning("Energy Hub: the water or gas statistics could not be read", exc_info=True)
+            await self._async_read_meters()
         elif not inst.meter_statistics:
             self.history.meter_days, self.history.meter_costs = {}, {}
         self._discovered_at = time.monotonic()
         self.tracker.watch()
+
+    async def _async_read_meters(self) -> None:
+        self._meters_read_at = dt_util.utcnow()
+        inst = self.installation
+        try:
+            inst.meter_units = await recorder_history.async_read_meter_statistics(self.hass, self.history, inst)
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("Energy Hub: the water or gas statistics could not be read", exc_info=True)
+
+    async def async_older_meter_days(self) -> recorder_history.OlderDays | None:
+        """The days of the meters before the history's, for the statistics. The readings a supplier's integration just
+        synchronised are read first, without waiting for the next hour."""
+        if self.demo or "recorder" not in self.hass.config.components:
+            return None
+        async with self._older_lock:
+            return await self._async_older_meter_days()
+
+    async def _async_older_meter_days(self) -> recorder_history.OlderDays | None:
+        inst = self.installation
+        syncs = [self.hass.states.get(s.sync["last"]) for s in inst.suppliers.values() if "last" in s.sync]
+        synced = [state.last_changed for state in syncs if state]
+        if synced and self._meters_read_at and max(synced) > self._meters_read_at:
+            from homeassistant.components.recorder import get_instance  # noqa: PLC0415
+
+            # The integration hands its readings to the recorder, which writes them a moment later.
+            await get_instance(self.hass).async_block_till_done()
+            await self._async_read_meters()
+        first = recorder_history.first_days(self.history, inst)
+        # The past does not change: read once a day, or when the history starts on another day.
+        key = (dt_util.now().date(), first, inst.meter_statistics, inst.meter_costs)
+        if self._older_days is None or self._older_days[0] != key:
+            try:
+                self._older_days = (key, await recorder_history.async_read_older_days(self.hass, inst, first))
+            except Exception:  # noqa: BLE001
+                _LOGGER.warning("Energy Hub: the older water or gas statistics could not be read", exc_info=True)
+                return None
+        return self._older_days[1]
 
     def _capacity_from_energy_left(self, b: BatterySource, value: float | None, soc: float | None) -> float | None:
         """The capacity from a reading named "energy left": divided by the SoC when it is the energy left, as is
@@ -467,7 +513,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         ignored = {e for role in unwatched for e in role_entities(inst, role)} | self._retired_devices()
         if not self.home_view:
             ignored |= {e for ids in inst.more_meters.values() for e in ids}
-        for entity_id in inst.entity_ids():
+        for entity_id in inst.entity_ids() - inst.supplier_ids():
             state = get(entity_id)
             if entity_id in ignored:
                 pass
@@ -610,6 +656,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 ecowatt=ecowatt_days([s for e in role_entities(inst, "ecowatt") if (s := get(e))], now),
                 meters=self._meters(),
                 more_meters=self._more_meters(),
+                suppliers=self._suppliers(),
                 price_ahead=ahead,
                 forecast_kwh=self._forecast_kwh(now),
                 outdoor_c=self._outdoor(),
@@ -719,6 +766,37 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     continue
                 unit = state.attributes.get("unit_of_measurement")
                 out[kind, entity_id] = value * ENERGY_FACTORS.get(unit, VOLUME_FACTORS.get(unit, 1.0))
+        return out
+
+    def _suppliers(self) -> dict[str, dict[str, Any]]:
+        """What the suppliers' integrations say of their meters: numbers (the volumes in m³), and for each alert the
+        attributes it gives when it is raised, False when it is not. One turned off is never raised, so that it does not
+        hide the others that tell the same days."""
+        out: dict[str, dict[str, Any]] = {}
+        muted = self.muted if self.installation.suppliers else set()
+        for statistic_id, source in self.installation.suppliers.items():
+            values = out[statistic_id] = {}
+            limits = source.attributes.get("limit", [])
+            for what, entity_id in source.entities.items():
+                state = self.hass.states.get(entity_id)
+                if entity_id.startswith("binary_sensor."):
+                    if state is not None and state.state in ("on", "off"):
+                        values[what] = (
+                            state.state == "on"
+                            and what not in muted
+                            and {
+                                name: next(
+                                    (v for k in keys if (v := _finite(state.attributes.get(k))) is not None), None
+                                )
+                                for name, keys in source.attributes.items()
+                            }
+                        )
+                        limit = next((v for k in limits if (v := _finite(state.attributes.get(k))) is not None), None)
+                        if what == "high_use" and limit is not None:
+                            values["high_limit"] = limit / 1000
+                elif (value := _finite(_number(state))) is not None:
+                    unit = state.attributes.get("unit_of_measurement")
+                    values[what] = value * VOLUME_FACTORS.get(unit, 1.0)
         return out
 
     def _meters(self) -> dict[str, tuple[float, str]]:
@@ -910,6 +988,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             try:
                 text = template.format(**alert_params(alert))
                 energy = texts.get(f"component.{DOMAIN}.exceptions.energy_{alert.get('energy')}.message")
+                # One of several meters goes by its own name.
+                energy = energy and (alert.get("name") or energy)
                 return f"{energy}: {text}" if energy else text
             except (KeyError, IndexError, ValueError):
                 pass
@@ -919,6 +999,10 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 HOUSEHOLD_TEXTS = {
     "leak": "Water may be leaking: at least {use} an hour, without a stop for {hours} hours.",
     "unusual_water": "Unusual water use: {use} in a day instead of {usual}.",
+    "suspected_leak": "Leak suspected. Days in a row above the usual: {days}.",
+    "high_use": "High use: over {usual} on the last day read.",
+    "away_use": "Use while you are away. Days over {usual}: {days}.",
+    "late_reading": "Reading overdue. Days without a new reading: {days}.",
     "unusual_gas": "Unusual gas use: {use} in a day instead of {usual}.",
     "heating_drift": "The heating uses {ratio} % more than usual for this weather.",
     "tank": "The heating tank reaches its reserve around {day}: time to order.",

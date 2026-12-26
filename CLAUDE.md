@@ -59,6 +59,10 @@ carries the new version, updated together in one commit:
 - `profiles/*.yaml`: one per integration — entity regexes per role (on the entity's object id),
   strings/units, battery fields, sign conventions, capabilities. New ones start as `status: beta` and
   become `stable` once a user validated them (issue template *Profile validation*).
+  A `supplier:` section names the entities beside a meter known by its statistics (`statistic`, whose group is the
+  subscription, `entities`, `invoices`, `sync`, `attributes`).
+- `meter_days.py` and `invoices.py` answer the panel on request, out of the snapshot: the days of the meters, and the
+  bills, for administrators only (never in a snapshot, a sensor, the history or the diagnostics).
 - `sources.py` detects the installation (Energy dashboard prefs → profiles → YAML, YAML wins);
   `history.py` integrates readings into buckets, bins and daily records; `engine.py` builds the
   snapshot the panel and the sensors read; `demo.py` simulates an installation.
