@@ -777,7 +777,15 @@
     "changes": "Változások",
     "day": "Nap",
     "expected": "Idén várható",
-    "spread": "Az alapdíj a hónap napjaira van elosztva."
+    "spread": "Az alapdíj a hónap napjaira van elosztva.",
+    "sync": "Szinkronizálás",
+    "syncing": "Szinkronizálás folyamatban…",
+    "last_sync": "Utolsó szinkronizálás: {d}",
+    "next_sync": "Következő: {d}",
+    "sync_again": "Újra lehetséges: {d}",
+    "sync_failed": "Az utolsó szinkronizálás nem sikerült.",
+    "sync_reauth": "Jelentkezzen be újra a szolgáltató integrációjának beállításaiban.",
+    "sync_hint": "Lekéri a szolgáltatótól a legújabb leolvasásokat, amelyek gyakran néhány nap késéssel jelennek meg."
   },
   "iv": {
     "next": "Következő fizetés",

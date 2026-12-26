@@ -754,7 +754,15 @@
     "changes": "Évolutions",
     "day": "Jour",
     "expected": "Prévu cette année",
-    "spread": "L’abonnement est réparti sur les jours du mois."
+    "spread": "L’abonnement est réparti sur les jours du mois.",
+    "sync": "Synchroniser",
+    "syncing": "Synchronisation…",
+    "last_sync": "Dernière synchronisation : {d}",
+    "next_sync": "Prochaine : {d}",
+    "sync_again": "De nouveau possible : {d}",
+    "sync_failed": "La dernière synchronisation a échoué.",
+    "sync_reauth": "Reconnectez-vous dans les réglages de l’intégration de votre fournisseur.",
+    "sync_hint": "Demande à votre fournisseur ses derniers relevés, souvent publiés avec quelques jours de retard."
   },
   "iv": {
     "next": "Prochain prélèvement",

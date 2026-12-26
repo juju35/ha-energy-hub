@@ -777,7 +777,15 @@
     "changes": "Ændringer",
     "day": "Dag",
     "expected": "Forventet i år",
-    "spread": "Abonnementet er fordelt på månedens dage."
+    "spread": "Abonnementet er fordelt på månedens dage.",
+    "sync": "Synkroniser nu",
+    "syncing": "Synkroniserer…",
+    "last_sync": "Seneste synkronisering: {d}",
+    "next_sync": "Næste: {d}",
+    "sync_again": "Muligt igen: {d}",
+    "sync_failed": "Den seneste synkronisering mislykkedes.",
+    "sync_reauth": "Log ind igen i indstillingerne for din leverandørs integration.",
+    "sync_hint": "Beder din leverandør om de nyeste aflæsninger, som ofte kommer nogle dage senere."
   },
   "iv": {
     "next": "Næste betaling",

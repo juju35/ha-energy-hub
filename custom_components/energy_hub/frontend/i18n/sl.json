@@ -777,7 +777,15 @@
     "changes": "Spremembe",
     "day": "Dan",
     "expected": "Pričakovano letos",
-    "spread": "Naročnina je porazdeljena po dnevih meseca."
+    "spread": "Naročnina je porazdeljena po dnevih meseca.",
+    "sync": "Sinhroniziraj",
+    "syncing": "Sinhronizacija…",
+    "last_sync": "Zadnja sinhronizacija: {d}",
+    "next_sync": "Naslednja: {d}",
+    "sync_again": "Znova mogoče: {d}",
+    "sync_failed": "Zadnja sinhronizacija ni uspela.",
+    "sync_reauth": "Znova se prijavite v nastavitvah integracije svojega dobavitelja.",
+    "sync_hint": "Od dobavitelja zahteva najnovejše odčitke, ki so pogosto objavljeni z nekajdnevno zamudo."
   },
   "iv": {
     "next": "Naslednje plačilo",

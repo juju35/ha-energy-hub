@@ -777,7 +777,15 @@
     "changes": "Förändringar",
     "day": "Dag",
     "expected": "Väntat i år",
-    "spread": "Abonnemanget är fördelat på månadens dagar."
+    "spread": "Abonnemanget är fördelat på månadens dagar.",
+    "sync": "Synka nu",
+    "syncing": "Synkar…",
+    "last_sync": "Senaste synkning: {d}",
+    "next_sync": "Nästa: {d}",
+    "sync_again": "Möjligt igen: {d}",
+    "sync_failed": "Den senaste synkningen misslyckades.",
+    "sync_reauth": "Logga in igen i inställningarna för din leverantörs integration.",
+    "sync_hint": "Ber din leverantör om de senaste avläsningarna, som ofta kommer några dagar senare."
   },
   "iv": {
     "next": "Nästa betalning",

@@ -777,7 +777,15 @@
     "changes": "Izmaiņas",
     "day": "Diena",
     "expected": "Gaidāms šogad",
-    "spread": "Abonēšanas maksa ir sadalīta pa mēneša dienām."
+    "spread": "Abonēšanas maksa ir sadalīta pa mēneša dienām.",
+    "sync": "Sinhronizēt",
+    "syncing": "Notiek sinhronizācija…",
+    "last_sync": "Pēdējā sinhronizācija: {d}",
+    "next_sync": "Nākamā: {d}",
+    "sync_again": "Atkal iespējams: {d}",
+    "sync_failed": "Pēdējā sinhronizācija neizdevās.",
+    "sync_reauth": "Pierakstieties vēlreiz sava piegādātāja integrācijas iestatījumos.",
+    "sync_hint": "Pieprasa piegādātājam jaunākos rādījumus, kas bieži tiek publicēti ar dažu dienu nokavēšanos."
   },
   "iv": {
     "next": "Nākamais maksājums",

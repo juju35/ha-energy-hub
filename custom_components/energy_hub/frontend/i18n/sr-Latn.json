@@ -777,7 +777,15 @@
     "changes": "Promene",
     "day": "Dan",
     "expected": "Očekivano ove godine",
-    "spread": "Pretplata je raspoređena na dane u mesecu."
+    "spread": "Pretplata je raspoređena na dane u mesecu.",
+    "sync": "Sinhronizuj",
+    "syncing": "Sinhronizacija…",
+    "last_sync": "Poslednja sinhronizacija: {d}",
+    "next_sync": "Sledeća: {d}",
+    "sync_again": "Ponovo moguće: {d}",
+    "sync_failed": "Poslednja sinhronizacija nije uspela.",
+    "sync_reauth": "Prijavite se ponovo u podešavanjima integracije svog dobavljača.",
+    "sync_hint": "Traži od dobavljača najnovija očitavanja, koja često kasne nekoliko dana."
   },
   "iv": {
     "next": "Sledeća uplata",

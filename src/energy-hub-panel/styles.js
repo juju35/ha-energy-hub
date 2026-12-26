@@ -317,6 +317,7 @@ a.copy{text-decoration:none}
 .nights.wbars{margin-top:14px}
 .wdays{display:flex;gap:3px;font-size:11px;color:var(--secondary-text-color)}.wdays span{flex:1;min-width:0;text-align:center;overflow:hidden}
 .stats{display:grid;gap:12px}.stats .legend{margin:6px 0}
+.seg button:disabled{opacity:.5;cursor:default}
 .seg.gap{margin:10px 0 4px}.byear{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 24px}.byear .hint.gap{margin-top:2px}
 .stools{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 10px}
 .snav{align-items:center;flex-wrap:wrap}.snav b{font-size:14px;font-weight:500;padding:0 6px}.snav button:disabled{opacity:.35;cursor:default}

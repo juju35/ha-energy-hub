@@ -777,7 +777,15 @@
     "changes": "Zmiany",
     "day": "Dzień",
     "expected": "Prognoza na ten rok",
-    "spread": "Opłata stała jest rozłożona na dni miesiąca."
+    "spread": "Opłata stała jest rozłożona na dni miesiąca.",
+    "sync": "Synchronizuj",
+    "syncing": "Synchronizacja…",
+    "last_sync": "Ostatnia synchronizacja: {d}",
+    "next_sync": "Następna: {d}",
+    "sync_again": "Ponownie możliwa: {d}",
+    "sync_failed": "Ostatnia synchronizacja nie powiodła się.",
+    "sync_reauth": "Zaloguj się ponownie w ustawieniach integracji dostawcy.",
+    "sync_hint": "Prosi dostawcę o najnowsze odczyty, często publikowane z kilkudniowym opóźnieniem."
   },
   "iv": {
     "next": "Następna płatność",
