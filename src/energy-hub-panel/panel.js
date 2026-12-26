@@ -11,6 +11,7 @@ import { ehHeating } from "./heating-view.js";
 import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHouseholdRules, ehHomeOverview } from "./home-view.js";
 import { ehBindPlan, ehPlanner, ehSimTab, ehSimulator } from "./plan-view.js";
 import { EH_CSS } from "./styles.js";
+import { ehBindInvoices, ehInvoices } from "./invoices-view.js";
 import { ehBindStats } from "./stats-view.js";
 import { ehAppliances, ehBindUsages, ehLoadUsages, ehUsages } from "./usages-view.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
@@ -1232,7 +1233,7 @@ export class EnergyHubPanel extends HTMLElement {
     o += `<div class="grid2">${this._box(this._t('gains_calendar'), this._t('weeks_6'), this._calendar())}${this._box(this._t('bill_title'), '', this._bill())}</div>`;
     o += this._comparator();
     o += `<div class="grid2">${this._box(this._t('gains_month'), '', bars)}${this._box(this._t('gains_from'), this._eur(total, 0), row(this._t('direct'), bd.direct, '#639922') + row(this._t('battery_restored'), bd.battery, EH_TEAL) + row(this._t('export'), bd.export, EH_BLUE))}</div>`;
-    return o;
+    return o + ehInvoices(this);
   }
 
   _breakEven(rate) {
@@ -1902,6 +1903,7 @@ export class EnergyHubPanel extends HTMLElement {
     ehBindEnergies(this, root);
     ehBindPlan(this, root);
     ehBindStats(this, root);
+    ehBindInvoices(this, root);
     for (const el of root.querySelectorAll('[data-tab]')) {
       el.addEventListener('click', () => {
         // The bell and the alerts of a home without solar open the alerts of the settings.

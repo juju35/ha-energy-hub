@@ -28,6 +28,7 @@ PANEL = ROOT / "custom_components/energy_hub/frontend/energy-hub-panel.js"
 FIXTURE = ROOT / "test/fixtures/demo.json"
 HOME_FIXTURE = ROOT / "test/fixtures/demo-home.json"
 USAGES_FIXTURE = ROOT / "test/fixtures/demo-usages.json"
+INVOICES_FIXTURE = ROOT / "test/fixtures/demo-invoices.json"
 METERS_FIXTURE = ROOT / "test/fixtures/demo-meters.json"
 SIMULATION_FIXTURE = ROOT / "test/fixtures/demo-simulation.json"
 # (tab, capture, button pressed first, width)
@@ -164,6 +165,13 @@ def meters_text() -> str:
     return json.dumps(answer, separators=(",", ":"), sort_keys=True) + "\n"
 
 
+def invoices_text() -> str:
+    """The water bills of the demo home, as an administrator's panel receives them."""
+    from custom_components.energy_hub import invoices
+
+    return json.dumps({"meters": invoices.demo(HOME_NOW.date())}, separators=(",", ":"), sort_keys=True) + "\n"
+
+
 def fixture_text(source=snapshot) -> str:
     """The fixture file's content for the current demo plant (or home)."""
     snap, settings = source()
@@ -202,6 +210,7 @@ def _home(browser, panel: str, out: Path, lang: str) -> None:
     data = json.loads(HOME_FIXTURE.read_text(encoding="utf-8"))
     answers = {
         "energy_hub/usages": json.loads(USAGES_FIXTURE.read_text(encoding="utf-8")),
+        "energy_hub/invoices": json.loads(INVOICES_FIXTURE.read_text(encoding="utf-8")),
         "energy_hub/meter_days": json.loads(METERS_FIXTURE.read_text(encoding="utf-8")),
         "energy_hub/simulate": json.loads(SIMULATION_FIXTURE.read_text(encoding="utf-8")),
     }
@@ -250,6 +259,7 @@ def main() -> None:
         FIXTURE.write_text(fixture_text(), encoding="utf-8")
         HOME_FIXTURE.write_text(fixture_text(home_snapshot), encoding="utf-8")
         USAGES_FIXTURE.write_text(usages_text(), encoding="utf-8")
+        INVOICES_FIXTURE.write_text(invoices_text(), encoding="utf-8")
         METERS_FIXTURE.write_text(meters_text(), encoding="utf-8")
         SIMULATION_FIXTURE.write_text(simulation_text(), encoding="utf-8")
         return

@@ -11,6 +11,7 @@ import "./scene.js";
 import "./header.js";
 import "./energies-view.js";
 import "./stats-view.js";
+import "./invoices-view.js";
 import "./plan-view.js";
 import "./now-view.js";
 import "./household-settings.js";

@@ -14,7 +14,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.energy_hub import _meters_payload, meter_days, recorder_history, settings_yaml
+from custom_components.energy_hub import _meters_payload, invoices, meter_days, recorder_history, settings_yaml
 from custom_components.energy_hub.config import YAML_SCHEMA, parse
 from custom_components.energy_hub.const import DOMAIN
 from custom_components.energy_hub.coordinator import EnergyHubCoordinator
@@ -324,6 +324,52 @@ def test_the_days_of_a_meter_for_its_statistics():
     assert meter_days.payload(history, inst, parse({}), None, NOW)["kinds"][0]["eur"] is None
     assert meter_days.payload(History(), inst, parse({}), None, NOW)["kinds"] == []
     assert meter_days.payload(history, Installation(), parse({}), None, NOW)["kinds"] == []
+
+
+async def test_the_bills_are_read_apart(hass: HomeAssistant):
+    registry = er.async_get(hass)
+    entry = MockConfigEntry(domain="veolia_compteur")
+    entry.add_to_hass(hass)
+    for key in ("next_payment", "next_payment_date", "plan_total", "invoice_price", "invoiced_year"):
+        for subscription, name in (("123456", "veolia"), ("9123456", "other")):
+            registry.async_get_or_create(
+                "sensor",
+                "veolia_compteur",
+                f"{subscription}_{key}",
+                suggested_object_id=f"{name}_{key}",
+                config_entry=entry,
+            )
+    inst = _veolia(hass)
+    # No user is refused the panel for them, none is read with the rest, and Settings does not list them.
+    bills = set(inst.suppliers[VEOLIA].invoices.values())
+    assert len(bills) == 6
+    assert all(e.startswith("sensor.veolia_") for e in bills)
+    assert not bills & (inst.entity_ids() | {e for s in inst.sources for e in s.entities})
+    assert invoices.payload(hass, inst) == []
+    hass.states.async_set("sensor.veolia_next_payment", "52.0")
+    hass.states.async_set("sensor.veolia_next_payment_date", "2027-01-08")
+    hass.states.async_set("sensor.veolia_invoice_price", "unknown")
+    hass.states.async_set(
+        "sensor.veolia_invoiced_year", "624.76", {"reliability": "estimated", "reference_total": 601.2}
+    )
+    rows = [
+        {"date": "2027-01-08", "amount": 52, "status": "upcoming"},
+        {"date": "2026-12-08", "amount": 52, "status": "paid"},
+        {"date": "2026-11-08", "amount": 52, "status": "something new"},
+        {"date": "not a day", "amount": 52, "status": "paid"},
+        "nothing",
+    ]
+    hass.states.async_set("sensor.veolia_plan_total", "156", {"schedule": rows})
+    (meter,) = invoices.payload(hass, inst)
+    assert (meter["next_payment"], meter["next_payment_date"], meter["invoice_price"]) == (52.0, "2027-01-08", None)
+    assert meter["schedule"] == [
+        ["2026-11-08", 52.0, "unconfirmed"],
+        ["2026-12-08", 52.0, "paid"],
+        ["2027-01-08", 52.0, "upcoming"],
+    ]
+    assert (meter["estimated"], meter["references"]) == (["invoiced_year"], {"invoiced_year": 601.2})
+    hass.states.async_set("sensor.veolia_plan_total", "156", {"schedule": None})
+    assert invoices.payload(hass, inst)[0]["schedule"] == []
 
 
 async def test_the_statistics_of_the_supplier_are_read(hass: HomeAssistant):

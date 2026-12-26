@@ -10,6 +10,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const source = read('../custom_components/energy_hub/frontend/energy-hub-panel.js');
 const fixtures = { home: JSON.parse(read('./fixtures/demo-home.json')), solar: JSON.parse(read('./fixtures/demo.json')) };
 const usages = JSON.parse(read('./fixtures/demo-usages.json'));
+const bills = JSON.parse(read('./fixtures/demo-invoices.json'));
 const meterDays = JSON.parse(read('./fixtures/demo-meters.json'));
 const simulation = JSON.parse(read('./fixtures/demo-simulation.json'));
 
@@ -27,7 +28,7 @@ const context = {
   URL, URLSearchParams, console, Date, Intl, setTimeout,
 };
 vm.createContext(context);
-vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs, ehCsv, ehPayback, ehHomeMessage, ehSeries, ehStatPeriod, ehMeterStats, ehLoadStats, ehPickBar };`, context);
+vm.runInContext(`${source}\nthis.e = { EH_I18N, EH_ICONS, EH_HOME_TABS, EH_TABS, EnergyHubPanel, ehHeaderState, ehModuleChoice, ehModuleLayout, ehSceneModel, ehSceneDrawing, ehTabs, ehCsv, ehPayback, ehHomeMessage, ehSeries, ehStatPeriod, ehMeterStats, ehLoadStats, ehPickBar, ehLoadInvoices };`, context);
 const E = context.e;
 const I18N = new URL('../custom_components/energy_hub/frontend/i18n/', import.meta.url);
 for (const f of readdirSync(I18N)) E.EH_I18N[f.slice(0, -5)] = JSON.parse(readFileSync(new URL(f, I18N), 'utf8'));
@@ -748,4 +749,53 @@ test('a bar of the year opens its month, a day tells its figures, a day over the
   assert.match(html, /Expected this year<\/span><b>130 m³ · €520/);
   p._stats.back.month = 1;
   assert.doesNotMatch(render(p, 'meters'), /High use above/);
+});
+
+test('the bills show in Budget, in every language, to administrators only', async () => {
+  for (const lang of Object.keys(E.EH_I18N)) {
+    const [p, calls] = admin('home', bills, lang);
+    await E.ehLoadInvoices(p);
+    await E.ehLoadInvoices(p);
+    assert.deepEqual([...calls.map((c) => c.type)], ['energy_hub/invoices']);
+    p._invoices.open = 0;
+    const html = render(p, 'budget');
+    clean(html, lang);
+    assert.doesNotMatch(html, />iv\.\w+/);
+    assert.equal(html.split('class="mrow3"').length - 1, 10);
+  }
+  // With solar panels, they are in Finances.
+  const [solar] = admin('solar', bills);
+  await E.ehLoadInvoices(solar);
+  assert.match(render(solar, 'finances'), /Last water bill/);
+  const p = panel('home');
+  p._invoices = { meters: bills.meters };
+  assert.doesNotMatch(render(p, 'budget'), /data-invoices|instalments/);
+});
+
+test('the bills say what they know, and nothing of what they do not', async () => {
+  const show = async (change) => {
+    const answer = structuredClone(bills);
+    change(answer.meters[0], answer);
+    const [p] = admin('home', answer);
+    await E.ehLoadInvoices(p);
+    return render(p, 'budget');
+  };
+  const all = await show(() => {});
+  assert.match(all, /in 22 days/);
+  assert.match(all, /€294\.00 paid of €420\.00/);
+  assert.match(all, /7 \/ 10/);
+  assert.match(all, /all included<\/span><b>€4\.23\/m³<\/b>/);
+  assert.match(all, /Same periods<\/span><b>\+4\s%/);
+  const less = await show((b) => Object.assign(b, { invoice_price: null, estimated_invoice_price: 4.1, forecast_price_source: 'stale', next_payment: null, next_payment_date: null, references: {} }));
+  assert.match(less, /€4\.10\/m³ · estimated/);
+  assert.match(less, /the last bill gives none/);
+  assert.match(less, /No payment ahead/);
+  assert.doesNotMatch(less, /Same periods<\/span><b>\+4\s%/);
+  // Without instalments nor bills by year, only the last bill.
+  const bill = await show((b) => { for (const k of Object.keys(b)) if (/^(next|plan|invoiced|billed_(year|prev|price))/.test(k)) b[k] = null; b.schedule = []; b.invoice_price = null; });
+  assert.match(bill, /Last water bill/);
+  assert.match(bill, /cannot be worked out/);
+  assert.doesNotMatch(bill, /Water instalments|year by year/);
+  // No bill at all: nothing shows.
+  assert.match(await show((_, answer) => { answer.meters = []; }), /data-invoices hidden><\/div>/);
 });

@@ -203,6 +203,7 @@ When no solar source is found, the panel keeps **Settings** and replaces the sol
 ![Budget tab](shot:home-budget|760)
 
 - **The month**: electricity, water, gas and tank, each with what was spent so far (subscription included when it is known), the forecast, its budget and a year ago.
+- **Water bills**, with [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur) and its option **Factures et mensualisation**: the next payment and the schedule, the last bill, the price really paid per m³, and this year against the last. Only administrators see them. With solar panels, they are at the end of **Finances**.
 - **This year and the last**: month by month, with **Export as CSV**.
 - **Monthly report**: the button at the top. The month that ended against its budget and a year ago, the gas at the same weather, what you gained by waiting for low prices, and the standby use.
 - **Where the money goes**: the subscription, each measured appliance, the standby and the rest.
