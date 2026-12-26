@@ -228,6 +228,7 @@ energy_hub:
 | `view` | `auto` (default), `solar` or `home` (without solar panels) |
 | `budget` | Budget of a month: electricity alone, or one per energy and in total |
 | `occupants` | People in the home, for the water per person |
+| `billing_start_day` | The day of the month your bill starts on, 1 to 28: costs, forecast, budget and uses of the month going on run from it (1, the calendar month, by default). Also in **Settings → Tariffs** |
 | `planes` | Size and orientation of each roof side |
 | `inverter_max_kw`, `export_limit_kw` | Inverter maximum and grid feed-in limit |
 | `entities` | Replace a detected sensor (solar, grid, home, forecast, irradiance, prices, EcoWatt, water and gas meters, outdoor temperature) |
@@ -258,6 +259,7 @@ energy_hub:
     # tank: 90                    # the fuel of the heating tank, as it burns
     total: 290                    # all energies
   occupants: 4
+  billing_start_day: 15           # billed from the 15th to the 14th
   planes:                         # one per roof side; drives the expected production and the losses
     - kwp: 3.28
       tilt: 30                    # degrees from horizontal

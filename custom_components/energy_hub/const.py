@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "energy_hub"
-VERSION: Final = "2.1.0"
+VERSION: Final = "2.2.0"
 
 # Options of the entry (set in the UI or in YAML; YAML wins).
 CONF_DEMO: Final = "demo"
@@ -48,6 +48,7 @@ CONF_FORECAST: Final = "forecast"
 CONF_WEATHER: Final = "weather"
 CONF_BUDGET: Final = "budget"
 CONF_OCCUPANTS: Final = "occupants"
+CONF_BILLING_START_DAY: Final = "billing_start_day"
 CONF_TANK: Final = "tank"
 # Options of the Settings tab: the prices of the water and the gas, the budgets and the people of the home.
 CONF_HOUSEHOLD: Final = "household"

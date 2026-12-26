@@ -24,7 +24,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
-from . import demo_usages
+from . import billing, demo_usages
 from .analytics.loads import Check, Recogniser, explaining_entity, readings_quality
 from .analytics.programmes import Programme, Trace, profile, recognise
 from .analytics.usages import (
@@ -443,11 +443,12 @@ class UsageTracker:
     def payload(self, days: int, before: float | None) -> dict[str, Any]:
         now = dt_util.now()
         midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        first = billing.month(now.date(), self.coordinator.cfg.billing_start_day).first
         out = self.journal.payload(
             now.timestamp(),
             midnight.timestamp(),
-            f"{now:%Y-%m}",
-            midnight.replace(day=1).timestamp(),
+            first.isoformat(),
+            dt_util.start_of_local_day(first).timestamp(),
             days,
             before,
         )

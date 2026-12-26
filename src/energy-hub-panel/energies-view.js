@@ -16,6 +16,15 @@ export const ehSigned = (p, share) => {
 const ehGap = (now, before) => (now != null && before ? now / before - 1 : null);
 export const ehMini = (label, value) => `<div class="kpi"><div class="k1">${ehEsc(label)}</div><div class="k2 small">${ehEsc(value)}</div></div>`;
 export const ehStrip = (width, colour) => `<div class="meter thin"><div style="width:${Math.min(Math.max(width, 0) * 100, 100).toFixed(1)}%;background:${colour}"></div></div>`;
+/** The name of the month going on; the dates of the bill's when it does not start on the 1st. */
+export const ehCurrentMonth = (p) => {
+  const b = p._data.billing;
+  if (!b) return ehMonthName(p, p._data.generated.slice(0, 7));
+  const day = (d) => new Date(`${d}T12:00`).toLocaleDateString(p._locale, { day: 'numeric', month: 'short' });
+  return `${day(b.first)} – ${day(b.last)}`;
+};
+/** "This month", or the dates of the bill's. */
+export const ehThisMonth = (p) => (p._data.billing ? ehCurrentMonth(p) : p._t('this_month'));
 const ehMonthName = (p, month, opts = { month: 'long' }) => new Date(`${month}-15T12:00`).toLocaleDateString(p._locale, opts);
 export const ehVolume = (p, v, unit) => (v == null ? '–' : unit === 'm³' && Math.abs(v) < 1 ? `${p._num(v * 1000, 0)} L` : `${p._num(v, v < 10 ? 1 : 0)} ${unit}`);
 const ehItem = (p, kind) => (p._data.utilities?.items || []).find((i) => i.kind === kind);
@@ -32,7 +41,7 @@ const ehCompared = (p, item) => {
 const ehForecast = (p, item) => {
   if (item.projected == null) return '';
   const used = item.kwh?.projected != null ? p._kwh(item.kwh.projected) : ehVolume(p, item.projected, item.unit);
-  return `<div class="split top"><span>${ehEsc(p._t('mt.forecast', { m: ehMonthName(p, p._data.generated.slice(0, 7)), v: used }))}</span><b>${item.projected_eur != null ? ehEsc(p._eur(item.projected_eur)) : ''}</b></div>`;
+  return `<div class="split top"><span>${ehEsc(p._t('mt.forecast', { m: ehCurrentMonth(p), v: used }))}</span><b>${item.projected_eur != null ? ehEsc(p._eur(item.projected_eur)) : ''}</b></div>`;
 };
 
 const ehWaterHours = (p, hours) => {
@@ -93,6 +102,8 @@ export const ehWaterAlerts = (p) => p._alertTiles(['leak', 'refill', 'long_flow'
 
 // ---------- Budget: the month, all energies
 const ehLastYear = (p, kind) => {
+  // The months ended are the calendar's: nothing to hold against a bill that starts another day.
+  if (p._data.billing) return null;
   const month = p._data.generated.slice(0, 7);
   const row = (p._data.months?.rows || []).find((r) => r.m === `${Number(month.slice(0, 4)) - 1}${month.slice(4)}`);
   return kind ? row?.[kind]?.[1] : row?.eur;
@@ -126,7 +137,7 @@ export const ehAllEnergies = (p) => {
   const rows = ehMonthRows(p);
   const max = ehMonthTop(total);
   const over = total.over == null ? '' : p._t(total.over > 0 ? 'hv.over_budget' : 'hv.under_budget', { v: p._eur(Math.abs(total.over), 0) });
-  const name = ehMonthName(p, p._data.generated.slice(0, 7));
+  const name = ehCurrentMonth(p);
   const line = (r) => {
     const cell = (label, v) => `<div class="cell"><div class="k1">${ehEsc(label)}</div><b>${ehEsc(p._eur(v, 0))}</b></div>`;
     const [colour, icon] = EH_ENERGY[r.kind];
@@ -144,7 +155,8 @@ export const ehYears = (p) => {
   const year = Number(current.slice(0, 4));
   const total = p._data.utilities?.total;
   const month = (p._data.home ?? p._data.household)?.month;
-  const forecast = total ? total.projected_eur : month?.projected;
+  // The same goes for its forecast, on a curve of calendar months.
+  const forecast = p._data.billing ? null : total ? total.projected_eur : month?.projected;
   const of = (y) => rows.filter((r) => r.m.startsWith(`${y}-`)).map((r) => [Number(r.m.slice(5)) - 1, r.m === current && forecast != null ? forecast : r.eur, r.m === current]);
   const [now, before] = [of(year), of(year - 1)];
   const narrow = p._isNarrow();

@@ -14,7 +14,7 @@ const ehHomeValues = (s) => {
   return {
     'water.sub': month(water.subscription), 'water.low': ehTiers(s)[0]?.price, 'water.limit': ehTiers(s)[0]?.up_to, 'water.price': water.price, occupants: s.occupants,
     'gas.sub': month(gas.subscription), 'gas.price': gas.price_kwh ?? gas.price, 'gas.heat': gas.kwh_per_m3,
-    'budget.electricity': s.budget, 'budget.water': s.budgets?.water, 'budget.gas': s.budgets?.gas, 'budget.tank': s.budgets?.tank, 'budget.total': s.budgets?.total,
+    'budget.electricity': s.budget, 'budget.water': s.budgets?.water, 'budget.gas': s.budgets?.gas, 'budget.tank': s.budgets?.tank, 'budget.total': s.budgets?.total, billing_start_day: s.billing_start_day,
   };
 };
 const ehHomeField = (p, key) => p._homeDraft?.[key] ?? (ehHomeValues(p._settings || {})[key] ?? '');
@@ -38,7 +38,10 @@ export const ehHomeMessage = (p, box) => {
       const v = locked.has(`budget.${kind}`) ? null : num(`budget.${kind}`);
       if (v) budget[kind] = v;
     }
-    return { budget };
+    if (locked.has('billing_start_day')) return { budget };
+    const day = num('billing_start_day') ?? 1;
+    if (!Number.isInteger(day) || day < 1 || day > 28) throw new Error(p._t('hs.bill_range'));
+    return day === (s.billing_start_day ?? 1) ? { budget } : { budget, billing_start_day: day };
   }
   const yearly = (v) => (v ? { subscription: Math.round(v * 12 * 100) / 100 } : {});
   const price = num(`${box}.price`);
@@ -99,7 +102,7 @@ export const ehHouseholdSettings = (p) => {
   const kinds = EH_BUDGETS.filter((k) => k === 'electricity' || k === 'total' || (k === 'tank' ? s.tank : has(k)));
   // The electricity alone: its budget is the whole one.
   const listed = kinds.length === 2 ? ['electricity'] : kinds;
-  boxes.push(ehForm(p, 'budget', p._t('hs.budgets'), listed.map((k) => [`budget.${k}`, p._t(k === 'total' ? 'hs.total' : `hv.meter.${k}`), euro])));
+  boxes.push(ehForm(p, 'budget', p._t('hs.budgets'), listed.map((k) => [`budget.${k}`, p._t(k === 'total' ? 'hs.total' : `hv.meter.${k}`), euro]).concat([['billing_start_day', p._t('hs.bill_day'), '']])));
   const meters = s.meters.map((m) => `<div class="hsrow"><b>${ehEsc(m.name)}</b><span class="hint">${ehEsc(`${p._t(`hv.meter.${m.kind}`)} · ${p._t(`hs.${m.how}`)}`)}</span></div>`).join('');
   const hint = (s.locked || []).length ? `<div class="hint">${ehEsc(p._t('hs.yaml'))}</div>` : '';
   return `<div class="hsgrid">${boxes.join('')}${meters ? p._box(p._t('hs.meters'), '', meters) : ''}</div>${hint}`;

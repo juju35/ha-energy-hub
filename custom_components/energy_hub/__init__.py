@@ -27,6 +27,7 @@ from .config import HOUSEHOLD_SCHEMA, INSTALLATION_SCHEMA, ROLES, YAML_SCHEMA, e
 from .const import (
     ALERT_KINDS,
     BADGE_FILENAME,
+    CONF_BILLING_START_DAY,
     CONF_ENTITIES,
     CONF_HOUSEHOLD,
     CONF_IGNORE,
@@ -389,7 +390,7 @@ async def ws_set_installation(
 @websocket_api.websocket_command({vol.Required("type"): "energy_hub/set_household", **HOUSEHOLD_SCHEMA})
 @callback
 def ws_set_household(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Save the prices of the water and the gas, the budgets and the people; the integration reloads.
+    """Save the prices of the water and the gas, the budgets, the people, the bill's first day; reloads.
 
     Only the keys of the message change. None, or no budget at all, forgets the choice. What the YAML says is refused:
     it would be saved without ever being used."""
@@ -399,13 +400,13 @@ def ws_set_household(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         return
     entry = entries[0]
     locked = entry.runtime_data.cfg.locked
-    asked = {key for key in ("water", "gas", "occupants") if key in msg}
+    asked = {key for key in ("water", "gas", "occupants", CONF_BILLING_START_DAY) if key in msg}
     asked |= {f"budget.{kind}" for kind in msg.get("budget", {})}
     if held := sorted(asked & locked):
         connection.send_error(msg["id"], "yaml", f"Set in configuration.yaml: {', '.join(held)}")
         return
     saved = dict(entry.options.get(CONF_HOUSEHOLD) or {})
-    saved |= {key: msg[key] for key in ("water", "gas", "budget", "occupants") if key in msg}
+    saved |= {key: msg[key] for key in ("water", "gas", "budget", "occupants", CONF_BILLING_START_DAY) if key in msg}
     saved = {key: value for key, value in saved.items() if value}
     options = {k: v for k, v in entry.options.items() if k != CONF_HOUSEHOLD}
     hass.config_entries.async_update_entry(entry, options=options | ({CONF_HOUSEHOLD: saved} if saved else {}))
@@ -560,6 +561,7 @@ def settings_payload(
         "budget": cfg.budget,
         "budgets": cfg.budgets,
         "occupants": cfg.occupants,
+        "billing_start_day": cfg.billing_start_day,
         "contracts": {
             kind: {
                 **({"price": price} if "price_kwh" not in cfg.meter_contracts.get(kind, {}) else {}),
@@ -605,6 +607,8 @@ def settings_yaml(cfg, inst) -> str:
         lines.append(f"  mute_alerts: [{', '.join(sorted(cfg.mute_alerts))}]")
     if cfg.occupants:
         lines.append(f"  occupants: {cfg.occupants}")
+    if cfg.billing_start_day != 1:
+        lines.append(f"  billing_start_day: {cfg.billing_start_day}")
     roles = {k: role_entities(inst, k) for k in inst.roles if not k.startswith("forecast") and k != "weather"}
     if roles:
         lines.append("  entities:")

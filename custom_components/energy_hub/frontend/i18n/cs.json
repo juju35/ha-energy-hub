@@ -599,7 +599,9 @@
     "not_number": "Není číslo: {v}",
     "price_needed": "K ostatnímu je potřeba i cena.",
     "yaml": "Hodnota zapsaná v configuration.yaml má přednost: zobrazuje se zde a mění se tam.",
-    "tier_needs": "První m³ potřebují svou cenu a svou hranici."
+    "tier_needs": "První m³ potřebují svou cenu a svou hranici.",
+    "bill_day": "První den faktury (1 až 28)",
+    "bill_range": "První den faktury je od 1 do 28."
   },
   "nw": {
     "good": "Dobrý okamžik ke spuštění spotřebiče",

@@ -599,7 +599,9 @@
     "not_number": "Não é um número: {v}",
     "price_needed": "É preciso um preço com o resto.",
     "yaml": "Um valor escrito em configuration.yaml tem prioridade: aparece aqui e altera-se lá.",
-    "tier_needs": "Os primeiros m³ precisam do seu preço e do seu limite."
+    "tier_needs": "Os primeiros m³ precisam do seu preço e do seu limite.",
+    "bill_day": "Primeiro dia da fatura (1 a 28)",
+    "bill_range": "O primeiro dia da fatura vai de 1 a 28."
   },
   "nw": {
     "good": "Um bom momento para ligar um aparelho",

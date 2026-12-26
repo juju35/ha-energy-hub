@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0 - 2026-12-26
+
+### Features
+- **First day of the bill** (`billing_start_day`, 1 to 28, or **Settings → Tariffs**): for a supplier who bills from the 15th to the 14th, say. The costs, the forecast, the budget, the meters, the cost per use and the sensors of the month going on then follow the bill, and the panel shows its dates. Without it, nothing changes: the calendar month. The months already ended and the monthly report stay those of the calendar (#120).
+
 ## 2.1.0 - 2026-12-26
 
 ### Features

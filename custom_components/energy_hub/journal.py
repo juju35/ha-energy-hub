@@ -258,7 +258,8 @@ class Journal:
         return out[:PENDING_SHOWN]
 
     def payload(self, now: float, midnight: float, month: str, month_start: float, days: int, before: float | None):
-        """The journal over ``days`` up to ``before``, the month's cost per use, what to confirm, the appliances."""
+        """The journal over ``days`` up to ``before``, the cost per use since the day ``month`` (the month's first),
+        what to confirm, the appliances."""
         until = before or now + DAY
         since = (midnight if before is None else before) - (days - (before is None)) * DAY
         shown = [e for e in self.events if since <= e["start"] < until]
@@ -269,7 +270,7 @@ class Journal:
                 row[0] += 1
                 row[1] += e.get("eur") or 0.0
         for day, kinds in self.counts.items():
-            if day.startswith(month):
+            if day >= month:
                 for kind, (times, _litres, eur) in kinds.items():
                     row = totals.setdefault(kind, [0, 0.0])
                     row[0] += times

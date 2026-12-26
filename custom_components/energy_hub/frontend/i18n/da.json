@@ -599,7 +599,9 @@
     "not_number": "Ikke et tal: {v}",
     "price_needed": "Der skal en pris til.",
     "yaml": "En værdi skrevet i configuration.yaml vinder: den vises her og ændres der.",
-    "tier_needs": "De første m³ skal have deres pris og deres grænse."
+    "tier_needs": "De første m³ skal have deres pris og deres grænse.",
+    "bill_day": "Regningens første dag (1 til 28)",
+    "bill_range": "Regningens første dag er mellem 1 og 28."
   },
   "nw": {
     "good": "Et godt tidspunkt at køre et apparat",

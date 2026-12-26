@@ -471,6 +471,8 @@ export const EH_I18N = {
       daily_cost: 'supplier, once a day, cost included',
       not_number: 'Not a number: {v}',
       price_needed: 'A price is needed with the rest.',
+      bill_day: 'First day of the bill (1 to 28)',
+      bill_range: 'The first day of the bill is a day from 1 to 28.',
       yaml: 'A value written in configuration.yaml wins: it shows here and is changed there.',
       tier_needs: 'The first m³ need their price and their limit.',
     },

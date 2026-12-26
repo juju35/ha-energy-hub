@@ -4,7 +4,7 @@
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_OK, EH_RED, EH_SCARCE, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehTicks } from "./colours-helpers.js";
 import { ehLookAt, ehMoment } from "./now-view.js";
 import { ehAppliances } from "./usages-view.js";
-import { ehAllEnergies, ehMeterMore, ehPowerBox, ehReport, ehWaterAlerts, ehYears } from "./energies-view.js";
+import { ehAllEnergies, ehCurrentMonth, ehThisMonth, ehMeterMore, ehPowerBox, ehReport, ehWaterAlerts, ehYears } from "./energies-view.js";
 import { ehInvoices } from "./invoices-view.js";
 import { ehStatistics } from "./stats-view.js";
 import { ehSimTab, ehSimulator } from "./plan-view.js";
@@ -348,7 +348,10 @@ const ehMonthCurve = (p, m) => {
   o += `<path d="M${line}L${X(today).toFixed(1)} 180L${x0} 180Z" fill="${EH_SPENT}" fill-opacity=".14"/><path d="M${line}" fill="none" stroke="${EH_SPENT}" stroke-width="2.2"/>`;
   if (m.projected != null) o += `<path d="M${X(today).toFixed(1)} ${Y(spent).toFixed(1)}L${X(m.days).toFixed(1)} ${Y(m.projected).toFixed(1)}" stroke="${EH_SPENT}" stroke-width="2.2" stroke-dasharray="6 5"/><text class="svgth" x="${W - 12}" y="${(Y(m.projected) + 20).toFixed(1)}" text-anchor="end" style="font-size:12px">${ehEsc(p._eur(m.projected, 0))}</text>`;
   o += `<circle cx="${X(today).toFixed(1)}" cy="${Y(spent).toFixed(1)}" r="4.5" fill="${EH_SPENT}" stroke="var(--card-background-color)" stroke-width="2"/>`;
-  for (const d of [1, 8, 15, 22, m.days]) o += `<text class="svgt" x="${X(d).toFixed(1)}" y="194" text-anchor="middle">${d}</text>`;
+  // The day of the calendar under each: the bill's month may start on another one than the 1st.
+  const first = p._data.billing?.first;
+  const dayOf = (d) => (first ? new Date(Date.parse(`${first}T12:00Z`) + (d - 1) * 86400000).getUTCDate() : d);
+  for (const d of [1, 8, 15, 22, m.days]) o += `<text class="svgt" x="${X(d).toFixed(1)}" y="194" text-anchor="middle">${dayOf(d)}</text>`;
   return `<svg class="curve${narrow ? ' narrow' : ''}" viewBox="0 0 ${W} 198" role="img" aria-label="${ehEsc(p._t('hv.month_spend'))}">${o}</svg>`;
 };
 
@@ -366,7 +369,7 @@ export const ehHomeBudget = (p) => {
   const report = p._data.months?.report;
   const view = p._budgetView === 'simulator' || (report && p._budgetView === 'report') ? p._budgetView : 'month';
   const button = (key, label) => `<button class="${view === key ? 'on' : ''}" data-budget="${key}">${ehEsc(p._t(label))}</button>`;
-  const nav = `<div class="seg">${button('month', 'this_month')}${report ? button('report', 'mt.report') : ''}${ehSimTab(p, view)}</div>`;
+  const nav = `<div class="seg"><button class="${view === 'month' ? 'on' : ''}" data-budget="month">${ehEsc(ehThisMonth(p))}</button>${report ? button('report', 'mt.report') : ''}${ehSimTab(p, view)}</div>`;
   if (view === 'simulator') return `${nav}${ehSimulator(p)}`;
   return `${nav}${view === 'report' ? ehReport(p) : `${ehAllEnergies(p)}${ehInvoices(p)}${ehElectricityBudget(p)}`}`;
 };
@@ -377,7 +380,7 @@ const ehElectricityBudget = (p) => {
   if (!m) return `${p._box(p._t('tabs.budget'), '', `<div class="hint">${ehEsc(p._t('hv.no_tariff'))}</div>${p._snip('energy_hub:\n  budget: 120\n  tariff:\n    contract: hphc\n    kva: 6\n    offpeak: "22:00-06:00"\n')}`)}${p._comparator()}`;
   const [gap, colour] = ehBudgetGap(p, m);
   const included = p._t(m.subscription != null ? 'hv.sub_included' : 'hv.sub_unknown');
-  const month = new Date(p._data.generated).toLocaleString(p._locale, { month: 'long' });
+  const month = ehCurrentMonth(p);
   const right = m.budget ? ehStat(p._t('hv.left_per_day'), p._eur(m.left_per_day), p._t('hv.to_stay', { v: p._eur(m.budget, 0) })) : ehStat(p._t('hv.offpeak_month'), p._pct(H.month_off_share), p._t('hv.no_budget'));
   const snip = m.budget ? '' : p._snip('energy_hub:\n  budget: 120\n');
   return `<div class="monthrow">${p._box(month.charAt(0).toUpperCase() + month.slice(1), m.budget ? p._t('hv.budget_line', { v: p._eur(m.budget, 0) }) : '', `${ehGauge(p, m)}<div class="grid2 tight">${ehStat(p._t('hv.month_end'), p._eur(m.projected, 0), m.projected == null ? p._t('hv.month_learning', { n: m.needed }) : gap, colour)}${right}</div>${snip}`)}${p._box(p._t('hv.month_spend'), included, ehMonthCurve(p, m))}</div>
@@ -416,7 +419,7 @@ const ehMeterBox = (p, m) => {
   // A supplier's statistics may have no index, and today is not published: the last day that is.
   const index = m.last && m.index == null ? '' : `<div class="index">${whole}<small>${decimals} ${ehEsc(unit)}</small></div>`;
   const day = m.last ? cell(p._t('mt.read_on', { d: ehDate(p, m.last[0], { day: 'numeric', month: 'short' }) }), amount(m.last[1])) : cell(p._t('periods.today'), amount(m.today));
-  return `<section class="box"><div class="hd"><h3 class="mname"><span style="color:${colour}">${ehIcon(icon, 18)}</span>${ehEsc(p._t(`hv.meter.${m.kind}`))}</h3>${m.age != null ? `<span class="hint">${ehEsc(p._t('last_seen', { v: ehDelay(p, Math.max(Math.round(m.age / 60), 1)) }))}</span>` : ''}</div>${index}<div class="mvals">${day}${cell(p._t('this_month'), amount(m.month))}${m.month_eur != null ? cell(p._t(m.kind === 'electricity' ? 'mt.energy_cost' : 'hv.month_cost'), p._eur(m.month_eur, m.month_eur < 100 ? 2 : 0)) : ''}</div><div class="nights mdays">${bars}</div><div class="hint">${ehEsc(p._t('hv.last_14'))}</div>${ehMeterMore(p, m.kind)}</section>`;
+  return `<section class="box"><div class="hd"><h3 class="mname"><span style="color:${colour}">${ehIcon(icon, 18)}</span>${ehEsc(p._t(`hv.meter.${m.kind}`))}</h3>${m.age != null ? `<span class="hint">${ehEsc(p._t('last_seen', { v: ehDelay(p, Math.max(Math.round(m.age / 60), 1)) }))}</span>` : ''}</div>${index}<div class="mvals">${day}${cell(ehThisMonth(p), amount(m.month))}${m.month_eur != null ? cell(p._t(m.kind === 'electricity' ? 'mt.energy_cost' : 'hv.month_cost'), p._eur(m.month_eur, m.month_eur < 100 ? 2 : 0)) : ''}</div><div class="nights mdays">${bars}</div><div class="hint">${ehEsc(p._t('hv.last_14'))}</div>${ehMeterMore(p, m.kind)}</section>`;
 };
 
 export const ehHomeMeters = (p) => {

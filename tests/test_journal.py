@@ -22,7 +22,7 @@ HOUR = 3600
 
 
 def _payload(journal: Journal, now: float, days: int = 7, before: float | None = None) -> dict:
-    return journal.payload(now, now // DAY * DAY, "2026-12", 0, days, before)
+    return journal.payload(now, now // DAY * DAY, "2026-12-01", 0, days, before)
 
 
 def test_small_draws_are_counted_and_the_others_listed():
@@ -82,7 +82,7 @@ def test_older_days_on_demand():
 
 def test_the_demo_asks_what_it_does_not_know():
     now = datetime(2026, 12, 17, 14, 5, tzinfo=UTC)
-    shown = demo_journal(now).payload(now.timestamp(), now.timestamp() - 14 * HOUR, "2026-12", 0, 7, None)
+    shown = demo_journal(now).payload(now.timestamp(), now.timestamp() - 14 * HOUR, "2026-12-01", 0, 7, None)
     assert shown["pending"]
     assert [x["name"] for x in shown["loads"]] == ["Kettle", None]
     assert {"shower", "meal", "washing", "toilet"} <= {m["kind"] for m in shown["month"]}

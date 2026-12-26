@@ -599,7 +599,9 @@
     "not_number": "Nem szám: {v}",
     "price_needed": "A többihez ár is kell.",
     "yaml": "A configuration.yaml fájlban megadott érték az erősebb: itt látszik, ott módosítható.",
-    "tier_needs": "Az első m³-ekhez ár és határ is kell."
+    "tier_needs": "Az első m³-ekhez ár és határ is kell.",
+    "bill_day": "A számla első napja (1–28)",
+    "bill_range": "A számla első napja 1 és 28 közötti."
   },
   "nw": {
     "good": "Jó időpont egy készülék indítására",

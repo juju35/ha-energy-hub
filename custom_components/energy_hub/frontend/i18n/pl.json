@@ -599,7 +599,9 @@
     "not_number": "To nie jest liczba: {v}",
     "price_needed": "Do reszty potrzebna jest cena.",
     "yaml": "Wartość wpisana w configuration.yaml ma pierwszeństwo: widać ją tutaj, a zmienia się tam.",
-    "tier_needs": "Pierwsze m³ wymagają ceny i limitu."
+    "tier_needs": "Pierwsze m³ wymagają ceny i limitu.",
+    "bill_day": "Pierwszy dzień rachunku (od 1 do 28)",
+    "bill_range": "Pierwszy dzień rachunku to dzień od 1 do 28."
   },
   "nw": {
     "good": "Dobry moment, by włączyć urządzenie",

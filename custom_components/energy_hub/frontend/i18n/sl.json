@@ -599,7 +599,9 @@
     "not_number": "Ni število: {v}",
     "price_needed": "K ostalemu je potrebna še cena.",
     "yaml": "Vrednost, zapisana v configuration.yaml, ima prednost: prikazana je tukaj, spremeni se tam.",
-    "tier_needs": "Prvi m³ potrebujejo svojo ceno in svojo mejo."
+    "tier_needs": "Prvi m³ potrebujejo svojo ceno in svojo mejo.",
+    "bill_day": "Prvi dan računa (od 1 do 28)",
+    "bill_range": "Prvi dan računa je od 1 do 28."
   },
   "nw": {
     "good": "Dober trenutek za zagon naprave",

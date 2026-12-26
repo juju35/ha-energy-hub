@@ -599,7 +599,9 @@
     "not_number": "Keine Zahl: {v}",
     "price_needed": "Dazu wird ein Preis benötigt.",
     "yaml": "Ein Wert in configuration.yaml hat Vorrang: Er wird hier angezeigt und dort geändert.",
-    "tier_needs": "Die ersten m³ brauchen ihren Preis und ihre Grenze."
+    "tier_needs": "Die ersten m³ brauchen ihren Preis und ihre Grenze.",
+    "bill_day": "Erster Tag der Abrechnung (1 bis 28)",
+    "bill_range": "Der erste Tag der Abrechnung liegt zwischen 1 und 28."
   },
   "nw": {
     "good": "Ein guter Moment, ein Gerät zu starten",

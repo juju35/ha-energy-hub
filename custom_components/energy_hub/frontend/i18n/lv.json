@@ -599,7 +599,9 @@
     "not_number": "Nav skaitlis: {v}",
     "price_needed": "Pie pārējā vajadzīga arī cena.",
     "yaml": "Vērtībai, kas ierakstīta configuration.yaml, ir priekšroka: tā redzama šeit, bet maināma tur.",
-    "tier_needs": "Pirmajiem m³ vajadzīga cena un robeža."
+    "tier_needs": "Pirmajiem m³ vajadzīga cena un robeža.",
+    "bill_day": "Rēķina pirmā diena (1–28)",
+    "bill_range": "Rēķina pirmā diena ir no 1 līdz 28."
   },
   "nw": {
     "good": "Labs brīdis ieslēgt ierīci",

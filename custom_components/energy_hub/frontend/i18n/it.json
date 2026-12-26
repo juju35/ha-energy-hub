@@ -599,7 +599,9 @@
     "not_number": "Non è un numero: {v}",
     "price_needed": "Serve un prezzo insieme al resto.",
     "yaml": "Un valore scritto in configuration.yaml ha la precedenza: si vede qui e si cambia là.",
-    "tier_needs": "I primi m³ hanno bisogno del loro prezzo e del loro limite."
+    "tier_needs": "I primi m³ hanno bisogno del loro prezzo e del loro limite.",
+    "bill_day": "Primo giorno della bolletta (da 1 a 28)",
+    "bill_range": "Il primo giorno della bolletta va da 1 a 28."
   },
   "nw": {
     "good": "Un buon momento per avviare un elettrodomestico",

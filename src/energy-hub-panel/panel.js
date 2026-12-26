@@ -2,7 +2,7 @@
 import { EH_ICONS, ENERGY_HUB_PANEL_VERSION, ehCopyText } from "./core.js";
 import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehTicks, ehTint } from "./colours-helpers.js";
-import { ehBindEnergies } from "./energies-view.js";
+import { ehBindEnergies, ehThisMonth } from "./energies-view.js";
 import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
 import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
 import { ehAlertRow, ehBindHousehold, ehHouseholdSettings } from "./household-settings.js";
@@ -1172,7 +1172,7 @@ export class EnergyHubPanel extends HTMLElement {
         <div class="barrow"><span>${ehEsc(this._t('with_solar'))}</span><div class="meter"><div style="width:${(Math.max(p.with || 0, 0) / scale) * 100}%;background:#639922"></div></div><span>${this._eur(p.with, 0)}</span></div>
         <div class="t3" style="color:${ehInk(EH_OK)}">${ehEsc(this._t('saved_amount', { v: this._eur(saved, 0) }))}${(p.with || 0) < 0 ? ` · ${ehEsc(this._t('credit'))}` : ''}</div></div>`;
     };
-    return `${row(this._t('this_month'), b.month)}${row(this._t('months_12'), b.year)}<div class="hint">${ehEsc(this._t('bill_hint', { i: this._eur(this._data.finances.import_price, 4), e: this._eur(this._data.finances.export_price, 4) }))}</div>${max ? '' : ''}`;
+    return `${row(ehThisMonth(this), b.month)}${row(this._t('months_12'), b.year)}<div class="hint">${ehEsc(this._t('bill_hint', { i: this._eur(this._data.finances.import_price, 4), e: this._eur(this._data.finances.export_price, 4) }))}</div>${max ? '' : ''}`;
   }
 
   _comparator() {
@@ -1212,7 +1212,7 @@ export class EnergyHubPanel extends HTMLElement {
     let o = `${nav}<div class="ringrow">${ring}<div class="grid2 tight">
       ${this._tile('piggy-bank-outline', EH_OK, this._t('gained_since'), this._eur(F.since, 0), F.net_cost ? this._t('of_net_cost', { v: this._eur(F.net_cost, 0) }) : '', EH_OK)}
       ${this._tile('flag-outline', EH_BLUE, this._t('break_even'), be.label, be.sub, EH_BLUE)}
-      ${this._tile('calendar-month', EH_OK, this._t('this_month'), this._eur(F.month), '')}
+      ${this._tile('calendar-month', EH_OK, ehThisMonth(this), this._eur(F.month), '')}
       ${this._tile('lightbulb-on-outline', EH_OK, this._t('gain_20'), be.gain20 != null ? this._eur(be.gain20, 0) : '–', '', EH_OK)}
     </div></div>`;
     if (!F.net_cost) o += `<div class="hint">${ehEsc(this._t('no_cost'))}</div>`;

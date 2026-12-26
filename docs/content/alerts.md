@@ -30,7 +30,7 @@ Energy Hub watches your home and raises an alert when:
 | **Reading overdue** | no new reading for longer than your water supplier's integration expects | The supplier's site has published nothing for 6 days |
 | **Heating drifting** | 15 % more over 2 weeks than the same weather used before | A window left ajar, a boiler to service |
 | **Heating tank** | the reserve reached within 3 weeks at the weather to come | Time to order pellets before the cold |
-| **Over the budget** | the forecast of the month above a budget, from the 5th | 210 € expected for a budget of 170 € |
+| **Over the budget** | the forecast of the month above a budget, from its 5th day | 210 € expected for a budget of 170 € |
 | **Standby use up** | at least 15 W and 12 % more, 3 nights in a row | The TV box no longer goes to sleep |
 | **High price tomorrow** | a red, EJP or sobriety day announced for tomorrow | Run the laundry tonight |
 | **Subscribed power** | 95 % of the subscribed power drawn | Oven, dryer and water heater together |

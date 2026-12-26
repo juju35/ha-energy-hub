@@ -599,7 +599,9 @@
     "not_number": "Geen getal: {v}",
     "price_needed": "Er is een prijs nodig bij de rest.",
     "yaml": "Een waarde in configuration.yaml heeft voorrang: ze staat hier en wordt daar gewijzigd.",
-    "tier_needs": "De eerste m³ hebben hun prijs en hun grens nodig."
+    "tier_needs": "De eerste m³ hebben hun prijs en hun grens nodig.",
+    "bill_day": "Eerste dag van de factuur (1 tot 28)",
+    "bill_range": "De eerste dag van de factuur ligt tussen 1 en 28."
   },
   "nw": {
     "good": "Een goed moment om een apparaat te starten",

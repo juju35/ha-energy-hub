@@ -22,7 +22,7 @@ Energy Hub works as soon as it finds a solar sensor or, without panels, a grid m
 | Batteries (when not detected) | | ✓ `batteries:` |
 | Large consumers (when not in the Energy dashboard) | | ✓ `consumers:` |
 | Prices of water and gas | ✓ **Settings → Tariffs** | ✓ `tariff: water:`, `gas:` |
-| Budget of each energy, people in the home | ✓ **Settings → Tariffs** | ✓ `budget:`, `occupants:` |
+| Budget of each energy, people in the home, first day of the bill | ✓ **Settings → Tariffs** | ✓ `budget:`, `occupants:`, `billing_start_day:` |
 | Alerts turned off | ✓ **Settings → Alerts** | ✓ `mute_alerts:` |
 | Heating tank | | ✓ `tank:` |
 | Appliances run on the solar surplus | | ✓ `surplus:` |
@@ -188,7 +188,11 @@ Every water and gas meter of the Energy dashboard is read, including those your 
 - the **subscription**, per month (in YAML, per year);
 - the price of the **m³ of water**, with the lower price of the first m³ of the year when your supplier has one;
 - the price of the **kWh of gas** and the **kWh per m³** written on your bill. Without it, 11.2 is used;
-- the **budget** of each energy and of all of them, and the **people in the home**.
+- the **budget** of each energy and of all of them, and the **people in the home**;
+- the **first day of the bill**, 1 to 28, when your supplier does not bill from the 1st.
+
+> [!EXAMPLE]
+> Billed from the 15th to the 14th? Type 15. The **Budget** tab then reads *Dec 15 – Jan 14*: what was spent, the forecast and the budget are those of that bill, for every energy. The cost sensors and the meters follow it too. The months already ended, one by one, and the monthly report stay those of the calendar.
 
 > [!TIP]
 > Does your supplier's integration also give the **cost** of the water or the gas? In the Energy dashboard, edit the meter, choose to track the **total costs** and pick that statistic. Energy Hub then uses it as it is, so leave the prices empty: a price typed here replaces it. For the gas, the **Heating** tab needs a typed price to show what the week ahead will cost: without it, it shows the kWh only.

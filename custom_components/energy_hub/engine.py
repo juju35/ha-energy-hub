@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 from statistics import median
 from typing import Any
 
-from . import appliances, home_view, views
+from . import appliances, billing, home_view, views
 from . import heating as heating_view
 from . import household as household_view
 from . import months as months_view
@@ -319,6 +319,8 @@ def build_snapshot(
         m["days"] += 1
     month_rows = [{"m": k, **{kk: _r(v, 1) for kk, v in m.items()}} for k, m in sorted(months.items())[-12:]]
     month_key = today.isoformat()[:7]
+    month = billing.month(today, cfg.billing_start_day)
+    month_since = month.first.isoformat()
     month_days = [d for k, d in history.days.items() if k.startswith(month_key)]
 
     # ---- losses
@@ -535,7 +537,7 @@ def build_snapshot(
     utilities = household_view.build(history, inst, cfg, reading, now, household)
     day_kinds = home_view.day_colors(history, reading, now)
     monthly = months_view.build(history, inst, cfg, household, day_kinds, today)
-    alerts += household_view.alerts(household, utilities, reading, today)
+    alerts += household_view.alerts(household, utilities, reading, month.day)
     heating = heating_view.build(history, inst, cfg, today, forecast or {}, latitude is None or latitude >= 0)
     alerts += heating_view.alerts(heating, today)
     alerts += appliances.drifts(history, inst, today, household["tariff"]["price"] or cfg.import_price)
@@ -559,6 +561,9 @@ def build_snapshot(
     extra: dict[str, Any] = {}
     if panel_modules is not None:
         extra["panel_modules"] = panel_modules
+    if cfg.billing_start_day != 1:
+        # "This month" is the bill's: the panel says from when to when.
+        extra["billing"] = {"first": month_since, "last": month.last.isoformat()}
     if not home:
         if home_view.has_utility_meters(inst):
             extra["utility_meters"] = True
@@ -704,7 +709,7 @@ def build_snapshot(
         },
         "finances": {
             "today": _r(gain(rec), 2),
-            "month": _r(sum(gains_by_day[k] for k in days_sorted if k.startswith(month_key)), 2),
+            "month": _r(sum(gains_by_day[k] for k in days_sorted if k >= month_since), 2),
             "year": _r(year_gain, 2),
             "since": _r(since, 2),
             "net_cost": net_cost,
@@ -720,7 +725,7 @@ def build_snapshot(
             },
             "monthly": [{"m": k, "eur": _r(v, 2)} for k, v in sorted(monthly_gains.items())[-12:]],
             "calendar": views.gains_calendar(gains_by_day, today),
-            "bill": views.bill(history, today, cfg.import_price, cfg.export_price),
+            "bill": views.bill(history, month_since, cfg.import_price, cfg.export_price),
             "import_price": _r(reading.import_price, 4) if reading and reading.import_price else cfg.import_price,
             "export_price": (
                 _r(reading.export_price, 4) if reading and reading.export_price is not None else cfg.export_price

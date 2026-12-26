@@ -74,7 +74,7 @@ def test_periods_and_bill():
     assert len(p["7d"]) == 7
     assert len(p["30d"]) == 30
     assert p["7d"][-1]["d"] == TODAY.isoformat()
-    bill = views.bill(h, TODAY, 0.2, 0.05)
+    bill = views.bill(h, TODAY.replace(day=1).isoformat(), 0.2, 0.05)
     assert bill["month"]["without"] == round(17 * 8 * 0.2, 2)
     assert bill["month"]["with"] == round(17 * (2 * 0.2 - 4 * 0.05), 2)
 
@@ -99,7 +99,7 @@ def test_bms_suggestion_and_correlation():
 
 def test_bill_uses_the_half_hour_prices_when_known():
     h = _history({1: {"load": 8.0, "import": 2.0, "export": 4.0, "import_eur": 0.5, "load_eur": 1.9}})
-    bill = views.bill(h, TODAY, 0.2, 0.05)
+    bill = views.bill(h, TODAY.replace(day=1).isoformat(), 0.2, 0.05)
     assert bill["month"]["with"] == round(0.5 - 4 * 0.05, 2)
     assert bill["month"]["without"] == 1.9
 

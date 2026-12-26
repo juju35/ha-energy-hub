@@ -300,8 +300,9 @@ def export_value(day: dict[str, Any], flat_price: float) -> float:
     return day["export_eur"] + max(exported - priced, 0.0) * flat_price
 
 
-def bill(history: History, today: date, import_price: float, export_price: float) -> dict[str, Any]:
-    """What the electricity cost this month and over 12 months, with the solar installation and without it."""
+def bill(history: History, since: str, import_price: float, export_price: float) -> dict[str, Any]:
+    """What the electricity cost this month, from the day ``since``, and over 12 months, with the solar
+    installation and without it."""
 
     def period(keys: list[str]) -> dict[str, float | None]:
         recs = [history.days[k] for k in keys]
@@ -313,7 +314,7 @@ def bill(history: History, today: date, import_price: float, export_price: float
         return {"with": _r(with_solar, 2), "without": _r(without, 2)}
 
     keys = sorted(history.days)
-    return {"month": period([k for k in keys if k.startswith(today.isoformat()[:7])]), "year": period(keys[-365:])}
+    return {"month": period([k for k in keys if k >= since]), "year": period(keys[-365:])}
 
 
 # ---- data quality

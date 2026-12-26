@@ -1,6 +1,7 @@
 // ── Machines ──
 // Inside Uses, for administrators: the cycle going on beside the programme it follows, the month of each machine, and
 // the programmes to name. Drawn from the journal's answer (`at_work`, `machines`, `programmes`).
+import { ehThisMonth } from "./energies-view.js";
 import { EH_AMBER, EH_OK, EH_TEAL, ehEsc, ehInk } from "./colours-helpers.js";
 
 const EH_CURVE_W = 660;
@@ -52,7 +53,7 @@ const ehMachinesMonth = (p, rows) => {
     const cheap = m.priced && (m.cheap || p._data.planner?.levels.some((l) => l !== 'normal')) ? p._t('mc.of', { a: m.cheap, b: m.priced }) : '–';
     return `<div class="mcrow"><div class="ename">${ehEsc(ehKindName(p, m))}<div class="t3">${ehEsc(m.last || '')}</div></div>${cell(p._t('mc.cycles'), String(m.times))}${cell(p._t('mc.each'), p._eur(m.each))}${cell(p._t('mc.total'), p._eur(m.total))}${cell(p._t('mc.cheap'), cheap, m.cheap ? ` style="color:${ehInk(EH_OK)}"` : '')}</div>`;
   }).join('');
-  return p._box(p._t('this_month'), '', lines || `<div class="hint">${ehEsc(p._t('mc.none'))}</div>`);
+  return p._box(ehThisMonth(p), '', lines || `<div class="hint">${ehEsc(p._t('mc.none'))}</div>`);
 };
 
 const ehProgrammeAsk = (p, x) => {

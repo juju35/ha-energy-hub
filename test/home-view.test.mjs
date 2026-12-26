@@ -539,6 +539,20 @@ test('Machines: the cycle beside its programme, the month, the programme to name
   assert.ok(Array.isArray(calls));
 });
 
+test('Budget: a bill from the 15th shows its dates, not the name of a month (#120)', () => {
+  const [p] = admin('home', usages);
+  const month = render(p, 'budget');
+  assert.match(month, /This month/);
+  p._data = { ...p._data, billing: { first: '2026-12-15', last: '2027-01-14' } };
+  const bill = render(p, 'budget');
+  clean(bill, 'bill');
+  assert.match(bill, /Dec 15 – Jan 14/);
+  assert.doesNotMatch(bill, /This month/);
+  // The days under the curve are the calendar's.
+  assert.match(bill, /text-anchor="middle">15<\/text>.*text-anchor="middle">22<\/text>.*text-anchor="middle">29<\/text>/s);
+  assert.match(render(p, 'meters'), /Dec 15 – Jan 14/);
+});
+
 test('Uses: the electricity explained and the estimates checked', () => {
   const html = render(admin('home', usages)[0], 'usages');
   for (const text of ['electricity explained', 'recognised without a plug', '27 runs found out of 30']) assert.ok(html.includes(text), text);
@@ -567,6 +581,11 @@ test('Settings: prices and budgets saved from the panel, the YAML left alone', (
   same(E.ehHomeMessage(form({}, {}), 'gas'), { gas: null });
   // Nothing the YAML holds is sent
   same(E.ehHomeMessage(form({ locked: ['water', 'budget.gas'], budgets: { gas: 60 } }, { 'budget.total': '260' }), 'budget'), { budget: { total: 260 } });
+  // The bill's first day, with the budgets: only when it changes, and from 1 to 28 (#120)
+  same(E.ehHomeMessage(form({}, { billing_start_day: '15' }), 'budget'), { budget: {}, billing_start_day: 15 });
+  same(E.ehHomeMessage(form({ billing_start_day: 15 }, { billing_start_day: '' }), 'budget'), { budget: {}, billing_start_day: 1 });
+  same(E.ehHomeMessage(form({ billing_start_day: 15, locked: ['billing_start_day'] }, {}), 'budget'), { budget: {} });
+  for (const v of ['0', '29', '2,5']) assert.throws(() => E.ehHomeMessage(form({}, { billing_start_day: v }), 'budget'), /1 to 28/);
   same(E.ehHomeMessage(form({ locked: ['water'] }, { occupants: '3' }), 'water'), { occupants: 3 });
   assert.throws(() => E.ehHomeMessage(form({}, { 'water.price': 'abc' }), 'water'), /abc/);
   assert.throws(() => E.ehHomeMessage(form({}, { 'water.sub': '4' }), 'water'), /price/);

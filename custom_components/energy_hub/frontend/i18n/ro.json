@@ -599,7 +599,9 @@
     "not_number": "Nu este un număr: {v}",
     "price_needed": "Este nevoie și de un preț.",
     "yaml": "O valoare scrisă în configuration.yaml are prioritate: apare aici și se schimbă acolo.",
-    "tier_needs": "Primii m³ au nevoie de prețul și limita lor."
+    "tier_needs": "Primii m³ au nevoie de prețul și limita lor.",
+    "bill_day": "Prima zi a facturii (1–28)",
+    "bill_range": "Prima zi a facturii este între 1 și 28."
   },
   "nw": {
     "good": "Un moment bun pentru a porni un aparat",

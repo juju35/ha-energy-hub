@@ -599,7 +599,9 @@
     "not_number": "Inte ett tal: {v}",
     "price_needed": "Det behövs ett pris till resten.",
     "yaml": "Ett värde i configuration.yaml vinner: det visas här och ändras där.",
-    "tier_needs": "De första m³ behöver sitt pris och sin gräns."
+    "tier_needs": "De första m³ behöver sitt pris och sin gräns.",
+    "bill_day": "Fakturans första dag (1 till 28)",
+    "bill_range": "Fakturans första dag är mellan 1 och 28."
   },
   "nw": {
     "good": "Ett bra tillfälle att köra en apparat",

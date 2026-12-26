@@ -13,7 +13,7 @@ from functools import partial
 from statistics import mean, median
 from typing import Any
 
-from . import household, views
+from . import billing, household, views
 from .analytics.tariffs import Offer
 from .config import HubConfig
 from .history import METERS, History, Reading, meter_used
@@ -348,13 +348,13 @@ def _month(history: History, cfg: HubConfig, offer: Offer | None, known: bool, n
     if not known:
         return None
     today = now.date()
-    first = today.replace(day=1)
-    length = ((first + timedelta(days=32)).replace(day=1) - first).days
+    span = billing.month(today, cfg.billing_start_day)
+    length = span.length
     sub = offer.subscription / 12 if offer and offer.subscription else None
     spent = sub or 0.0
     points = []
-    for n in range(1, today.day + 1):
-        d = history.days.get(today.replace(day=n).isoformat())
+    for n, key in enumerate(span.keys, 1):
+        d = history.days.get(key)
         spent += (day_eur(d, cfg, known) or 0.0) if d else 0.0
         points.append([n, _r(spent)])
     past = [k for k in sorted(history.days) if k < today.isoformat()][-PROJECTION_DAYS:]
@@ -363,8 +363,8 @@ def _month(history: History, cfg: HubConfig, offer: Offer | None, known: bool, n
         daily = mean(day_eur(history.days[k], cfg, known) or 0.0 for k in past)
         so_far = day_eur(history.days[today.isoformat()], cfg, known) or 0.0
         # The days of the month without a record (Energy Hub installed since, Home Assistant off) cost something too.
-        missing = sum(first.replace(day=n).isoformat() not in history.days for n in range(1, today.day))
-        projected = spent + max(daily - so_far, 0.0) + daily * (length - today.day + missing)
+        missing = sum(k not in history.days for k in span.keys[:-1])
+        projected = spent + max(daily - so_far, 0.0) + daily * (length - span.day + missing)
     budget = cfg.budget
     return {
         "spent": _r(spent),
@@ -372,7 +372,7 @@ def _month(history: History, cfg: HubConfig, offer: Offer | None, known: bool, n
         "projected": _r(projected),
         "budget": budget,
         "over": _r(projected - budget) if budget and projected is not None else None,
-        "left_per_day": _r(max(budget - spent, 0.0) / (length - today.day + 1)) if budget else None,
+        "left_per_day": _r(max(budget - spent, 0.0) / (length - span.day + 1)) if budget else None,
         "days": length,
         "points": points,
         "needed": PROJECTION_MIN_DAYS,
@@ -458,7 +458,7 @@ def _meters(
     ages: dict[str, float],
 ) -> list[dict[str, Any]]:
     keys = [(today - timedelta(days=n)).isoformat() for n in range(13, -1, -1)]
-    month = [today.replace(day=n).isoformat() for n in range(1, today.day + 1)]
+    month = billing.month(today, cfg.billing_start_day).keys
     out = []
     for kind, role in METERS.items():
         entity_id = inst.roles.get(role)
@@ -542,12 +542,13 @@ def build(
     slots = sum(rec.get("imp48") or ())
     yesterday = history.days.get((today - timedelta(days=1)).isoformat())
     month = _month(history, cfg, offer, known, now)
-    month_days = [history.days[k] for k in ordered if k.startswith(key[:7])]
+    since = billing.month(today, cfg.billing_start_day).first.isoformat()
+    month_days = [history.days[k] for k in ordered if k >= since]
     # The days whose off-peak part is known only: an EJP day or not, when not recorded, counts on neither side.
     month_off = [
         (off, sum(history.days[k].get("imp48") or ()))
         for k in ordered
-        if k.startswith(key[:7]) and (off := _cached_off_kwh(history, k, offer, today)) is not None
+        if k >= since and (off := _cached_off_kwh(history, k, offer, today)) is not None
     ]
     month_slots = sum(kwh for _, kwh in month_off)
     kw = reading.grid_kw if reading and reading.grid_kw is not None else reading.load_kw if reading else None
