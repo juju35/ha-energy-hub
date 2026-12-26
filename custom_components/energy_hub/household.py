@@ -368,7 +368,9 @@ def build(
     total = None
     if len(parts) > 1 or cfg.budgets.get("total"):
         budget = cfg.budgets.get("total")
-        projected = sum(p for _, p in parts) if parts and all(p is not None for _, p in parts) else None
+        # A cost the supplier has not published yet is no saving: nothing to hold against the budget.
+        late = any(i["eur"] is None and _supplier_cost(history, inst, cfg, i["kind"], []) for i in items)
+        projected = sum(p for _, p in parts) if parts and not late and all(p is not None for _, p in parts) else None
         total = {
             "eur": _r(sum(e for e, _ in parts)),
             "projected_eur": _r(projected),

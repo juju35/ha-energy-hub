@@ -163,7 +163,7 @@ def test_the_month_that_ended_waits_for_its_last_days():
     assert next(r for r in rows[3] if r["m"] == "2026-10")["water"][0] == 9.3
 
 
-@pytest.mark.parametrize("lag", [2, 3])
+@pytest.mark.parametrize("lag", [2, 3, 6, 10])
 def test_the_total_of_the_month_waits_for_the_supplier_too(lag: int):
     history, _, snap = _late(lag, NOW.replace(day=2))
     for n in range(420):
@@ -178,6 +178,18 @@ def test_the_total_of_the_month_waits_for_the_supplier_too(lag: int):
     # 60 for the electricity alone would read as 30 under the budget.
     assert (row["eur"], report["eur"], report["over"], report["change"]) == (None, None, None, None)
     assert [k["kind"] for k in report["kinds"]] == ["electricity"]
+
+
+def test_a_cost_published_after_the_use_is_not_under_the_budget():
+    history, _, snap = _late(2)
+    for n in range(420):
+        history.day(NOW.date() - timedelta(days=n)).update({"import": 10.0, "import_eur": 2.0, "load": 10.0})
+    yaml = {"tariff": {"import": 0.2}, "budget": {"total": 90}}
+    assert snap(yaml)["utilities"]["total"]["over"] == pytest.approx(15.4)
+    for n in range(2, 5):
+        del history.meter_costs["water"][_day(n)]
+    total = snap(yaml)["utilities"]["total"]
+    assert (total["projected_eur"], total["over"]) == (None, None)
 
 
 def test_a_cost_never_read_is_not_free():

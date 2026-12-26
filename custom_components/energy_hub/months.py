@@ -72,13 +72,15 @@ def _month(
         if not household.has_meter(inst, kind):
             continue
         used = [v for k in keys if (v := meter_used(history, kind, k)) is not None]
-        if not used or len(used) < enough:
+        if not used:
             continue
-        # The month that just ended waits for its last days: the supplier publishes them late.
+        # The month that just ended waits for its last days, however many: the supplier publishes them late.
         last = household.last_reading(history, inst, kind)
         eur = household.paid(history, inst, cfg, kind, keys)
         if last and last < keys[-1] and month == _before(today.isoformat()[:7], 1):
             waiting = waiting or eur is not None
+            continue
+        if len(used) < enough:
             continue
         out[kind] = [_r(sum(used)), _r(eur)]
     fuel = burnt(history, cfg, _first(month), date.fromisoformat(keys[-1]))
