@@ -7,6 +7,7 @@
 - **Meters**: a meter read once a day shows its last reading and its date instead of an empty day and index, and its name in Settings instead of its technical identifier.
 - **Veolia Compteur** (beta): the index of the meter and the integration's own forecasts of the month show in **Meters** and **Budget**, and four alerts come from it: leak suspected, high use, use while you are away, reading overdue. Each can be turned off in **Settings → Alerts**.
 - **Statistics** of the water and the gas in the **Meters** tab: by week, month and year, in volume or in money, back to the first day known, against the period before or a year ago; averages, records of the year and changes. With Veolia Compteur, the days above its high use threshold and its forecast of the year show too.
+- **Water bills** in the **Budget** tab (**Finances** with solar panels), for administrators only: with Veolia Compteur and its option "Factures et mensualisation", the next payment and the schedule, the last bill, the price really paid per m³, and the bills of this year against the last one.
 
 ### Fixes
 - Water and gas published a few days late: the month is compared with the same days of last month and of a year ago. A steady use looked 60 % lower on the 5th with readings 3 days late.

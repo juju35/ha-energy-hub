@@ -15,6 +15,7 @@ def test_demo_fixture_is_current():
         assert current == module.fixture_text(source), "run: python scripts/screenshots.py --refresh-fixture"
     for name, text in (
         ("demo-usages", module.usages_text),
+        ("demo-invoices", module.invoices_text),
         ("demo-meters", module.meters_text),
         ("demo-simulation", module.simulation_text),
     ):

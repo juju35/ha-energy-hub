@@ -5,6 +5,7 @@ import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_OK, EH_RED, EH_SCARCE, EH_TEAL
 import { ehLookAt, ehMoment } from "./now-view.js";
 import { ehAppliances } from "./usages-view.js";
 import { ehAllEnergies, ehMeterMore, ehPowerBox, ehReport, ehWaterAlerts, ehYears } from "./energies-view.js";
+import { ehInvoices } from "./invoices-view.js";
 import { ehStatistics } from "./stats-view.js";
 import { ehSimTab, ehSimulator } from "./plan-view.js";
 import { ehFlowLink, ehPortraitCard, ehStretchedLink } from "./flow-portrait.js";
@@ -367,7 +368,7 @@ export const ehHomeBudget = (p) => {
   const button = (key, label) => `<button class="${view === key ? 'on' : ''}" data-budget="${key}">${ehEsc(p._t(label))}</button>`;
   const nav = `<div class="seg">${button('month', 'this_month')}${report ? button('report', 'mt.report') : ''}${ehSimTab(p, view)}</div>`;
   if (view === 'simulator') return `${nav}${ehSimulator(p)}`;
-  return `${nav}${view === 'report' ? ehReport(p) : `${ehAllEnergies(p)}${ehElectricityBudget(p)}`}`;
+  return `${nav}${view === 'report' ? ehReport(p) : `${ehAllEnergies(p)}${ehInvoices(p)}${ehElectricityBudget(p)}`}`;
 };
 
 const ehElectricityBudget = (p) => {

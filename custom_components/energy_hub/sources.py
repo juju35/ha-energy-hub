@@ -52,7 +52,7 @@ class Profile:
     # The roles not found by entity id are looked for in the unique ids, the same in every language.
     by_unique_id: bool = False
     # The entities beside a meter known by its statistics: ``statistic`` (its group is the subscription), ``entities``
-    # (what each is: the end of its unique id) and ``attributes`` (names tried in turn).
+    # and ``invoices`` (what each is: the end of its unique id) and ``attributes`` (names tried in turn).
     supplier: dict[str, Any] = field(default_factory=dict)
 
 
@@ -66,6 +66,7 @@ def _supplier_spec(raw: dict[str, Any] | None) -> dict[str, Any]:
     return {
         "statistic": re.compile(raw["statistic"]),
         "entities": dict(raw["entities"]),
+        "invoices": dict(raw.get("invoices") or {}),
         "attributes": {k: list(v) for k, v in (raw.get("attributes") or {}).items()},
     }
 
@@ -147,6 +148,8 @@ class SupplierSource:
 
     entities: dict[str, str]
     attributes: dict[str, list[str]] = field(default_factory=dict)
+    # Its bills and instalments, kept apart: neither read with the rest nor asked of every user of the panel.
+    invoices: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -551,15 +554,18 @@ def _suppliers(inst: Installation, profiles: list[Profile], by_platform: dict[st
             if not (m := spec["statistic"].search(statistic_id)):
                 continue
             unique_ids = {str(e.unique_id): e.entity_id for e in entries}
-            found = {
-                what: entity_id
-                for what, end in spec["entities"].items()
-                for unique_id, entity_id in unique_ids.items()
-                if unique_id.endswith(f"_{end}") and slugify(unique_id.removesuffix(f"_{end}")) == m.group(1)
-            }
-            if not found:
+            found, invoices = (
+                {
+                    what: entity_id
+                    for what, end in spec[part].items()
+                    for unique_id, entity_id in unique_ids.items()
+                    if unique_id.endswith(f"_{end}") and slugify(unique_id.removesuffix(f"_{end}")) == m.group(1)
+                }
+                for part in ("entities", "invoices")
+            )
+            if not found and not invoices:
                 continue
-            inst.suppliers[statistic_id] = SupplierSource(found, spec["attributes"])
+            inst.suppliers[statistic_id] = SupplierSource(found, spec["attributes"], invoices)
             if all(s.key != profile.key for s in inst.sources):
                 inst.sources.append(
                     SourceInfo(profile.key, profile.name, profile.platform, profile.status, profile.url, "prefs", {})
