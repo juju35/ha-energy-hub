@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 - 2026-12-26
 
 ### Features
 - **Cost of the water and gas read once a day**: when the Energy dashboard follows the total costs of such a meter, they are read as the supplier's integration counts them, dated prices and subscription included. A price given in Energy Hub still wins.
