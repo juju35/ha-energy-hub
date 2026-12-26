@@ -285,6 +285,8 @@ class Installation:
     # statistics without an entity (``supplier:meter``), read from the recorder.
     more_meters: dict[str, list[str]] = field(default_factory=dict)
     meter_statistics: dict[str, list[str]] = field(default_factory=dict)
+    # What the statistics of a kind cost, when the Energy dashboard follows the costs of every one of them.
+    meter_costs: dict[str, list[str]] = field(default_factory=dict)
     # Unit of the kinds known by statistics only.
     meter_units: dict[str, str] = field(default_factory=dict)
     # What the user calls each water and gas meter, when there are several.
@@ -501,6 +503,8 @@ def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: H
         elif kind in ("water", "gas") and (meter := source.get("stat_energy_from")):
             if not _is_sensor(meter):
                 inst.meter_statistics.setdefault(kind, []).append(meter)
+                if cost := source.get("stat_cost"):
+                    inst.meter_costs.setdefault(kind, []).append(cost)
             elif inst.roles.setdefault(f"{kind}_meter", meter) != meter:
                 inst.more_meters.setdefault(kind, []).append(meter)
             price = source.get("number_energy_price")
@@ -619,6 +623,7 @@ def _apply_yaml(
         kind = role.removesuffix("_meter")
         inst.more_meters.pop(kind, None)
         inst.meter_statistics.pop(kind, None)
+        inst.meter_costs.pop(kind, None)
     if cfg.forecast:
         inst.roles["forecast_power"] = cfg.forecast[0]
     for battery_cfg in cfg.batteries:

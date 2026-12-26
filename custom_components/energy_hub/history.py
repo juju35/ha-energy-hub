@@ -261,6 +261,8 @@ class History:
     indexes: dict[str, float] = field(default_factory=dict)
     # Daily use of the meters without an entity (statistics a supplier's integration imports): {kind: {day: used}}.
     meter_days: dict[str, dict[str, float]] = field(default_factory=dict)
+    # What these meters cost each day, as the supplier's integration counts it: {kind: {day: cost}}.
+    meter_costs: dict[str, dict[str, float]] = field(default_factory=dict)
     # When each index was read, and what was used over the days it was not, shared between them: {kind: {day: used}}.
     indexes_at: dict[str, float] = field(default_factory=dict)
     meter_gaps: dict[str, dict[str, float]] = field(default_factory=dict)
@@ -283,6 +285,7 @@ class History:
             "rebuilt": self.rebuilt,
             "indexes": self.indexes,
             "meter_days": self.meter_days,
+            "meter_costs": self.meter_costs,
             "indexes_at": self.indexes_at,
             "meter_gaps": self.meter_gaps,
             "told": self.told,
@@ -302,6 +305,7 @@ class History:
             rebuilt=data.get("rebuilt", {}),
             indexes=data.get("indexes", {}),
             meter_days=data.get("meter_days", {}),
+            meter_costs=data.get("meter_costs", {}),
             indexes_at=data.get("indexes_at", {}),
             meter_gaps=data.get("meter_gaps", {}),
             told=data.get("told", {}),

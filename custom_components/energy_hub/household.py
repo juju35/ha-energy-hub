@@ -25,8 +25,11 @@ PROJECTION_MIN_DAYS = 3
 SLOTS_AHEAD = 48
 HEATING_DAYS = 730
 HEATING_POINTS = 90
-# A supplier's statistics come a day or two late: an unusual day is looked for in the last three.
+# An unusual day is looked for in the last three; a supplier's statistics may come later than that.
 UNUSUAL_LOOKBACK = 3
+SUPPLIER_LOOKBACK = 10
+# A month's cost is said when the supplier gives it for this share of the days with a use.
+COST_SHARE = 0.9
 # The heating is said to drift from this gap with the weather's part taken off.
 DRIFT_ALERT = 0.15
 BUDGET_ALERT_DAY = 5
@@ -51,11 +54,57 @@ def has_meter(inst: Installation, kind: str) -> bool:
     return bool(inst.roles.get(METERS[kind]) or inst.meter_statistics.get(kind))
 
 
-def _same_days(today: date, months: int) -> list[str]:
-    """The first days of the month ``months`` earlier, as many as this month had so far."""
+def by_supplier(inst: Installation, kind: str) -> bool:
+    """Whether a kind is known only by a supplier's statistics, published days late."""
+    return bool(inst.meter_statistics.get(kind)) and not inst.roles.get(METERS[kind])
+
+
+def supplier_costs(inst: Installation, kind: str) -> bool:
+    """Whether the Energy dashboard follows the costs of every meter of a kind the supplier reads."""
+    return by_supplier(inst, kind) and len(inst.meter_costs.get(kind, [])) == len(inst.meter_statistics[kind])
+
+
+def last_reading(history: History, inst: Installation, kind: str) -> str | None:
+    """The last day the supplier published; None for a meter read live."""
+    return max(history.meter_days.get(kind) or {}, default=None) if by_supplier(inst, kind) else None
+
+
+def _supplier_cost(
+    history: History, inst: Installation, cfg: HubConfig, kind: str, keys: list[str]
+) -> tuple[float | None] | None:
+    """What the supplier's integration counts for ``keys``, subscription included or not as it chose: (cost,), the
+    cost None when it misses too many days. None altogether when it gives no cost or the user gave a price."""
+    if kind in cfg.meter_prices or not supplier_costs(inst, kind):
+        return None
+    costs = history.meter_costs.get(kind, {})
+    used = [k for k in keys if meter_used(history, kind, k) is not None]
+    if not costs or sum(k in costs for k in used) < COST_SHARE * len(used):
+        return (None,)
+    return (sum(costs.get(k, 0.0) for k in keys),)
+
+
+def _projected(values: dict[str, float], today: date) -> float | None:
+    """The whole month from its known days and the mean of the last ones; None while too few are known."""
+    past = [v for n in range(1, PROJECTION_DAYS + 1) if (v := values.get(_iso(today - timedelta(days=n)))) is not None]
+    if len(past) < PROJECTION_MIN_DAYS:
+        return None
+    daily = mean(past)
+    month = [_iso(today.replace(day=n)) for n in range(1, today.day + 1)]
+    # Days of the month without a reading (Home Assistant off, statistics late) cost something too.
+    missing = sum(k not in values for k in month[:-1])
+    now = values.get(month[-1], 0.0)
+    return (
+        sum(values.get(k, 0.0) for k in month)
+        + max(daily - now, 0.0)
+        + daily * (_month_days(today) - today.day + missing)
+    )
+
+
+def _same_days(today: date, months: int, days: list[int]) -> list[str]:
+    """The same ``days`` of the month ``months`` earlier, those it has."""
     index = today.year * 12 + today.month - 1 - months
     first = date(index // 12, index % 12 + 1, 1)
-    return [_iso(first + timedelta(days=n)) for n in range(min(today.day, _month_days(first)))]
+    return [_iso(first.replace(day=n)) for n in days if n <= _month_days(first)]
 
 
 def _total(history: History, kind: str, keys: list[str]) -> float | None:
@@ -65,10 +114,22 @@ def _total(history: History, kind: str, keys: list[str]) -> float | None:
 
 
 def month_cost(history: History, inst: Installation, cfg: HubConfig, kind: str, today: date) -> float | None:
-    """Cost of the water or gas of this month, without the subscription (None: no price)."""
+    """Cost of the water or gas of this month, without the subscription unless the supplier's cost has it (None: no
+    price)."""
     month = [_iso(today.replace(day=n)) for n in range(1, today.day + 1)]
+    if billed := _supplier_cost(history, inst, cfg, kind, month):
+        return billed[0]
     used = sum(meter_used(history, kind, k) or 0.0 for k in month)
     return cost(history, inst, cfg, kind, today, used)
+
+
+def paid(history: History, inst: Installation, cfg: HubConfig, kind: str, keys: list[str]) -> float | None:
+    """What the water or gas of the days ``keys`` of one month cost, with its share of the subscription."""
+    if billed := _supplier_cost(history, inst, cfg, kind, keys):
+        return billed[0]
+    used = sum(meter_used(history, kind, k) or 0.0 for k in keys)
+    spent = cost(history, inst, cfg, kind, date.fromisoformat(keys[0]), used)
+    return spent + cfg.meter_contracts.get(kind, {}).get("subscription", 0.0) / 12 if spent is not None else None
 
 
 def cost(
@@ -156,8 +217,9 @@ def _leak(hours: list[float | None]) -> dict[str, Any] | None:
     return {"per_hour": _r(found.per_hour, 4), "hours": found.hours} if found else None
 
 
-def _unusual(history: History, kind: str, today: date) -> dict[str, Any] | None:
-    for n in range(1, UNUSUAL_LOOKBACK + 1):
+def _unusual(history: History, inst: Installation, kind: str, today: date) -> dict[str, Any] | None:
+    """The last day read, when it is far above the usual."""
+    for n in range(1, (SUPPLIER_LOOKBACK if by_supplier(inst, kind) else UNUSUAL_LOOKBACK) + 1):
         day = today - timedelta(days=n)
         value = meter_used(history, kind, _iso(day))
         if value is None:
@@ -174,7 +236,6 @@ def _utility(
     history: History, inst: Installation, cfg: HubConfig, reading: Reading | None, now: datetime, kind: str
 ) -> dict[str, Any]:
     today = now.date()
-    length = _month_days(today)
     unit = (reading.meters.get(kind) if reading else None) or (None, inst.meter_units.get(kind))
     contract = cfg.meter_contracts.get(kind, {})
     month = [_iso(today.replace(day=n)) for n in range(1, today.day + 1)]
@@ -185,16 +246,23 @@ def _utility(
         if (v := meter_used(history, kind, _iso(today - timedelta(days=n)))) is not None
     ]
     today_used = meter_used(history, kind, _iso(today))
-    projected = None
-    if len(past) >= PROJECTION_MIN_DAYS:
-        daily = mean(past)
-        # Days of the month without a reading (Home Assistant off, statistics late) cost something too.
-        missing = sum(meter_used(history, kind, k) is None for k in month[:-1])
-        projected = used + max(daily - (today_used or 0.0), 0.0) + daily * (length - today.day + missing)
+    known = {
+        k: v
+        for n in range(max(PROJECTION_DAYS, today.day) + 1)
+        if (v := meter_used(history, kind, k := _iso(today - timedelta(days=n)))) is not None
+    }
+    projected = _projected(known, today)
+    # The days the supplier has not published yet are compared with nothing: only the same days of the other months.
+    days = [n for n, k in enumerate(month, 1) if k in known]
     subscription = contract.get("subscription")
     fixed = (subscription or 0.0) / 12
-    spent = cost(history, inst, cfg, kind, today, used)
-    projected_eur = cost(history, inst, cfg, kind, today, projected) if projected is not None else None
+    spent = paid(history, inst, cfg, kind, month)
+    if _supplier_cost(history, inst, cfg, kind, month):
+        costs = history.meter_costs.get(kind, {})
+        projected_eur = _projected({k: costs[k] for k in known if k in costs}, today) if spent is not None else None
+    else:
+        projected_eur = cost(history, inst, cfg, kind, today, projected) if projected is not None else None
+        projected_eur = projected_eur + fixed if projected_eur is not None else None
     budget = cfg.budgets.get(kind)
     out: dict[str, Any] = {
         "kind": kind,
@@ -202,14 +270,14 @@ def _utility(
         "today": _r(today_used, 3),
         "month": _r(used, 2),
         "projected": _r(projected, 2),
-        "last_month": _r(_total(history, kind, _same_days(today, 1)), 2),
-        "last_year": _r(_total(history, kind, _same_days(today, 12)), 2),
-        "eur": _r(spent + fixed) if spent is not None else None,
-        "projected_eur": _r(projected_eur + fixed) if projected_eur is not None else None,
+        "last_month": _r(_total(history, kind, _same_days(today, 1, days)), 2),
+        "last_year": _r(_total(history, kind, _same_days(today, 12, days)), 2),
+        "eur": _r(spent),
+        "projected_eur": _r(projected_eur),
         "subscription": _r(fixed) if subscription else None,
         "budget": budget,
-        "over": _r(projected_eur + fixed - budget) if budget and projected_eur is not None else None,
-        "unusual": _unusual(history, kind, today),
+        "over": _r(projected_eur - budget) if budget and projected_eur is not None else None,
+        "unusual": _unusual(history, inst, kind, today),
         "by_meter": _by_meter(history, inst, kind, month),
     }
     if kind == "water":
@@ -300,7 +368,9 @@ def build(
     total = None
     if len(parts) > 1 or cfg.budgets.get("total"):
         budget = cfg.budgets.get("total")
-        projected = sum(p for _, p in parts) if parts and all(p is not None for _, p in parts) else None
+        # A cost the supplier has not published yet is no saving: nothing to hold against the budget.
+        late = any(i["eur"] is None and _supplier_cost(history, inst, cfg, i["kind"], []) for i in items)
+        projected = sum(p for _, p in parts) if parts and not late and all(p is not None for _, p in parts) else None
         total = {
             "eur": _r(sum(e for e, _ in parts)),
             "projected_eur": _r(projected),

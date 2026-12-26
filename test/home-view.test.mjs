@@ -612,3 +612,14 @@ test('Alerts: which heating drifts', () => {
   assert.match(html, /Heating drifting · Gas/);
   assert.match(html, /Heating drifting · Electricity/);
 });
+
+test('a meter the supplier reads shows its last reading, not an empty day and index', () => {
+  const water = (d) => d.home.meters.find((m) => m.kind === 'water');
+  const late = (d) => Object.assign(water(d), { today: null, index: null, last: ['2026-06-11', 0.3] });
+  const box = (html) => html.split('<section class="box">').find((s) => s.includes('>Water</h3>'));
+  const shown = box(render(panel('home', late), 'meters'));
+  assert.match(shown, /Read on Jun 11<\/div><b>0\.30 m³/);
+  assert.doesNotMatch(shown, /class="index"|>Today</);
+  assert.match(box(render(panel('home'), 'meters')), /class="index".*>Today</);
+  for (const lang of Object.keys(E.EH_I18N)) clean(render(panel('home', late, lang), 'meters'), lang);
+});

@@ -42,7 +42,7 @@ def test_the_use_of_the_days_off_is_shared_between_them():
     _read(history, back, index + 1.5)
     used = [meter_used(history, "water", (at + timedelta(days=n)).date().isoformat()) for n in range(19, 26)]
     assert sum(used[1:6]) == pytest.approx(1.5, abs=0.2) and max(used) < 0.4
-    assert household._unusual(history, "water", (back + timedelta(days=1)).date()) is None
+    assert household._unusual(history, Installation(), "water", (back + timedelta(days=1)).date()) is None
     # Kept across a restart
     again = History.from_json(history.to_json())
     assert meter_used(again, "water", "2026-11-23") == meter_used(history, "water", "2026-11-23")

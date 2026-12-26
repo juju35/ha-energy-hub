@@ -339,7 +339,7 @@ energy_hub:
       subscription: 62.40         # per year
       tiers:                      # price of the first m³ of the year…
         - {up_to: 80, price: 3.90}
-      price: 4.60                 # …and above the last tier
+      price: 4.60                 # …and above the last tier; replaces the costs of the Energy dashboard
     gas:                          # or a plain number: the price of a unit of the meter
       subscription: 257.04
       price_kwh: 0.1056           # the bill's price
@@ -523,6 +523,7 @@ Every 30 seconds, Energy Hub reads your sensors, stores the readings locally (mo
 | **Batteries** | Charge and autonomy of the whole fleet, health measured over large charges, cycles, efficiency, and how far the cells drift apart. |
 | **Standby** | The lowest five minutes between 1:00 and 5:00 each night, and what each measured device drew then. |
 | **Month forecast** | Spent so far, plus the average of the last 14 days for the days left and those without readings. |
+| **Water and gas read once a day** | Meters known by the statistics of a supplier's integration, often days late. The comparisons keep the days published. Their cost is the **total costs** statistic chosen in the Energy dashboard, as the supplier counts it, unless a price is given here. |
 | **Past days** | Rebuilt once from the recorder's hourly statistics (solar, grid, batteries, water, gas) back to `commissioned`: daily totals for the Finances and Production tabs; a day Energy Hub recorded is never replaced. **Settings → Tariffs → History** runs it again. |
 | **Large consumers** | They get their share of solar at each moment; on a separate meter, none, and their energy is priced at their own tariff. |
 | **Offer comparator** | A year of grid usage, per half hour, priced under each offer (off-peak hours, weekends, Tempo days…). EDF prices are built in and updated by release. |
