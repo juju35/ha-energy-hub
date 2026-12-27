@@ -84,7 +84,8 @@ jobs:
         run: python -c 'from homeassistant.const import __version__; print(f"::notice::Home Assistant {__version__}")'
 
       - name: Run tests
-        run: pytest
+        # One process per CPU, the tests of a file together
+        run: pytest -n auto --dist loadfile
         env:
           DEPRECATIONS_LOG: ${{ runner.temp }}/deprecations.log
 
@@ -117,7 +118,8 @@ jobs:
         run: pip install pytest-homeassistant-custom-component==0.13.190 "pycares<4.9"
 
       - name: Run tests
-        run: pytest
+        # One process per CPU, the tests of a file together
+        run: pytest -n auto --dist loadfile
 
   panel-tests:
     name: Panel tests

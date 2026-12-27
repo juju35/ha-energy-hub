@@ -2,13 +2,44 @@
 
 import logging
 import os
+import pickle
+from dataclasses import fields
 from unittest.mock import patch
 
 import pytest
 from homeassistant.components import http
 from homeassistant.helpers import frame
 
+from custom_components.energy_hub import demo
 from custom_components.energy_hub.const import DOMAIN
+
+
+def _once(backfill):
+    """The demo's history, computed once per starting point and minute, then handed out as a copy."""
+    done = {}
+
+    def filled(history, now, *place):
+        key = (now.replace(second=0, microsecond=0), place, pickle.dumps(history))
+        if key not in done:
+            plant = backfill(history, now, *place)
+            done[key] = pickle.dumps((history, plant))
+            return plant
+        copy, plant = pickle.loads(done[key])
+        for field in fields(history):
+            setattr(history, field.name, getattr(copy, field.name))
+        return plant
+
+    return filled
+
+
+@pytest.fixture(autouse=True, scope="session")
+def demo_history_once():
+    """420 days of simulated history take ten seconds: not at each test that sets the demo up."""
+    with (
+        patch.object(demo, "backfill", _once(demo.backfill)),
+        patch.object(demo, "backfill_home", _once(demo.backfill_home)),
+    ):
+        yield
 
 
 @pytest.fixture(autouse=True)
