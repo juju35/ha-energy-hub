@@ -1,14 +1,6 @@
 # Changelog
 
-## Unreleased
-
-### Performance
-- The page is no longer drawn again when an update changes nothing it shows, such as a sensor's last decimals.
-
-## 2.2.0 - 2026-12-26
-
-### Features
-- **First day of the bill** (`billing_start_day`, 1 to 28, or **Settings → Tariffs**): for a supplier who bills from the 15th to the 14th, say. The costs, the forecast, the budget, the meters, the cost per use and the sensors of the month going on then follow the bill, and the panel shows its dates. Without it, nothing changes: the calendar month. The months already ended and the monthly report stay those of the calendar (#120).
+## 2.2.1 - 2026-12-27
 
 ### Fixes
 - **Configure**, on the integration's page, no longer erases what was set in the panel: the prices of the water and the gas, the budgets, the people, the first day of the bill, the alerts turned off and the detected strings left out.
@@ -19,6 +11,16 @@
 - An error of a switch run on the solar surplus no longer stops the update of Energy Hub.
 - The month of each meter is hidden once a supplier's statistics replaced them: it did not add up to the month.
 - With another first day of the bill than the 1st, the month's production and losses show the name of the calendar month they are for.
+
+### Performance
+- The page is no longer drawn again when an update changes nothing it shows, such as a sensor's last decimals.
+
+## 2.2.0 - 2026-12-26
+
+### Features
+- **First day of the bill** (`billing_start_day`, 1 to 28, or **Settings → Tariffs**): for a supplier who bills from the 15th to the 14th, say. The costs, the forecast, the budget, the meters, the cost per use and the sensors of the month going on then follow the bill, and the panel shows its dates. Without it, nothing changes: the calendar month. The months already ended and the monthly report stay those of the calendar (#120).
+
+### Fixes
 - Home Assistant no longer freezes, one core at 100 %, when the cycle of a machine ends with the **Uses** tab turned on (#121).
 - Water and gas are no longer counted twice after a meter read live is replaced by the statistics of a supplier: the days both know take the supplier's value. The totals were too high and could raise false alerts (#122).
 
