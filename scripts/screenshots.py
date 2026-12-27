@@ -9,6 +9,9 @@ that answers the websocket commands with it. Only Playwright and Pillow are need
     python scripts/screenshots.py --refresh-fixture   # rewrite the fixture from the demo plant (needs Home Assistant)
 
 Each capture is 1100 px wide, except the ones given their own viewport width (the Overview on a phone, 390 px).
+
+The workflow commits the captures on the branch of the pull request, except when it comes from a fork: refresh them after
+its merge, with a pull request from this repository that touches this file.
 """
 
 from __future__ import annotations
