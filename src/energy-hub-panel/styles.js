@@ -8,7 +8,7 @@ export const EH_CSS = `
 :host{display:block;height:100%;background:transparent;color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif)}
 .scroll{height:100%;overflow-y:auto;overflow-x:hidden}
 .ic{flex-shrink:0;display:block}
-.banner{position:sticky;top:0;z-index:3;height:90px;overflow:hidden;transition:height .2s;background:linear-gradient(var(--sky),var(--sky2));container-type:inline-size;--txt:#16263a;--sub:#435468;--face:#fff;--btn:rgba(255,255,255,.86);--ground:#7fae4a;--turf:#a5cf6c}
+.banner{position:sticky;top:0;z-index:3;height:90px;overflow:hidden;transition:height .2s,margin-bottom .2s;background:linear-gradient(var(--sky),var(--sky2));container-type:inline-size;--txt:#16263a;--sub:#435468;--face:#fff;--btn:rgba(255,255,255,.86);--ground:#7fae4a;--turf:#a5cf6c}
 .banner.dark{--txt:#f3f6fb;--sub:#c3cee0;--face:#1c2a4b;--btn:rgba(28,42,75,.82);--ground:#4b662c;--turf:#5f783f}
 .banner::before{content:'';position:absolute;left:0;right:0;bottom:0;height:7px;box-sizing:border-box;border-top:1px solid var(--turf);background:var(--ground)}
 .banner .scene{position:absolute;right:0;bottom:0;width:780px;height:90px;max-width:none}
@@ -42,7 +42,7 @@ export const EH_CSS = `
 .tabpill.on{color:${EH_AMBER};border:1.5px solid ${EH_AMBER}}
 .dot{position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:4px;background:${EH_RED}}
 .dot.inline{position:static;display:inline-block;margin-left:4px;vertical-align:6px}
-.banner.collapsed{height:52px;background:var(--card-background-color);--txt:var(--primary-text-color);--btn:transparent}
+.banner.collapsed{height:52px;margin-bottom:38px;background:var(--card-background-color);--txt:var(--primary-text-color);--btn:transparent}
 .banner.collapsed .scene{opacity:0}
 .banner.collapsed .bar{height:49px}
 .banner.collapsed .badge{width:32px;height:32px;box-shadow:none;background:color-mix(in srgb, var(--state) 14%, var(--card-background-color))}
@@ -52,7 +52,8 @@ export const EH_CSS = `
 .banner.collapsed .tabpills{display:flex}
 .banner.collapsed .round:not(.menu){margin-left:0}
 .banner.collapsed::before{height:3px}
-.tabs{display:flex;gap:18px;padding:0 16px;border-bottom:1px solid var(--divider-color);background:var(--card-background-color);overflow-x:auto}
+/* The shadows fill what shows above the tabs while the banner unfolds. */
+.tabs{display:flex;gap:18px;padding:0 16px;border-bottom:1px solid var(--divider-color);background:var(--card-background-color);box-shadow:0 -33px 0 var(--card-background-color),0 -66px 0 var(--card-background-color);overflow-x:auto}
 .tab{border:0;background:none;padding:11px 0;font:inherit;font-size:14px;color:var(--secondary-text-color);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent}
 .tab.on{color:var(--primary-text-color);font-weight:500;border-bottom-color:${EH_AMBER}}
 main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:12px}

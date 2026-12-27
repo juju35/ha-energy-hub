@@ -11,7 +11,7 @@
 ### Fixes
 - The energy of a cycle follows the counter of the plug when it has one, and its cost the price of each moment.
 - The hours are those of Home Assistant's time zone, also in a browser set to another one.
-- On a page barely longer than the screen, the banner no longer folds and unfolds without end.
+- The banner no longer folds and unfolds without end when the scroll stops near the top, nor on a page barely longer than the screen, and the page no longer moves by itself when it does.
 
 ## 2.2.3 - 2026-12-27
 

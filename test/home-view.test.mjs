@@ -928,15 +928,19 @@ test('the readings of the charts are in the page drawn, not filled in afterwards
   assert.match(render(home, 'budget'), /class="selected" data-bd-x/);
 });
 
-test('the banner folds only when the page stays long enough once it is folded', () => {
+test('the banner folds once the height it loses is scrolled past, and gives that height back below it', () => {
   const p = panel('home');
   let onScroll;
-  const scroll = { scrollTop: 0, scrollHeight: 0, clientHeight: 600, scrollTo() {}, addEventListener: (_type, run) => { onScroll = run; } };
+  const scroll = { scrollTop: 0, scrollTo() {}, addEventListener: (_type, run) => { onScroll = run; } };
   p.shadowRoot = { innerHTML: '', activeElement: null, querySelector: (q) => (q === '.scroll' ? scroll : null), querySelectorAll: () => [] };
   render(p, 'planner');
-  const at = (top, height) => { Object.assign(scroll, { scrollTop: top, scrollHeight: height }); onScroll(); return p._collapsed; };
-  assert.equal(at(45, 645), false, 'folding would bring it back under the threshold');
-  assert.equal(at(45, 900), true);
-  assert.equal(at(10, 862), true, 'no flicker around the threshold');
-  assert.equal(at(0, 862), false);
+  const at = (top) => { scroll.scrollTop = top; onScroll(); return p._collapsed; };
+  assert.deepEqual([30, 46, 47, 40, 39, 38, 45].map(at), [false, false, true, true, true, false, false]);
+  p.hasAttribute = (name) => name === 'ph-tall';
+  assert.deepEqual([47, 75, 67, 66].map(at), [false, true, true, false]);
+  // The page keeps its length: what the folded banner loses is its margin
+  const css = p._drawn;
+  assert.match(css, /\.banner\{[^}]*height:90px;[^}]*transition:height \.2s,margin-bottom \.2s/);
+  assert.match(css, /\.banner\.collapsed\{height:52px;margin-bottom:38px/);
+  assert.match(css, /not\(\.collapsed\)\{height:calc\(118px[^}]*\}\s*:host\(\[ph-tall\]\) \.banner\.collapsed\{margin-bottom:66px\}/);
 });

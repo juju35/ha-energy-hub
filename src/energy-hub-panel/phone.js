@@ -40,6 +40,7 @@ export const ENERGY_HUB_PHONE_CSS = `
 .tabs{padding-inline:0;border-inline:0 solid transparent;border-left-width:calc(16px + var(--ph-l,0px));border-right-width:calc(16px + var(--ph-r,0px))}
 main{padding-inline:calc(16px + var(--ph-l,0px)) calc(16px + var(--ph-r,0px))}
 :host([ph-tall]) .banner:not(.collapsed){height:calc(118px + var(--ph-t,0px))}
+:host([ph-tall]) .banner.collapsed{margin-bottom:66px}
 :host([ph-tall]) .banner:not(.collapsed) .bar{height:46px}
 :host([ph-tall]) .banner:not(.collapsed) .fade{display:none}
 :host([ph-tall]) .banner .scene{height:74px;width:641px;right:-34.5px}
