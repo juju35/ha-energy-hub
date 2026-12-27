@@ -10,6 +10,7 @@ import { EH_OTHER_SHADES, ehHour } from "./home-view.js";
 import { ehSceneModel, ehHeaderState } from "./header.js";
 import { ehAt, EH_TREE, ehBush, ehHouse, ehTabElement, EH_SCENE_DEFS } from "./scene-parts.js";
 import { ehHouseholdElement } from "./scene-tabs.js";
+import { ehMoneyElement } from "./scene-money.js";
 import { rcOn } from "./in-place-redraw.js";
 
 const EH_USES = {
@@ -279,7 +280,7 @@ export function ehIllustration(p, tab) {
   const house = tab === 'overview';
   const art = house
     ? ehAt(EH_TREE, 24, 80, .075) + ehBush(19, .7) + ehAt(EH_TREE, 140, 80, .065) + ehAt(ehHouse(m.solar), 27, 82, .118) + ehBush(138, .8)
-    : ehHouseholdElement(m) || ehTabElement(m);
+    : ehHouseholdElement(m) || ehMoneyElement(m) || ehTabElement(m);
   if (!art) return '';
   const svg = `<svg class="ui-art" viewBox="${house ? '0 0 160 92' : '-5 -76 202 84'}" aria-hidden="true"><defs>${EH_SCENE_DEFS}</defs>${art}</svg>`;
   return svg.replaceAll('ehs-', `ui-${tab}-`);
