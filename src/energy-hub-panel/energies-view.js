@@ -2,6 +2,7 @@
 // Electricity, water and gas side by side: what the meters say (Meters), the month against the budget, this year
 // against the last one and the report of the month that ended (Budget). Drawn from `utilities` and `months`.
 import { EH_AMBER, EH_BLUE, EH_OK, EH_RED, EH_VIOLET, ehEsc, ehIcon, ehInk, ehTicks, ehTint } from "./colours-helpers.js";
+import { rcOn } from "./in-place-redraw.js";
 
 const EH_ENERGY = { electricity: [EH_AMBER, 'flash-outline'], water: [EH_BLUE, 'water-outline'], gas: [EH_VIOLET, 'fire'], tank: [EH_VIOLET, 'propane-tank-outline'] };
 const ehUnits = (p) => ({ ...Object.fromEntries((p._data.utilities?.items || []).map((i) => [i.kind, i.unit])), tank: p._data.heating?.tank?.unit });
@@ -221,13 +222,13 @@ export const ehReport = (p) => {
 
 export const ehBindEnergies = (p, root) => {
   for (const el of root.querySelectorAll('[data-budget]')) {
-    el.addEventListener('click', () => {
+    rcOn(el, 'click', () => {
       p._budgetView = el.dataset.budget;
       p._render();
     });
   }
   for (const el of root.querySelectorAll('[data-csv]')) {
-    el.addEventListener('click', () => {
+    rcOn(el, 'click', () => {
       // The mark tells a spreadsheet the accents are in UTF-8.
       const url = URL.createObjectURL(new Blob([`\ufeff${ehCsv(p)}`], { type: 'text/csv;charset=utf-8' }));
       const link = Object.assign(document.createElement('a'), { href: url, download: `energy-hub-${p._data.generated.slice(0, 10)}.csv` });

@@ -3,6 +3,7 @@
 // (`energy_hub/invoices`): in the Budget tab (Finances with solar panels), for administrators only.
 import { EH_AMBER, EH_BLUE, EH_OK, EH_REST, ehEsc } from "./colours-helpers.js";
 import { ehSigned, ehStrip } from "./energies-view.js";
+import { rcOn } from "./in-place-redraw.js";
 
 const EH_STATUS = { paid: EH_OK, upcoming: EH_BLUE, unconfirmed: EH_AMBER, excluded: EH_REST };
 
@@ -94,7 +95,7 @@ export const ehBindInvoices = (p, root) => {
   if (!root.querySelector('[data-invoices]')) return;
   ehLoadInvoices(p);
   for (const el of root.querySelectorAll('[data-schedule]')) {
-    el.addEventListener('click', () => {
+    rcOn(el, 'click', () => {
       const i = Number(el.dataset.schedule);
       p._invoices.open = p._invoices.open === i ? null : i;
       p._render();

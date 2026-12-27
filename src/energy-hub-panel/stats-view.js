@@ -3,6 +3,7 @@
 // averages, its records and its changes. Drawn from the days asked when the Meters tab opens (`energy_hub/meter_days`).
 import { EH_AMBER, EH_BLUE, EH_RED, EH_VIOLET, ehEsc, ehInk, ehTicks } from "./colours-helpers.js";
 import { ehSigned, ehVolume } from "./energies-view.js";
+import { rcOn } from "./in-place-redraw.js";
 
 const EH_MS_DAY = 864e5;
 const EH_SPANS = ['week', 'month', 'year'];
@@ -319,8 +320,8 @@ export const ehBindStats = (p, root) => {
         // The page was drawn again: the keyboard goes back to the same control.
         root.querySelector(`[data-stat-${attr}="${value}"]`)?.focus?.({ preventScroll: true });
       };
-      el.addEventListener('click', act);
-      if (attr === 'bar') el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+      rcOn(el, 'click', act);
+      if (attr === 'bar') rcOn(el, 'keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
     }
   };
   const set = (what) => { Object.assign(st, what); p._render(); };

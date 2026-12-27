@@ -5,6 +5,7 @@ import { EH_AMBER, EH_BLUE, EH_OK, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehPill, eh
 import { ehStrip } from "./energies-view.js";
 import { ehSurplusTiles } from "./now-view.js";
 import { ehBindMachines, ehMachines, ehUsesNav } from "./machines-view.js";
+import { rcOn } from "./in-place-redraw.js";
 
 const EH_USES = {
   shower: [EH_BLUE, 'shower-head'], bath: [EH_BLUE, 'bathtub-outline'], garden: [EH_TEAL, 'sprinkler-variant'],
@@ -182,7 +183,7 @@ export const ehBindUsages = (p, root) => {
   };
   const edit = (what) => send({ type: 'energy_hub/edit_usages', ...what });
   const on = (selector, action) => {
-    for (const el of root.querySelectorAll(selector)) el.addEventListener('click', () => action(el));
+    for (const el of root.querySelectorAll(selector)) rcOn(el, 'click', () => action(el));
   };
   ehBindMachines(p, root, edit);
   on('[data-use-kind]', (el) => edit({ correct: { id: Number(el.dataset.useId), kind: el.dataset.useKind } }));
