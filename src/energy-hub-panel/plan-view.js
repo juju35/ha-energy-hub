@@ -2,6 +2,7 @@
 // Planner: the price of the hours ahead, the best moment of each machine, tomorrow and the surplus shared. Simulator
 // (Budget, or Finances with panels): panels, a battery or another contract replayed by the server over a year.
 import { EH_AMBER, EH_BLUE, EH_OK, EH_RED, EH_SCARCE, EH_TEAL, ehEsc, ehInk, ehTicks } from "./colours-helpers.js";
+import { rcOn } from "./in-place-redraw.js";
 
 const EH_LEVEL = { cheap: EH_TEAL, normal: '#A8A59B', dear: '#B5482F' };
 const EH_SUN = '#F2B632';
@@ -160,12 +161,12 @@ export const ehBindPlan = (p, root) => {
     const key = el.dataset.sim;
     if (el.type === 'range') {
       // The figure follows the thumb; the year is replayed once it is let go.
-      el.addEventListener('input', () => {
+      rcOn(el, 'input', () => {
         const v = Number(el.value);
         el.previousElementSibling.querySelector('b').textContent = key === 'kwp' ? p._t('kwp', { v: p._num(v, v % 1 ? 1 : 0) }) : `${p._num(v, 0)} kWh`;
       });
     }
-    el.addEventListener('change', () => {
+    rcOn(el, 'change', () => {
       ehSimState(p)[key] = key === 'offer' ? el.value : Math.max(Number(el.value) || 0, 0);
       if (key === 'cost') p._render();
       else ehLoadSimulation(p);

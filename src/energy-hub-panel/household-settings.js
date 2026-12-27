@@ -2,6 +2,7 @@
 // Settings > Tariffs: the prices of the water and the gas, the budgets and the meters found, saved from here unless
 // configuration.yaml says them; Settings > Alerts: a switch per alert. Only administrators may change them.
 import { EH_OK, EH_RED, EH_REST, ehEsc, ehIcon, ehPill, ehTint } from "./colours-helpers.js";
+import { rcOn } from "./in-place-redraw.js";
 
 const EH_BUDGETS = ['electricity', 'gas', 'water', 'tank', 'total'];
 
@@ -121,18 +122,18 @@ export const ehAlertRow = (p, kind, active, extra) => {
 
 export const ehBindHousehold = (p, root) => {
   for (const el of root.querySelectorAll('[data-home]')) {
-    el.addEventListener('input', () => {
+    rcOn(el, 'input', () => {
       p._homeDraft = { ...p._homeDraft, [el.dataset.home]: el.value };
     });
-    el.addEventListener('blur', () => p._deferRender());
+    rcOn(el, 'blur', () => p._deferRender());
   }
   for (const el of root.querySelectorAll('[data-home-save]')) {
-    el.addEventListener('click', () => p._saveSetting(el, async () => p._hass.callWS({ type: 'energy_hub/set_household', ...ehHomeMessage(p, el.dataset.homeSave) }), () => {
+    rcOn(el, 'click', () => p._saveSetting(el, async () => p._hass.callWS({ type: 'energy_hub/set_household', ...ehHomeMessage(p, el.dataset.homeSave) }), () => {
       p._homeDraft = null;
     }));
   }
   for (const el of root.querySelectorAll('[data-mute]')) {
-    el.addEventListener('click', async () => {
+    rcOn(el, 'click', async () => {
       const muted = new Set(p._data.muted || []);
       if (!muted.delete(el.dataset.mute)) muted.add(el.dataset.mute);
       p._muting = true;

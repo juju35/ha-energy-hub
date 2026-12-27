@@ -3,6 +3,7 @@
 // the programmes to name. Drawn from the journal's answer (`at_work`, `machines`, `programmes`).
 import { ehThisMonth } from "./energies-view.js";
 import { EH_AMBER, EH_OK, EH_TEAL, ehEsc, ehInk } from "./colours-helpers.js";
+import { rcOn } from "./in-place-redraw.js";
 
 const EH_CURVE_W = 660;
 const ehSpan = (p, minutes) => (minutes < 90 ? `${Math.max(Math.round(minutes), 1)} min` : `${p._num(minutes / 60, 1)} h`);
@@ -78,13 +79,13 @@ export const ehUsesNav = (p, u) => {
 
 export const ehBindMachines = (p, root, edit) => {
   for (const el of root.querySelectorAll('[data-uses]')) {
-    el.addEventListener('click', () => {
+    rcOn(el, 'click', () => {
       p._usesView = el.dataset.uses;
       p._render();
     });
   }
   for (const el of root.querySelectorAll('[data-programme]')) {
-    el.addEventListener('click', () => {
+    rcOn(el, 'click', () => {
       const id = Number(el.dataset.programme);
       if ('programmeIgnore' in el.dataset) edit({ programme: { id, ignored: true } });
       else {
