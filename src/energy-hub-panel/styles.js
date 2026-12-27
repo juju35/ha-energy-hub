@@ -926,6 +926,8 @@ details[data-ui-open] summary{font-size:13px;color:var(--action);cursor:pointer;
   :host([ph-tall]) .banner:not(.collapsed) .title{flex-wrap:nowrap}
   .banner:not(.collapsed) .fade{width:56%;display:block}
 }
+/* No room left for it before the bell; the folded banner leaves it out too. */
+@container hub (width < 360px){:host([ph-tall]) .pill.demo{display:none}}
 @container hub (width < 390px){
   main{padding-inline:calc(8px + var(--ph-l,0px)) calc(8px + var(--ph-r,0px))}.box{padding:12px 10px}.tile{align-items:flex-start;flex-direction:column}
   .mvals b,.kpis.n3 .k2{font-size:15px}.kpis.n3{gap:4px}.kpis.n3 .kpi{padding:6px}
@@ -1143,7 +1145,7 @@ button.ov-active{cursor:pointer}
   .st-page :is(.sugg,.ringrow .check) .copy{grid-column:2;justify-self:start}
   .st-yaml pre{padding:12px}.st-yaml pre code{font-size:12px}
 }
-@container hub (width < 350px){
+@container hub (width < 360px){
   [data-view=settings]>nav{gap:3px;padding:5px}
   [data-view=settings]>nav [data-sub]{font-size:11px;padding-inline:0}
 }
