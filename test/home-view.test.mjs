@@ -279,10 +279,15 @@ test('the scene changes with the tab and shows only what there is', () => {
     return E.ehSceneDrawing(E.ehSceneModel(p, E.ehHeaderState(p)));
   };
   const tabs = E.EH_TABS.map(([tab]) => scene('solar', tab));
-  // Overview and Settings share the base scene; every other tab has its own
-  assert.equal(new Set(tabs).size, E.EH_TABS.length - 1);
+  // Every tab has its own
+  assert.equal(new Set(tabs).size, E.EH_TABS.length);
   const home = E.EH_HOME_TABS.map(([tab]) => scene('home', tab));
-  assert.ok(new Set(home).size >= E.EH_HOME_TABS.length - 2);
+  assert.ok(new Set(home).size >= E.EH_HOME_TABS.length - 1);
+  const jars = (change) => [...scene('home', 'budget', change).matchAll(/<clipPath id="ehs-jar-(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(jars(), ['electricity', 'water', 'gas']);
+  assert.deepEqual(jars((d) => { d.home.meters = d.home.meters.filter((m) => m.kind !== 'gas'); }), ['electricity', 'water']);
+  assert.deepEqual(jars((d) => { d.home.meters = []; }), ['electricity']);
+  assert.doesNotMatch(scene('home', 'budget', (d) => { for (const m of d.home.meters) m.month_eur = null; }), /NaN/);
   const cabinets = (svg) => svg.match(/height="50" rx="4"/g)?.length ?? 0;
   assert.equal(cabinets(scene('solar', 'batteries')), 3);
   const warnings = (svg) => svg.match(/M0 -8L8\.5 6\.5/g)?.length ?? 0;
@@ -331,9 +336,12 @@ test('the scenes of Heating, Planner and Uses tell the truth of the home', () =>
   // The laundry waits for its hour, unless nothing is worth waiting for
   assert.match(scene('planner'), /22:00|10:00/);
   assert.doesNotMatch(scene('planner', (d) => { d.planner.machines = []; }), /22:00|10:00/);
-  // A room lights up with a machine at work; the bathroom never does
-  const lit = (kind) => (scene('usages', (d) => { d.appliances = kind ? [{ kind, running: true }] : []; }).match(/#fff0bf/g) || []).length;
+  // The cooker and the washer show a machine at work; the shower never tells anything
+  const lit = (kind) => (scene('usages', (d) => { d.appliances = kind ? [{ kind, running: true }] : []; }).match(/#ffb347|#8fd0f2/g) || []).length;
   assert.deepEqual([lit(), lit('washing'), lit('cooking'), lit('shower')], [0, 1, 1, 0]);
+  // One house only, as on the other tabs
+  const roofs = (tab) => scene(tab).match(/url\(#ehs-roof\)/g).length;
+  assert.equal(roofs('usages'), roofs('budget'));
 });
 
 test('a battery whose level is unknown shows a dash, not 0 %', () => {

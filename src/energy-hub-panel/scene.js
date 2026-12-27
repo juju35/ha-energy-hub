@@ -3,6 +3,7 @@
 // flows on its wire, and one element for the tab shown. On a dark theme the same scene is dimmed, windows and dots lit.
 import { EH_SCENE_DEFS, EH_TREE, ehAt, ehBattery, ehBatteryLevel, ehBush, ehClouds, ehHedge, ehHouse, ehLamp, ehLinky, ehLongere, ehPylon, ehTabElement, ehTurbine, ehVillage } from "./scene-parts.js";
 import { ehHouseholdElement, ehHouseholdLight, ehSmoke } from "./scene-tabs.js";
+import { ehMoneyElement } from "./scene-money.js";
 
 /** The sky's two colours: top, bottom. */
 export const ehSceneSky = (m) => {
@@ -17,10 +18,10 @@ const ehQuad = ([a, b, c], t) => [0, 1].map((i) => (1 - t) ** 2 * a[i] + 2 * t *
 /**
  * m: dark, still (no animation), solar, producing, cloudy, sun (0-1 along its arc), alert, soc (null: no battery), charging,
  * discharging, flow (-1 sold, 0, 1 bought), hot (tense grid), led (the Linky's light), and for the tabs: tab, levels,
- * kinds, meters, shading, soiling, and heating, planner, uses (see ehHouseholdScene).
+ * kinds, meters, costs, shading, soiling, and heating, planner, uses (see ehHouseholdScene).
  */
 export const ehSceneDrawing = (m) => {
-  const element = ehHouseholdElement(m) || ehTabElement(m);
+  const element = ehHouseholdElement(m) || ehMoneyElement(m) || ehTabElement(m);
   const battery = m.soc != null;
   const win = m.dark ? '#6d6a5c' : '#a9cfe6';
   let o = `<defs>${EH_SCENE_DEFS}</defs>`;

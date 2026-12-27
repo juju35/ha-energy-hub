@@ -76,13 +76,16 @@ const ehPlannerElement = ({ hours, now, machine }) => {
   return `${ehAt(ehTariffClock(hours, now), ehPx(left + 29), 0)}<g transform="translate(${ehPx(left + 63)} 0)"><path d="M0 -34C9 -48 18 -50 27 -42" stroke="#22a06f" stroke-width="2" stroke-dasharray="3.5 3" fill="none"/><path d="M30 -39l-7.6 -.6l3.6 -5.6z" fill="#22a06f"/></g>${ehAt(svg, ehPx(x), 0)}<g transform="translate(${ehPx(badge)} -62)"><rect width="${ehPx(wide)}" height="17" rx="8.5" fill="#fff" stroke="#22a06f" stroke-width="1.6"/><text x="${ehPx(wide / 2)}" y="12.4" font-size="11" font-weight="500" text-anchor="middle" fill="#14724e">${machine.at}</text></g>`;
 };
 
-// ---- Uses: the house opened. A room is lit when a machine on a metering plug runs in it, which every user already sees
-// in the Overview; nothing of the journal shows here, so the bathroom never lights up.
-const ehLaundryRoom = (on) => `${ehAt(ehWasher(on), 133, -3, 0.72)}<path d="M165 -34H182M165 -26H182" stroke="#8c6a48" stroke-width="2"/><path d="M167 -35h6v-5h-6zM175 -27h6v-5h-6z" fill="#7fb7e8"/>`;
-const EH_KITCHEN = '<g transform="translate(70 -3)"><path d="M0 0V-17H52V0Z" fill="#8c6a48"/><path d="M-1 -18H53" stroke="#5b4630" stroke-width="2.6"/><rect x="18" y="-16" width="17" height="14" rx="1.4" fill="#3a4654"/><rect x="20.5" y="-11" width="12" height="7" rx="1" fill="#1f2833"/><path d="M22 -13.6h9" stroke="#c3ccd5" stroke-width="1.2"/><path d="M20 -20h12v-5h-12z" fill="#97a5b2"/><path d="M32 -23h6" stroke="#5b6673" stroke-width="1.8"/><path d="M15 -39H37L33 -33H19Z" fill="#c3ccd5"/><path d="M4 -38h8v9h-8zM41 -38h8v9h-8z" fill="#a9805a"/></g>';
-const EH_BATHROOM = '<path d="M16 -3V-36Q16 -40 21 -40H26V-37" stroke="#7b8794" stroke-width="1.7" fill="none"/><path d="M21 -36.5H31L29 -39.5H23Z" fill="#97a5b2"/><path d="M33 -15H61Q61 -6 54 -6H40Q33 -6 33 -15Z" fill="#fff" stroke="#a9b5c1"/><path d="M38 -6v3M56 -6v3" stroke="#8a97a4" stroke-width="2"/>';
-const ehRoom = (x, w, lit) => `<rect x="${x}" y="-43" width="${w}" height="40" fill="${lit ? '#fff0bf' : '#e6e2d8'}"/>`;
-const ehUsesElement = ({ kitchen, laundry }) => `${ehRoom(8, 56, false)}${ehRoom(66, 60, kitchen)}${ehRoom(128, 58, laundry)}${EH_BATHROOM}${EH_KITCHEN}${ehLaundryRoom(laundry)}<path d="M65 -42V-3M127 -42V-3" stroke="#4a6a8c" stroke-width="3"/><path d="M6 -42V-2H187V-42" fill="none" stroke="#405874" stroke-width="4.5"/><path d="M1 -42L15 -62H179L192 -42Z" fill="url(#ehs-roof)"/><path d="M0 -42H193" stroke="#dd3a10" stroke-width="3" stroke-linecap="round"/>`;
+// ---- Uses: a shower, a cooker and a washing machine side by side. The cooker and the washer run when a machine on a
+// metering plug does, which every user already sees in the Overview; nothing of the journal shows here, so the shower is
+// always drawn the same.
+const EH_SHOWER = '<path d="M0 -2h46v-3H0z" fill="#dfe6ec" stroke="#a9b5c1" stroke-width=".8"/><rect x="1.5" y="-58" width="43" height="53" rx="2" fill="#d7ecf8" opacity=".75" stroke="#8fa9ba" stroke-width="1.4"/><path d="M8 -5V-50Q8 -54 13 -54H21V-50" stroke="#7b8794" stroke-width="2" fill="none"/><path d="M14 -49.5H28L25.6 -53H16.4Z" fill="#97a5b2"/><path d="M15 -45v5M21 -45v5M27 -45v5M17 -36v5M24 -36v5M15 -27v5M21 -27v5M27 -27v5M18 -18v5M25 -18v5" stroke="#3b9be6" stroke-width="1.7" stroke-linecap="round"/><path d="M38 -53V-12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>';
+const EH_OVEN_ON = '<rect x="8.5" y="-20" width="27" height="11" rx="1.4" fill="#ffb347"/><path d="M17 -57q-3 -3 0 -6M25 -57q-3 -3 0 -6" fill="none" stroke="#b7c2cd" stroke-width="1.8" stroke-linecap="round"/>';
+const ehCooker = (on) => `<rect y="-40" width="44" height="39" rx="3" fill="#f5f7f9" stroke="#a9b5c1" stroke-width="1.2"/><rect y="-42" width="44" height="5" rx="1.4" fill="#2b3947"/><circle cx="8" cy="-31.5" r="2" fill="#97a5b2"/><circle cx="15" cy="-31.5" r="2" fill="#97a5b2"/><rect x="26" y="-34" width="12" height="5" rx="1" fill="#2b3947"/><rect x="5" y="-25" width="34" height="19" rx="2" fill="#3a4654"/><rect x="8.5" y="-20" width="27" height="11" rx="1.4" fill="#1f2833"/><path d="M11 -22.6h22" stroke="#c3ccd5" stroke-width="1.6"/><path d="M10 -43V-53H32V-43Z" fill="#c0504a"/><path d="M8 -53.4H34" stroke="#8d3732" stroke-width="2.4" stroke-linecap="round"/><path d="M32 -49h8" stroke="#5b6673" stroke-width="2.4" stroke-linecap="round"/>${on ? EH_OVEN_ON : ''}`;
+const EH_BASKET = '<path d="M2 -16H26L23.5 0H4.5Z" fill="#c8955a" stroke="#99683a"/><path d="M4 -11h20M4.6 -6h18.8" stroke="#99683a" stroke-width=".9"/><path d="M3 -17q3 -8 9 -5q4 -5 8 0q5 -1 5 5z" fill="#7fb7e8"/><path d="M13 -21q4 -5 8 1l-3 4z" fill="#fff"/>';
+const EH_COOKER_X = 58;
+const EH_WASHER_AT = [113, 0, 1.06];
+const ehUsesElement = ({ cooking, laundry }) => `${ehAt(EH_SHOWER, 2, 0)}${ehAt(ehCooker(cooking), EH_COOKER_X, 0)}${ehAt(ehWasher(laundry), ...EH_WASHER_AT)}${ehAt(EH_BASKET, 163, 0)}`;
 
 /** The element of Heating, Planner or Uses; '' for any other tab, or with nothing to show. */
 export const ehHouseholdElement = (m) => {
@@ -99,14 +102,14 @@ export const ehHouseholdLight = (m) => {
     return ehRow(parts, EH_HEATING_GAP);
   }
   if (m.tab !== 'usages') return '';
-  const glow = (x, w) => `<rect x="${x - 6}" y="-52" width="${w + 12}" height="58" fill="url(#ehs-glow)" opacity=".5"/><rect x="${x + 1}" y="-39" width="${w - 3}" height="34" fill="#ffe9a8"/>`;
-  return `${m.uses.kitchen ? glow(66, 60) + EH_KITCHEN : ''}${m.uses.laundry ? glow(128, 58) + ehLaundryRoom(true) : ''}`;
+  const glow = (x, y) => `<circle cx="${x}" cy="${y}" r="26" fill="url(#ehs-glow)" opacity=".6"/>`;
+  return `${m.uses.cooking ? ehAt(glow(22, -15) + EH_OVEN_ON, EH_COOKER_X, 0) : ''}${m.uses.laundry ? ehAt(glow(20, -19) + EH_DRUM_ON, ...EH_WASHER_AT) : ''}`;
 };
 
 /** The smoke of the house's chimney while a boiler heats. */
 export const ehSmoke = (m) => (m.tab === 'heating' && m.heating?.source === 'boiler' && m.heating.on ? `<g fill="${m.dark ? '#9fb0c8' : '#fff'}" opacity=".85"><circle cx="507" cy="8" r="3.2"/><circle cx="502" cy="4" r="4"/><circle cx="495" cy="1.5" r="4.4"/></g>` : '');
 
-const EH_ROOM_KINDS = { kitchen: ['cooking', 'dishwasher'], laundry: ['washing', 'dryer'] };
+const EH_USE_KINDS = { cooking: ['cooking'], laundry: ['washing', 'dryer'] };
 
 /** What the three elements draw, from the snapshot. `format`: how to write a share and a time. */
 export const ehHouseholdScene = (d, now, format) => {
@@ -122,8 +125,8 @@ export const ehHouseholdScene = (d, now, format) => {
   }
   // The laundry first: it is what waits best. One whose hour has come waits for nothing.
   const later = (plan?.machines || []).filter((x) => x.best.start && Date.parse(x.best.start) - now > 1800000);
-  const first = later.find((x) => EH_ROOM_KINDS.laundry.includes(x.kind)) || later[0];
-  const runs = (room) => (d.appliances || []).some((a) => a.running && EH_ROOM_KINDS[room].includes(a.kind));
+  const first = later.find((x) => EH_USE_KINDS.laundry.includes(x.kind)) || later[0];
+  const runs = (use) => (d.appliances || []).some((a) => a.running && EH_USE_KINDS[use].includes(a.kind));
   return {
     heating: h ? {
       temp,
@@ -132,6 +135,6 @@ export const ehHouseholdScene = (d, now, format) => {
       tank: h.tank?.share != null ? { share: h.tank.share, label: format.share(h.tank.share) } : null,
     } : null,
     planner: plan ? { hours, now: now.getHours() + now.getMinutes() / 60, machine: first ? { kind: first.kind, at: format.time(first.best.start) } : null } : null,
-    uses: { kitchen: runs('kitchen'), laundry: runs('laundry') },
+    uses: { cooking: runs('cooking'), laundry: runs('laundry') },
   };
 };

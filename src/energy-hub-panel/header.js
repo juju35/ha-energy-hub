@@ -128,6 +128,7 @@ export const ehSceneModel = (p, state) => {
   const now = new Date(d.generated);
   const grid = L.grid_kw || 0;
   const batt = L.battery_kw || 0;
+  const meters = d.home?.meters || d.household?.meters || [];
   return {
     dark: p._dark,
     still: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -145,7 +146,8 @@ export const ehSceneModel = (p, state) => {
     tab: p._tab,
     levels: d.batteries.items.map((b) => b.soc),
     kinds: (d.consumers || []).map((c) => (['climate', 'heating'].includes(c.kind) ? 'heat_pump' : c.kind)),
-    meters: (d.home?.meters || d.household?.meters || []).map((x) => x.kind),
+    meters: meters.map((x) => x.kind),
+    costs: Object.fromEntries(meters.map((x) => [x.kind, x.month_eur ?? null])),
     shading: Array.isArray(d.trends.shading) && d.trends.shading.length > 0,
     soiling: (d.trends.soiling?.loss || 0) >= 0.03,
     ...ehHouseholdScene(d, now, { share: (v) => p._pct(v), time: (at) => ehEsc(p._time(Date.parse(at) / 1000)) }),

@@ -71,7 +71,7 @@ export const ehVillage = (win) => [[194, 80, 0.05], [261, 79, 0.062], [311, 79, 
 
 // ── One element per tab ──
 // A ground array of 4 × 2 modules; `over`: what lies on it.
-const ehArray = (x, over = '') => {
+export const ehArray = (x, over = '') => {
   let modules = '';
   for (const r of [0, 1]) {
     for (const c of [0, 1, 2, 3]) {
@@ -108,15 +108,6 @@ const ehLossesElement = (m) => {
   const shade = '<path d="M22 -41H63L52 -14H8Q6 -30 22 -41Z" fill="#0d1c33" opacity=".58"/>';
   return `${ehArray(20, m.shading ? shade : '')}${ehArray(82, m.soiling ? dirt : '')}${ehArray(142)}${ehAt(EH_TREE, 4, 0, 0.092)}${m.shading ? warn(56, -50) : ''}${m.soiling ? warn(114, -53) : ''}`;
 };
-
-// Piggy bank, coins and a bill going down.
-const EH_MONEY = (() => {
-  const coins = (x, n) => Array.from({ length: n }, (_v, j) => `<path d="M${x} ${ehN(-3 - j * 4.3)}v3.2q9 4 18 0v-3.2z" fill="#e0a020"/><ellipse cx="${x + 9}" cy="${ehN(-3.3 - j * 4.3)}" rx="9" ry="2.6" fill="#ffd350" stroke="#c98a12" stroke-width=".7"/>`).join('');
-  const pig = '<g transform="translate(44 0)"><path d="M10 0V-12H18V0ZM39 0V-12H47V0Z" fill="#e58aa0"/><path d="M59 -27Q66 -30 64 -36Q61 -40 59 -36" stroke="#e58aa0" stroke-width="2.2" fill="none"/><ellipse cx="30" cy="-25" rx="30" ry="19.5" fill="url(#ehs-pig)"/><path d="M8 -38L6 -50L19 -43Z" fill="#e58aa0"/><rect x="-5" y="-30" width="11" height="14" rx="5" fill="#f0a0b3"/><circle cx="-1.5" cy="-24.5" r="1.3" fill="#a84f68"/><circle cx="-1.5" cy="-20.5" r="1.3" fill="#a84f68"/><circle cx="12" cy="-31" r="2.2" fill="#3a2630"/><circle cx="12.7" cy="-31.7" r=".7" fill="#fff"/><path d="M4 -13Q9 -10 14 -13" stroke="#a84f68" stroke-width="1.3" fill="none"/><path d="M24 -43.5Q31 -46 39 -43.5" stroke="#a84f68" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M22 -39Q36 -43 47 -34" stroke="#fff" stroke-width="2.4" opacity=".5" fill="none" stroke-linecap="round"/></g>';
-  const coin = ehAt('<circle r="9" fill="#ffd350" stroke="#c98a12" stroke-width="1.4"/><circle r="6.5" fill="none" stroke="#e9b02c"/><path d="M3.4 -3.3A4.3 4.3 0 1 0 3.4 3.3M-5 -1.2H1M-5 1.2H1" stroke="#a96f08" stroke-width="1.4" fill="none"/>', 76, -56, 0.85);
-  const bars = [[44, '#7fb7e8'], [35, '#6aa9e0'], [28, '#4f98d8'], [20, '#2f8ae0']].map(([h, c], j) => `<rect x="${150 + j * 11}" y="${-h}" width="8" height="${h}" rx="1.5" fill="${c}"/>`).join('');
-  return `${coins(0, 5)}${coins(20, 9)}${coins(108, 7)}${coins(127, 3)}${pig}${coin}${bars}`;
-})();
 
 // Drawn side by side and centred in the 192 px of the element: [markup, width] of those there are.
 export const ehRow = (parts, gap) => {
@@ -160,7 +151,6 @@ export const ehTabElement = (m) => {
   if (m.tab === 'production') return ehFieldElement(m);
   if (m.tab === 'batteries') return m.levels.length ? ehBatteriesElement(m) : '';
   if (m.tab === 'losses') return ehLossesElement(m);
-  if (m.tab === 'finances' || m.tab === 'budget') return EH_MONEY;
   if (m.tab === 'consumption') return ehConsumersElement(m);
   if (m.tab === 'meters') return m.meters.length ? ehMetersElement(m) : '';
   return '';
