@@ -2164,11 +2164,14 @@ export class EnergyHubPanel extends HTMLElement {
     const hourFocus = this.shadowRoot.activeElement?.dataset?.uiHour;
     rcMorph(this.shadowRoot, html);
     const sc = this.shadowRoot.querySelector('.scroll');
-    sc.scrollTop = top;
+    // Written only when it moved: Safari ends a flick of the finger at any write, even of the same value.
+    if (sc.scrollTop !== top) sc.scrollTop = top;
     rcOn(sc, 'scroll', () => {
-      // Folded, the banner is 38 px shorter: a page barely longer than the screen would come back under the threshold,
-      // unfold it, and start again without end.
-      const c = this._collapsed ? sc.scrollTop > 4 : sc.scrollTop > 24 && sc.scrollHeight - sc.clientHeight > 80;
+      // Folded, the banner leaves below it the height it lost (its margin-bottom), so the page never moves nor changes
+      // length: otherwise the browser corrects the scroll, crosses the threshold again, and the banner folds and unfolds
+      // without end. It folds once that height is scrolled past, which leaves no gap under it.
+      const lost = this.hasAttribute?.('ph-tall') ? 66 : 38;
+      const c = sc.scrollTop > (this._collapsed ? lost : lost + 8);
       if (c !== this._collapsed) {
         this._collapsed = c;
         this.shadowRoot.querySelector('.banner')?.classList.toggle('collapsed', c);
