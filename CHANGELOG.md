@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Performance
+- The page is no longer drawn again when an update changes nothing it shows, such as a sensor's last decimals.
+
 ## 2.2.0 - 2026-12-26
 
 ### Features

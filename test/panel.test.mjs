@@ -842,6 +842,7 @@ test('today chart: a render during a drag ends it, so the next pushes are drawn 
   assert.equal(p._chartPointer, null);
   assert.equal(p._chartTouch, null);
   p.shadowRoot.innerHTML = '';
+  p._drawn = null;
   push(structuredClone(snapshot));
   assert.notEqual(p.shadowRoot.innerHTML, '', 'the push is drawn, not deferred');
   assert.ok(!p._renderLater);
@@ -969,4 +970,23 @@ test('light / dark: the page is drawn again at once, or once the field being typ
   p.hass = hass(false);
   assert.equal(renders, 1);
   assert.equal(p._renderLater, true);
+});
+
+test('a push that changes nothing shown leaves the page as it is', () => {
+  const p = panel('en');
+  let writes = 0;
+  let html = '';
+  const scroll = { scrollTop: 0, addEventListener() {} };
+  p.shadowRoot = { activeElement: null, querySelector: (s) => (s === '.scroll' ? scroll : null), querySelectorAll: () => [] };
+  Object.defineProperty(p.shadowRoot, 'innerHTML', { get: () => html, set: (v) => (writes++, (html = v)) });
+  p._tab = 'finances';
+  p._render();
+  p._data = structuredClone(snapshot);
+  p._softRender();
+  assert.equal(writes, 1, 'the same page: not written again');
+  p._tab = 'losses';
+  p._softRender();
+  assert.equal(writes, 2, 'another page: written');
+  p._render();
+  assert.equal(writes, 3, 'asked for: always written');
 });
