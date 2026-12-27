@@ -553,6 +553,16 @@ test('Budget: a bill from the 15th shows its dates, not the name of a month (#12
   assert.match(render(p, 'meters'), /Dec 15 – Jan 14/);
 });
 
+test('Losses: with a bill from the 15th, the calendar month they are for is named', () => {
+  const p = panel('solar');
+  assert.match(render(p, 'losses'), /This month/);
+  p._data = { ...p._data, billing: { first: '2026-12-15', last: '2027-01-14' } };
+  const month = new Date(`${p._data.generated.slice(0, 7)}-15T12:00`).toLocaleDateString('en', { month: 'long' });
+  const html = render(p, 'losses');
+  assert.doesNotMatch(html, /This month/);
+  assert.ok(html.includes(month));
+});
+
 test('Uses: the electricity explained and the estimates checked', () => {
   const html = render(admin('home', usages)[0], 'usages');
   for (const text of ['electricity explained', 'recognised without a plug', '27 runs found out of 30']) assert.ok(html.includes(text), text);

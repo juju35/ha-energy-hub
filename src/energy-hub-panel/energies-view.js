@@ -23,6 +23,8 @@ export const ehCurrentMonth = (p) => {
   const day = (d) => new Date(`${d}T12:00`).toLocaleDateString(p._locale, { day: 'numeric', month: 'short' });
   return `${day(b.first)} – ${day(b.last)}`;
 };
+/** "This month", or its name when the rest of the panel follows the bill's: the production and its losses do not. */
+export const ehCalendarMonth = (p) => (p._data.billing ? ehMonthName(p, p._data.generated.slice(0, 7)) : p._t('this_month'));
 /** "This month", or the dates of the bill's. */
 export const ehThisMonth = (p) => (p._data.billing ? ehCurrentMonth(p) : p._t('this_month'));
 const ehMonthName = (p, month, opts = { month: 'long' }) => new Date(`${month}-15T12:00`).toLocaleDateString(p._locale, opts);

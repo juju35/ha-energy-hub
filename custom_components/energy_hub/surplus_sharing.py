@@ -31,6 +31,10 @@ async def _switch(hass: HomeAssistant, entity: str, *, on: bool) -> bool:
     except HomeAssistantError as err:
         _LOGGER.warning("Energy Hub: %s could not be switched with the surplus: %s", entity, err)
         return False
+    except Exception:  # noqa: BLE001
+        # An error of the switch's own integration (a cloud that times out) must not stop Energy Hub. The order may have
+        # gone through all the same: the state of the switch will tell.
+        _LOGGER.warning("Energy Hub: no answer from %s, switched with the surplus", entity, exc_info=True)
     return True
 
 

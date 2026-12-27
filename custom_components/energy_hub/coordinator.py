@@ -210,6 +210,10 @@ FORECAST_RETRY = 600
 ALERT_GONE_SECONDS = 3600
 
 
+def history_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
+    return Store(hass, STORAGE_VERSION, f"{STORAGE_KEY}.{entry_id}")
+
+
 class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     # The options in use: a change to them reloads the entry
     applied_options: dict[str, Any] | None = None
@@ -220,7 +224,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             hass, _LOGGER, name=DOMAIN, update_interval=timedelta(seconds=UPDATE_SECONDS), config_entry=entry
         )
         self.cfg = cfg
-        self.store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{STORAGE_KEY}.{entry.entry_id}")
+        self.store = history_store(hass, entry.entry_id)
         self.history = History()
         self.installation = Installation()
         self.profiles = []
@@ -423,7 +427,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_save(self) -> None:
         if not self.demo:
             await self.store.async_save(self.history.to_json())
-            if self.tracker.journal.last_id:
+            if self.tracker.journal.last_id or self.tracker.journal.counts:
                 await self.tracker.async_save()
 
     @callback
@@ -455,7 +459,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if not self.demo:
                 self.tracker.tick(now.timestamp())
                 await self.sharing.async_update(now.timestamp(), reading)
-        if not self.demo:
+        if not self.demo and not self.closed:
             self.store.async_delay_save(self._data_to_save, SAVE_DELAY)
         snapshot = await self.hass.async_add_executor_job(
             partial(
@@ -622,7 +626,11 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         def role_offline(role: str) -> bool:
             """Stale for too long: any entity of an added-up role (the sum is incomplete), every entity otherwise
             (a fallback that still answers keeps the role online)."""
-            down = [e in stale and ages.get(e, 0) > STALE_SECONDS for e in role_entities(inst, role)]
+            # A deleted entity has no age: since when it is missed counts too.
+            down = [
+                e in stale and max(ages.get(e, 0), t - self._down_since[e]) > STALE_SECONDS
+                for e in role_entities(inst, role)
+            ]
             if not down:
                 return False
             return any(down) if role in MULTI_ROLES else all(down)

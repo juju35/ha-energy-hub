@@ -77,6 +77,10 @@ class Appliance:
     ready: float | None = None
 
 
+def usages_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.usages.{entry_id}", private=True)
+
+
 class UsageTracker:
     def __init__(self, hass: HomeAssistant, coordinator: EnergyHubCoordinator, enabled: bool) -> None:
         self.hass = hass
@@ -84,7 +88,7 @@ class UsageTracker:
         self.enabled = enabled
         self.journal = Journal()
         entry_id = coordinator.config_entry.entry_id
-        self.store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.usages.{entry_id}", private=True)
+        self.store = usages_store(hass, entry_id)
         self.appliances: dict[str, Appliance] = {}
         self._draws = DrawDetector()
         self._recent: deque[Draw] = deque(maxlen=12)
@@ -343,7 +347,8 @@ class UsageTracker:
         index = self.coordinator.meter_index("gas")
         if not before or not during or index is None:
             return None, None
-        used = max(during[-1] - before[-1], 0.0)
+        # The highest index before: the last one may be a sensor at 0 while it restarts.
+        used = max(during[-1] - max(before), 0.0)
         contract = self.coordinator.cfg.meter_contracts.get("gas", {})
         factor = 1.0 if index[1] == "kWh" else contract.get("kwh_per_m3", KWH_PER_M3) if index[1] == "m³" else None
         price = self._price("gas")

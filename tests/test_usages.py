@@ -119,3 +119,18 @@ def test_toilet_tap_and_garden():
     assert classify(Draw(0, 80, 6.5), Learned())[0] == "toilet"
     assert classify(Draw(0, 30, 1), Learned())[0] == "tap"
     assert classify(Draw(0, 3000, 300), Learned())[0] == "garden"
+
+
+def test_a_meter_at_zero_for_a_moment_draws_nothing():
+    detector, out = DrawDetector(), []
+    # At 0 while it restarts, back with 40 L drawn since, then quiet
+    for t, index in ((0, 345678), (30, 0), (60, 0), (90, 345718), (120, 345718), (400, 345718)):
+        if draw := detector.feed(t, index):
+            out.append(draw)
+    assert [d.litres for d in out] == [40]
+    # A new meter starts again from its own index
+    detector = DrawDetector()
+    for t, index in ((0, 345678), (30, 0), (60, 10), (400, 10)):
+        if draw := detector.feed(t, index):
+            out.append(draw)
+    assert out[-1].litres == 10

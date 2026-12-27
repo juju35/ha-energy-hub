@@ -120,12 +120,19 @@ class DrawDetector:
     """The draws of water, fed with the meter's index in litres."""
 
     _index: float | None = None
+    # The index before it went down: a new meter, or a sensor at 0 while it restarts.
+    _before: float | None = None
     _changed: float | None = None
     _open: Draw | None = None
 
     def feed(self, t: float, index: float) -> Draw | None:
         last, self._index = self._index, index
         since, used = self._changed, index - last if last is not None else 0.0
+        if used < 0:
+            self._before = max(last, self._before or 0.0)
+        elif self._before is not None and index >= self._before:
+            # Back where it was: the whole index was not drawn at once.
+            used, self._before = index - self._before, None
         closed = None
         if self._open and t - self._open.end >= DRAW_QUIET_SECONDS:
             closed, self._open = self._open, None

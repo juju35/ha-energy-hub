@@ -6,6 +6,14 @@
 - **First day of the bill** (`billing_start_day`, 1 to 28, or **Settings → Tariffs**): for a supplier who bills from the 15th to the 14th, say. The costs, the forecast, the budget, the meters, the cost per use and the sensors of the month going on then follow the bill, and the panel shows its dates. Without it, nothing changes: the calendar month. The months already ended and the monthly report stay those of the calendar (#120).
 
 ### Fixes
+- **Configure**, on the integration's page, no longer erases what was set in the panel: the prices of the water and the gas, the budgets, the people, the first day of the bill, the alerts turned off and the detected strings left out.
+- A panel left open on another screen goes on when a setting is saved: it kept showing the values of before the reload.
+- Removing the integration deletes its history and the journal of uses.
+- A water meter that reads 0 for a moment no longer adds its whole index to the journal of uses as one draw.
+- A deleted solar or grid sensor counts as a source offline, as an unavailable one does.
+- An error of a switch run on the solar surplus no longer stops the update of Energy Hub.
+- The month of each meter is hidden once a supplier's statistics replaced them: it did not add up to the month.
+- With another first day of the bill than the 1st, the month's production and losses show the name of the calendar month they are for.
 - Home Assistant no longer freezes, one core at 100 %, when the cycle of a machine ends with the **Uses** tab turned on (#121).
 
 ## 2.1.0 - 2026-12-26

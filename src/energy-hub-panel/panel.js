@@ -2,7 +2,7 @@
 import { EH_ICONS, ENERGY_HUB_PANEL_VERSION, ehCopyText } from "./core.js";
 import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_CONSUMER_STYLE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehTicks, ehTint } from "./colours-helpers.js";
-import { ehBindEnergies, ehThisMonth } from "./energies-view.js";
+import { ehBindEnergies, ehCalendarMonth, ehThisMonth } from "./energies-view.js";
 import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
 import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
 import { ehAlertRow, ehBindHousehold, ehHouseholdSettings } from "./household-settings.js";
@@ -719,7 +719,7 @@ export class EnergyHubPanel extends HTMLElement {
       ${this._tile('gauge', EH_AMBER, this._t('yield'), T.specific_yield != null ? `${this._num(T.specific_yield, 2)} kWh/kWp` : '–', d.kwp_estimated ? this._t('estimated') : this._t('kwp', { v: this._num(d.kwp, 1) }))}
       ${this._tile('target', EH_OK, this._t('pr'), this._pct(T.epi), this._t('pr_range', { v: prRange }), EH_OK)}
       ${this._tile('chart-line', EH_RED, this._t('peak_day'), this._kw(T.peak_kw), d.inverter_max_kw && T.peak_kw >= 0.97 * d.inverter_max_kw ? this._t('reached_limit') : T.peak_at ? this._time(new Date(T.peak_at).getTime() / 1000) : '', d.inverter_max_kw && T.peak_kw >= 0.97 * d.inverter_max_kw ? EH_RED : '')}
-      ${this._tile('calendar-month', EH_AMBER, this._t('this_month'), this._kwh(P.month_kwh), P.month_expected ? this._t('of_expected', { v: this._pct(P.month_kwh / P.month_expected) }) : '')}
+      ${this._tile('calendar-month', EH_AMBER, ehCalendarMonth(this), this._kwh(P.month_kwh), P.month_expected ? this._t('of_expected', { v: this._pct(P.month_kwh / P.month_expected) }) : '')}
     </div>`;
     // One roof per system when there are two (two arrays stay apart), a single roof otherwise.
     const systems = new Set(P.units.map((u) => u.system).filter(Boolean));
@@ -1066,7 +1066,7 @@ export class EnergyHubPanel extends HTMLElement {
     const main = Object.entries(month).sort((a, b) => (b[1] || 0) - (a[1] || 0))[0];
     let o = `<div class="grid4">
       ${this._tile('flash-outline', EH_RED, this._t('lost_today'), this._kwh(lostToday), Lt.potential ? this._pct(lostToday / Lt.potential) : '', EH_RED)}
-      ${this._tile('calendar-month', EH_RED, this._t('this_month_lost'), this._kwh(monthTotal), this._eur(d.losses.month_eur), EH_RED)}
+      ${this._tile('calendar-month', EH_RED, this._data.billing ? ehCalendarMonth(this) : this._t('this_month_lost'), this._kwh(monthTotal), this._eur(d.losses.month_eur), EH_RED)}
       ${this._tile('check', EH_OK, this._t('availability'), this._pct(d.losses.availability, 1), '', EH_OK)}
       ${this._tile('alert-outline', EH_RED, this._t('main_cause'), main && main[1] > 0 ? ehEsc(this._t(`causes.${main[0]}`)) : this._t('none'), main && monthTotal ? this._pct(main[1] / monthTotal) : '', EH_RED)}
     </div>`;

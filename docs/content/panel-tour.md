@@ -127,7 +127,7 @@ When to run what. The tab shows once a price is known for the hours ahead.
 What happens in the home, recognised from the meters. **Administrators only.**
 
 > [!WARNING]
-> This journal tells when people are home. It is off until an administrator presses **Turn on**. Other users never see the tab, the journal stays on your Home Assistant and feeds no sensor and no notification. It has no time limit: delete a use with its bin, or everything with **Clear everything**. Tell the people who live with you.
+> This journal tells when people are home. It is off until an administrator presses **Turn on**. Other users never see the tab, the journal stays on your Home Assistant and feeds no sensor and no notification. It has no time limit: delete a use with its bin, or everything with **Clear everything**. Removing the integration deletes it too. Tell the people who live with you.
 
 ![Uses tab, journal](shot:home-usages|760)
 

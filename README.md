@@ -98,7 +98,7 @@ In Budget (in Finances with panels): *what if I had 3 kWp of panels, a 5 kWh bat
 Showers, baths, meals, laundry: recognised from the meters and the metering plugs, with their duration, litres, kWh and cost.
 
 > [!IMPORTANT]
-> A journal of uses tells when people are home. It is **off** until an administrator turns it on, only administrators see it, it stays on your Home Assistant and feeds no sensor and no notification. It has no time limit; a use, or all of them, can be deleted.
+> A journal of uses tells when people are home. It is **off** until an administrator turns it on, only administrators see it, it stays on your Home Assistant and feeds no sensor and no notification. It has no time limit; a use, or all of them, can be deleted, and removing the integration deletes the whole journal.
 
 - **Machines**: the cycle going on beside the programme it follows, with the time left; the month of each machine and its cost per cycle. The programmes are learnt from the power, you only name them.
 - **Appliances without a metering plug**: recognised on the main meter when it reports at least every 45 seconds. One seen 5 times on 3 days is proposed for naming. These are estimates, checked against your plugs; under 150 W or with a power that varies (heat pump, car), an appliance needs a metering plug.

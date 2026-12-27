@@ -257,6 +257,9 @@ def _water_hours(history: History, now: datetime) -> list[float | None]:
 
 def _by_meter(history: History, inst: Installation, kind: str, month: list[str]) -> list[dict[str, Any]]:
     """The month of each meter, when the home has several."""
+    if by_supplier(inst, kind):
+        # Read live before the supplier took over: the days both know are counted from the supplier alone.
+        return []
     totals: dict[str, float] = {}
     for key in month:
         for name, used in ((history.days.get(key) or {}).get("by_meter") or {}).get(kind, {}).items():

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HassJob, HomeAssistant, callback
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.typing import ConfigType
 
@@ -50,12 +52,13 @@ from .const import (
     PHONE_HEADERS,
     VERSION,
 )
-from .coordinator import EnergyHubConfigEntry, EnergyHubCoordinator
+from .coordinator import EnergyHubConfigEntry, EnergyHubCoordinator, history_store
 from .invoices import async_setup_invoices
 from .meter_days import async_setup_meter_days
 from .simulator import async_setup_simulator
 from .sources import role_entities
 from .surplus_sharing import async_forget
+from .usage_tracker import usages_store
 from .usages_ws import async_setup_usages
 
 _LOGGER = logging.getLogger(__name__)
@@ -64,6 +67,8 @@ PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 FRONTEND_DIR = Path(__file__).parent / "frontend"
 PANEL_REMOVE_DELAY = 10
 DATA_YAML = f"{DOMAIN}_yaml"
+# Sent with the new coordinator at each (re)load: the open panels follow it.
+SIGNAL_LOADED = f"{DOMAIN}_loaded"
 
 CONFIG_SCHEMA = vol.Schema({vol.Optional(DOMAIN): YAML_SCHEMA}, extra=vol.ALLOW_EXTRA)
 
@@ -120,6 +125,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) ->
     await _async_update_panel(hass, entry)
     entry.async_on_unload(coordinator.async_add_listener(partial(_async_update_icon, hass, entry)))
     coordinator.async_start_rebuild()
+    async_dispatcher_send(hass, SIGNAL_LOADED, coordinator)
     return True
 
 
@@ -139,7 +145,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -> None:
+    """The surplus appliances are stopped; the history and the journal of uses are deleted."""
     await async_forget(hass, entry.entry_id)
+    await history_store(hass, entry.entry_id).async_remove()
+    await usages_store(hass, entry.entry_id).async_remove()
 
 
 # What is followed as it changes, without a reload.
@@ -240,15 +249,48 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         connection.send_error(msg["id"], "not_loaded", "Energy Hub is not loaded")
         return
     _check_read(connection, coordinator)
+    stop: Callable[[], None] | None = None
 
     @callback
-    def forward() -> None:
-        if coordinator.data is not None:
-            connection.send_message(websocket_api.event_message(msg["id"], coordinator.data))
+    def unfollow() -> None:
+        nonlocal stop
+        if stop:
+            stop()
+            stop = None
 
-    connection.subscriptions[msg["id"]] = coordinator.async_add_listener(forward)
+    @callback
+    def follow(followed: EnergyHubCoordinator) -> None:
+        nonlocal stop
+
+        @callback
+        def forward() -> None:
+            if followed.data is not None:
+                connection.send_message(websocket_api.event_message(msg["id"], followed.data))
+
+        unfollow()
+        stop = followed.async_add_listener(forward)
+        forward()
+
+    @callback
+    def reloaded(new: EnergyHubCoordinator) -> None:
+        """A setting saved from another screen reloads the integration: the panel goes on with the new coordinator."""
+        try:
+            _check_read(connection, new)
+        except Unauthorized:
+            unfollow()
+            return
+        follow(new)
+
+    unsub = async_dispatcher_connect(hass, SIGNAL_LOADED, reloaded)
+
+    @callback
+    def close() -> None:
+        unsub()
+        unfollow()
+
+    connection.subscriptions[msg["id"]] = close
     connection.send_result(msg["id"])
-    forward()
+    follow(coordinator)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "energy_hub/settings"})
