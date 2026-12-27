@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.2 - 2026-12-27
+
+### Fixes
+- Opening a tab with another chart (**Meters** or **Planner**, say) after the **Overview** no longer raises a JavaScript error, which also kept the open tab from scrolling into view on a phone (#132).
+
 ## 2.2.1 - 2026-12-27
 
 ### Fixes

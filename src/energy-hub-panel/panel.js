@@ -2152,9 +2152,10 @@ export class EnergyHubPanel extends HTMLElement {
   // to end.
   _bindCurve() {
     const svg = this.shadowRoot.querySelector('svg.curve');
+    // The other tabs draw charts without a hit area, while the meta of today's chart is still there (#132).
+    const hit = svg?.querySelector('.hit');
     const meta = this._curveMeta;
-    if (!svg || !meta?.slots?.length || this._period !== 'today') return;
-    const hit = svg.querySelector('.hit');
+    if (!hit || !meta?.slots?.length || this._period !== 'today') return;
     const hov = svg.querySelector('.hov');
     const out = this.shadowRoot.querySelector('.readout');
     const { slots } = meta;

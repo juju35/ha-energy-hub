@@ -848,6 +848,15 @@ test('today chart: a render during a drag ends it, so the next pushes are drawn 
   assert.ok(!p._renderLater);
 });
 
+test('today chart: another tab whose chart has no hit area binds nothing (#132)', () => {
+  const p = panel('en');
+  p._period = 'today';
+  p._curve();
+  assert.ok(p._curveMeta.slots.length, 'left by the Overview tab');
+  p.shadowRoot.querySelector = (s) => (s === 'svg.curve' ? { querySelector: () => null } : null);
+  assert.doesNotThrow(() => p._bindCurve());
+});
+
 test('today chart: the slot under the mouse survives the 30-second refresh (#81)', () => {
   const p = panel('en');
   p._period = 'today';
