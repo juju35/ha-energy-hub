@@ -119,7 +119,7 @@ export class EnergyHubPanel extends HTMLElement {
     // Dragging a module: the release draws the new data anyway.
     if (this._moduleDrag) return;
     if (this._chartPointer != null || this._chartTouch || this.shadowRoot.activeElement?.classList?.contains('entin')) this._renderLater = true;
-    else this._render();
+    else this._render(true);
   }
 
   async _connect(quiet = false) {
@@ -1779,7 +1779,8 @@ export class EnergyHubPanel extends HTMLElement {
   }
 
   // ---------- render
-  _render() {
+  // `soft`: after a push, nothing is written when the page stays the same.
+  _render(soft = false) {
     // Whatever draws the page again ends the drag of a module: its row is gone.
     this._moduleDrag = false;
     if (!this.shadowRoot) return;
@@ -1805,11 +1806,14 @@ export class EnergyHubPanel extends HTMLElement {
         ? `<div class="hint">${ehEsc(this._t('role.grid_import_energy'))}</div>` : '';
       body = `${this._header()}<main class="${this._data.home ? 'home' : ''}">${imports}${content.call(this, this)}</main>`;
     }
+    const html = `<style>${EH_CSS}${ENERGY_HUB_PHONE_CSS}</style><div class="scroll ${this._narrow ? 'narrow' : ''}">${body}</div>`;
+    if (soft && html === this._drawn) return;
+    this._drawn = html;
     const scroll = this.shadowRoot.querySelector('.scroll');
     const top = scroll?.scrollTop || 0;
     // Keyboard on today's chart: keep the focus on it through the 30-second refresh (#81).
     const chartFocus = this.shadowRoot.activeElement?.classList?.contains('hit');
-    this.shadowRoot.innerHTML = `<style>${EH_CSS}${ENERGY_HUB_PHONE_CSS}</style><div class="scroll ${this._narrow ? 'narrow' : ''}">${body}</div>`;
+    this.shadowRoot.innerHTML = html;
     const sc = this.shadowRoot.querySelector('.scroll');
     sc.scrollTop = top;
     sc.addEventListener('scroll', () => {
