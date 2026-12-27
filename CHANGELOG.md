@@ -12,6 +12,7 @@
 - The energy of a cycle follows the counter of the plug when it has one, and its cost the price of each moment.
 - The hours are those of Home Assistant's time zone, also in a browser set to another one.
 - On a page barely longer than the screen, the banner no longer folds and unfolds without end.
+- With the tall header on a phone, the title no longer leaves the banner by the top when its chips take a second line.
 
 ## 2.2.3 - 2026-12-27
 

@@ -920,7 +920,11 @@ details[data-ui-open] summary{font-size:13px;color:var(--action);cursor:pointer;
   .seg button,.subtabs button:not(.round){padding:6px 8px;font-size:12px}
   .instrument .mvals b{font-size:16px}.instrument .hd>.hint{margin-left:auto}
   .banner:not(.collapsed) .title{font-size:20px}
-  .banner .titles{max-width:49%}.banner:not(.collapsed) .fade{width:56%;display:block}
+  .banner .titles{max-width:49%}
+  /* Tall, the scene is under the title: it has the whole width, and a second line would leave the banner by the top. */
+  :host([ph-tall]) .banner:not(.collapsed) .titles{max-width:none}
+  :host([ph-tall]) .banner:not(.collapsed) .title{flex-wrap:nowrap}
+  .banner:not(.collapsed) .fade{width:56%;display:block}
 }
 @container hub (width < 390px){
   main{padding-inline:calc(8px + var(--ph-l,0px)) calc(8px + var(--ph-r,0px))}.box{padding:12px 10px}.tile{align-items:flex-start;flex-direction:column}
