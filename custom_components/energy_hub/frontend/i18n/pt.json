@@ -416,6 +416,8 @@
   "own_meter": "contador próprio",
   "main_meter": "contador principal",
   "after_home": "solar depois da casa",
+  "home_meter": "Contador da casa",
+  "home_meter_hint": "Este contador não é lido: o que a casa comprou é o que o contador da rede conta, menos o que os consumidores entre os dois consumiram dela.",
   "threshold": "limiar",
   "tilt": "Inclinação",
   "today": "hoje",

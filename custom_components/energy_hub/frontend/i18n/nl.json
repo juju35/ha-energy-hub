@@ -416,6 +416,8 @@
   "own_meter": "eigen meter",
   "main_meter": "hoofdmeter",
   "after_home": "zon na het huis",
+  "home_meter": "Huismeter",
+  "home_meter_hint": "Deze meter wordt niet uitgelezen: wat het huis kocht, is wat de netmeter telt min wat de verbruikers tussen beide hebben afgenomen.",
   "threshold": "grens",
   "tilt": "Hellingshoek",
   "today": "vandaag",

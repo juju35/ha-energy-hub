@@ -9,7 +9,7 @@
 - **Energy flow**: each large consumer tells the share of its energy of the day that was solar (#136).
 - The prices of the YAML (`import:` and `export:` of the tariff, `import_price:` of a large consumer) accept an entity as well as a number: a number helper, a `number` or a sensor (#151).
 - **Batteries**: `charge_power:` and `discharge_power:` name the two sensors of a battery that gives one per direction (#153).
-- **Large consumers**: `solar_after_home: true` is for a heat pump or a wallbox between two meters in a row (such as the German Messkonzept 8). The sun and the battery serve the home first, and it buys the rest at its own price (#154).
+- **Large consumers**: `solar_after_home: true` is for a heat pump or a wallbox between two meters in a row (such as the German Messkonzept 8). The sun and the battery serve the home first, and it buys the rest at its own price. The **DC / AC layout** draws both meters (#154).
 
 ### Fixes
 - The tabs start at the left edge and follow the colours of the theme again, and every tab with sub-tabs (**Finances**, **Budget**, **Uses**, **Settings**) shows them the same way: a row of pills with their icon, above the cards, in the same place on each view.

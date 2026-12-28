@@ -416,6 +416,8 @@
   "own_meter": "zasebno brojilo",
   "main_meter": "glavno brojilo",
   "after_home": "solarna posle kuće",
+  "home_meter": "Brojilo kuće",
+  "home_meter_hint": "Ovo brojilo se ne očitava: ono što je kuća kupila je vrednost mrežnog brojila umanjena za potrošnju iz mreže potrošača između njih.",
   "threshold": "prag",
   "tilt": "Nagib",
   "today": "danas",

@@ -416,6 +416,8 @@
   "own_meter": "egen måler",
   "main_meter": "hovedmåler",
   "after_home": "sol efter hjemmet",
+  "home_meter": "Husets måler",
+  "home_meter_hint": "Denne måler aflæses ikke: det, hjemmet har købt, er netmålerens tal minus det, forbrugerne mellem de to har trukket.",
   "threshold": "grænse",
   "tilt": "Hældning",
   "today": "i dag",

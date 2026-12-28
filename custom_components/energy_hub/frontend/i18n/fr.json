@@ -608,6 +608,8 @@
   "own_meter": "compteur dédié",
   "main_meter": "compteur principal",
   "after_home": "solaire après la maison",
+  "home_meter": "Compteur de la maison",
+  "home_meter_hint": "Ce compteur n'est pas lu : ce que la maison a acheté est ce que compte le compteur du réseau, moins ce qu'ont tiré les consommateurs placés entre les deux.",
   "strings_box": "Panneaux & strings",
   "strings_hint": "Une ligne par unité physique : sa puissance et son orientation alimentent les pertes, le rendement spécifique et les totaux.",
   "orientation_hint": "kWc, inclinaison et azimut de chaque plan : ils pilotent le modèle ciel clair, les pertes et le rendement spécifique.",

@@ -278,6 +278,27 @@ test('Overview: a battery whose power is not read is not said idle (#153)', () =
   assert.match(panel('en', data)._flow(), /Idle/);
 });
 
+test('DC / AC layout: two meters in a row, and between them the consumers that come after the home (#154)', () => {
+  const plain = panel('en')._schematic();
+  assert.doesNotMatch(plain, /home_meter|consumer:|after-home/);
+  const data = structuredClone(snapshot);
+  data.consumers = ['Heat pump', 'Wallbox', 'Air conditioning'].map((name, i) => ({ ...data.consumers[0], key: `c${i}`, name, power: `sensor.c${i}`, import_price: 0.24, solar_after_home: true }));
+  const p = panel('en', data);
+  const svg = p._schematic();
+  for (const key of ['home_meter', 'meter', 'consumer:c0', 'consumer:c1', 'consumer:c2']) assert.ok(svg.includes(`data-node="${key}"`), key);
+  // Nothing is drawn out of the picture, and no box covers another
+  const height = Number(svg.match(/viewBox="0 0 680 (\d+)"/)[1]);
+  const boxes = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((r) => r.slice(1).map(Number));
+  boxes.forEach(([x, y, w, h], i) => {
+    assert.ok(x >= 0 && x + w <= 680 && y + h <= height, `box ${i}`);
+    for (const [x2, y2, w2, h2] of boxes.slice(i + 1)) assert.ok(x + w <= x2 || x2 + w2 <= x || y + h <= y2 || y2 + h2 <= y, `box ${i} is covered`);
+  });
+  p._node = 'consumer:c1';
+  assert.match(p._nodeDetail(), /Wallbox.*sensor\.c1.*solar after the home/s);
+  p._node = 'home_meter';
+  assert.match(p._nodeDetail(), /Home meter.*not read/s);
+});
+
 test('the production tab lists every declared string, with its friendly name', () => {
   const names = ['Toit sud', 'Toit nord', 'Garage', 'Balcon', 'Pergola', 'Abri bois'];
   const data = structuredClone(snapshot);

@@ -293,6 +293,8 @@ export const EH_I18N = {
     own_meter: 'own meter',
     main_meter: 'main meter',
     after_home: 'solar after the home',
+    home_meter: 'Home meter',
+    home_meter_hint: 'This meter is not read: what the home bought is what the grid meter counts, less what the consumers between the two drew from it.',
     threshold: 'threshold',
     tilt: 'Tilt',
     today: 'today',

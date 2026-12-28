@@ -416,6 +416,8 @@
   "own_meter": "osobny licznik",
   "main_meter": "licznik główny",
   "after_home": "energia słoneczna po domu",
+  "home_meter": "Licznik domu",
+  "home_meter_hint": "Ten licznik nie jest odczytywany: zakup domu to wskazanie licznika sieciowego pomniejszone o pobór odbiorników między nimi.",
   "threshold": "próg",
   "tilt": "Nachylenie",
   "today": "dziś",

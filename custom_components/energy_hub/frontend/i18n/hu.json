@@ -416,6 +416,8 @@
   "own_meter": "saját mérő",
   "main_meter": "fő mérő",
   "after_home": "napenergia a ház után",
+  "home_meter": "A ház mérője",
+  "home_meter_hint": "Ezt a mérőt nem olvassuk le: a ház vásárlása a hálózati mérő értéke, levonva belőle a kettő közötti fogyasztók vételezését.",
   "threshold": "küszöb",
   "tilt": "Dőlésszög",
   "today": "ma",

@@ -416,6 +416,8 @@
   "own_meter": "contatore dedicato",
   "main_meter": "contatore principale",
   "after_home": "solare dopo la casa",
+  "home_meter": "Contatore di casa",
+  "home_meter_hint": "Questo contatore non viene letto: ciò che la casa ha comprato è il valore del contatore di rete meno il prelievo dei consumatori tra i due.",
   "threshold": "soglia",
   "tilt": "Inclinazione",
   "today": "oggi",

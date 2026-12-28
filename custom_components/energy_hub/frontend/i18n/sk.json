@@ -416,6 +416,8 @@
   "own_meter": "vlastný elektromer",
   "main_meter": "hlavný elektromer",
   "after_home": "solár až po domácnosti",
+  "home_meter": "Elektromer domu",
+  "home_meter_hint": "Tento elektromer sa nečíta: čo dom kúpil, je hodnota sieťového elektromera bez odberu spotrebičov medzi nimi.",
   "threshold": "prah",
   "tilt": "Sklon",
   "today": "dnes",

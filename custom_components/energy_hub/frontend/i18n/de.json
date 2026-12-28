@@ -416,6 +416,8 @@
   "own_meter": "eigener Zähler",
   "main_meter": "Hauptzähler",
   "after_home": "Solar nach dem Haushalt",
+  "home_meter": "Hauszähler",
+  "home_meter_hint": "Dieser Zähler wird nicht gelesen: Der Netzbezug des Hauses ist der Wert des Netzzählers abzüglich des Bezugs der Verbraucher zwischen beiden.",
   "threshold": "Grenze",
   "tilt": "Neigung",
   "today": "heute",

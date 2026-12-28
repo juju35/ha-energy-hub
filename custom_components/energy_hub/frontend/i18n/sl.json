@@ -416,6 +416,8 @@
   "own_meter": "lastni števec",
   "main_meter": "glavni števec",
   "after_home": "sonce po domu",
+  "home_meter": "Hišni števec",
+  "home_meter_hint": "Ta števec se ne bere: kar je hiša kupila, je vrednost omrežnega števca brez odjema porabnikov med obema.",
   "threshold": "prag",
   "tilt": "Naklon",
   "today": "danes",

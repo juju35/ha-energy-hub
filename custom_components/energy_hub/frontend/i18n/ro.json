@@ -416,6 +416,8 @@
   "own_meter": "contor propriu",
   "main_meter": "contor principal",
   "after_home": "solar după casă",
+  "home_meter": "Contorul casei",
+  "home_meter_hint": "Acest contor nu este citit: ce a cumpărat casa este valoarea contorului de rețea minus ce au luat consumatorii dintre cele două.",
   "threshold": "prag",
   "tilt": "Înclinare",
   "today": "azi",
