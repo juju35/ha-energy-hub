@@ -74,6 +74,8 @@ class Reading:
     batteries: list[BatteryReading] = field(default_factory=list)
     # Large consumers by key. Those on a separate meter are counted in load_kw, not in grid_kw (the main meter).
     consumers: dict[str, ConsumerReading] = field(default_factory=dict)
+    # The devices counted inside one of them, by key: in no total.
+    sub_consumers: dict[str, ConsumerReading] = field(default_factory=dict)
     # Entities read without a usable value (unavailable, unknown, gone), and whether production or grid is off-line.
     stale: list[str] = field(default_factory=list)
     # Among them, those without a value for STALE_SECONDS: what the alert is about.
@@ -443,6 +445,7 @@ class History:
                 # The kWh so valued: the rest of the day's export (before the entity was set) keeps the flat price.
                 record["export_priced"] = record.get("export_priced", 0.0) + exported
             self._consumers(record, last, reading, h, load, grid, price)
+            self._sub_consumers(record, last, reading, h, load, grid)
             for name, kw in reading.units.items():
                 record["units"][name] = record["units"].get(name, 0.0) + kw * h
             for name, kw in reading.strings.items():
@@ -580,14 +583,8 @@ class History:
         """
         if not reading.consumers:
             return
-        powers = {}
-        for key, c in reading.consumers.items():
-            prev = last.consumers.get(key)
-            if (kw := _avg(prev.kw if prev else None, c.kw)) is not None:
-                powers[key] = max(kw, 0.0)
-        separate = sum(kw for key, kw in powers.items() if reading.consumers[key].separate_meter)
-        main_load = (load or 0.0) - separate
-        share = min(max((main_load - max(grid or 0.0, 0.0)) / main_load, 0.0), 1.0) if main_load > 0.01 else 0.0
+        powers = _powers(last.consumers, reading.consumers)
+        share = _solar_share(powers, reading, load, grid)
         days = record.setdefault("consumers", {})
         for key, kw in powers.items():
             c = reading.consumers[key]
@@ -612,6 +609,21 @@ class History:
                 record["import_eur"] = record.get("import_eur", 0.0) + drawn * (own - base)
                 record["load_eur"] = record.get("load_eur", 0.0) + kw * h * (own - base)
                 record["self_eur"] = record.get("self_eur", 0.0) + solar * h * (own - base)
+
+    @staticmethod
+    def _sub_consumers(
+        record: dict[str, Any], last: Reading, reading: Reading, h: float, load: float | None, grid: float | None
+    ) -> None:
+        """The energy of the devices counted inside a consumer, and its solar part: [kWh, solar kWh] per day. In no
+        total nor bill: their parent's row has them already."""
+        if not reading.sub_consumers:
+            return
+        share = _solar_share(_powers(last.consumers, reading.consumers), reading, load, grid)
+        days = record.setdefault("sub_consumers", {})
+        for key, kw in _powers(last.sub_consumers, reading.sub_consumers).items():
+            row = days.setdefault(key, [0.0, 0.0])
+            row[0] += kw * h
+            row[1] += 0.0 if reading.sub_consumers[key].separate_meter else kw * share * h
 
     def _bucket(self, reading: Reading) -> bool:
         start = reading.t // BUCKET_SECONDS * BUCKET_SECONDS
@@ -671,6 +683,22 @@ def _close(acc: dict[str, Any]) -> dict[str, Any]:
     if acc.get("stale"):
         row["stale"] = sorted(acc["stale"])
     return row
+
+
+def _powers(before: dict[str, ConsumerReading], now: dict[str, ConsumerReading]) -> dict[str, float]:
+    """The mean power of each consumer between two readings, kW."""
+    out = {}
+    for key, c in now.items():
+        prev = before.get(key)
+        if (kw := _avg(prev.kw if prev else None, c.kw)) is not None:
+            out[key] = max(kw, 0.0)
+    return out
+
+
+def _solar_share(powers: dict[str, float], reading: Reading, load: float | None, grid: float | None) -> float:
+    """What the grid did not supply to the home behind the main meter, from 0 to 1."""
+    main = (load or 0.0) - sum(kw for key, kw in powers.items() if reading.consumers[key].separate_meter)
+    return min(max((main - max(grid or 0.0, 0.0)) / main, 0.0), 1.0) if main > 0.01 else 0.0
 
 
 def _avg(a: float | None, b: float | None) -> float | None:

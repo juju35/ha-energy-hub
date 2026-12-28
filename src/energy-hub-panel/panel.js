@@ -3,7 +3,7 @@ import { EH_ICONS, ENERGY_HUB_PANEL_VERSION, ehChartPointer, ehCopyText } from "
 import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehTicks, ehTint } from "./colours-helpers.js";
 import { ehBindEnergies, ehCalendarMonth, ehThisMonth, ehStrip } from "./energies-view.js";
-import { ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
+import { ehConsumerDay, ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
 import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
 import { ehAlertRow, ehBindHousehold, ehHouseholdSettings } from "./household-settings.js";
 import { ehLookAt, ehMoment } from "./now-view.js";
@@ -395,21 +395,22 @@ export class EnergyHubPanel extends HTMLElement {
     const socBar = fleet?.soc != null ? `<div class="soc"><div style="width:${fleet.soc}%"></div></div>` : '';
     // Large consumers under the home: the four drawing the most now (then today), each fed from the home, with the
     // power drawn and, on a smaller line, the energy drawn today (#54).
-    const cons = this._consumers().slice().sort((a, b) => (b.kw || 0) - (a.kw || 0) || (b.kwh || 0) - (a.kwh || 0)).slice(0, 4);
+    const byPower = (a, b) => (b.kw || 0) - (a.kw || 0) || (b.kwh || 0) - (a.kwh || 0);
+    const cons = this._consumers().sort(byPower).slice(0, 4);
+    // Under them, the four largest devices counted inside one of those (#136), each fed from its own parent.
+    const subs = this._consumers(d.sub_consumers).filter((c) => cons.some((x) => x.key === c.parent)).sort(byPower).slice(0, 4);
     if (compact) return ehCompactFlow(this, { L, fleet, pvHome, pvBattery, homeBattery, grid, battName, battState, full, socBar, cons, canOpen });
-    let o = `<svg class="flow" viewBox="0 0 680 ${cons.length ? 312 : 228}" role="img" aria-label="${ehEsc(this._t('energy_flow'))}">`;
-    if (cons.length) {
-      const mw = 150;
-      const gap = 12;
-      const left = 340 - (cons.length * mw + (cons.length - 1) * gap) / 2;
-      cons.forEach((c, i) => {
-        const x = left + i * (mw + gap);
-        const cx = x + mw / 2;
-        o += flowPath(`M340 218 C340 236 ${cx} 230 ${cx} 248`, c.kw || 0, c.color);
-        const today = `${this._kwh(c.kwh || 0)} ${this._t('today')}`;
-        o += `<foreignObject x="${x}" y="248" width="${mw}" height="58"><div xmlns="http://www.w3.org/1999/xhtml" class="node cnode" title="${ehEsc(`${c.name} · ${today}`)}"><div class="pa" style="background:${c.color}22;color:${c.color}">${ehIcon(c.icon, 15)}</div><div class="tt"><div class="t1">${ehEsc(c.name)}</div><div class="t2">${this._kw(c.kw || 0)}</div><div class="t3 ckwh">${ehEsc(today)}</div></div></div></foreignObject>`;
-      });
-    }
+    let o = `<svg class="flow" viewBox="0 0 680 ${subs.length ? 398 : cons.length ? 312 : 228}" role="img" aria-label="${ehEsc(this._t('energy_flow'))}">`;
+    const mw = 150;
+    const middle = (list, i) => 340 + (i - (list.length - 1) / 2) * (mw + 12);
+    const tile = (c, cx, y, x0, y0) => {
+      o += flowPath(`M${x0} ${y0} C${x0} ${y0 + 18} ${cx} ${y - 18} ${cx} ${y}`, c.kw || 0, c.color);
+      const parent = cons.find((x) => x.key === c.parent);
+      const title = [parent ? `${parent.name} › ${c.name}` : c.name, `${this._kwh(c.kwh || 0)} ${this._t('today')}`, c.solar_share != null ? this._t('solar_share', { v: this._pct(c.solar_share) }) : ''].filter(Boolean).join(' · ');
+      o += `<foreignObject x="${cx - mw / 2}" y="${y}" width="${mw}" height="58"><div xmlns="http://www.w3.org/1999/xhtml" class="node cnode" title="${ehEsc(title)}"><div class="pa" style="background:${c.color}22;color:${c.color}">${ehIcon(c.icon, 15)}</div><div class="tt"><div class="t1">${ehEsc(c.name)}</div><div class="t2">${this._kw(c.kw || 0)}</div><div class="t3 ckwh">${ehConsumerDay(this, c)}</div></div></div></foreignObject>`;
+    };
+    for (const [i, c] of subs.entries()) tile(c, middle(subs, i), 334, middle(cons, cons.findIndex((x) => x.key === c.parent)), 306);
+    for (const [i, c] of cons.entries()) tile(c, middle(cons, i), 248, 340, 218);
     // Battery and grid trade with the home (#76), the battery also takes the solar surplus straight from the solar node,
     // on a curve from the solar's left side down to the battery's top, its label at the curve's middle. Each home link spans the 40 px gap between the
     // home (x 250–430) and its neighbour (battery x 30–210, grid x 470–650) at the nodes' mid-height, its power label
@@ -425,7 +426,7 @@ export class EnergyHubPanel extends HTMLElement {
     if (fleet) o += node(30, 156, 'battery-charging', EH_TEAL, `${battName} · ${battState}`, this._pct(fleet.soc / 100), full, socBar);
     o += node(250, 156, 'home-lightning-bolt-outline', 'var(--success-color, #43a047)', this._t('home'), `${this._kw(load)}${day(T.load_kwh)}`, load > 0 ? this._t('solar_share', { v: this._pct(Math.min(pvHome / load, 1)) }) : '');
     o += node(470, 156, 'transmission-tower', EH_BLUE, `${this._t('grid')} · ${grid < -0.02 ? this._t('exporting') : grid > 0.02 ? this._t('importing') : this._t('idle')}`, this._kw(grid), gridDay);
-    return `${o}</svg>${ehFlowPortrait(this, { L, T, fleet, cons, pvHome, pvBattery, homeBattery, grid, battName, battState, full })}`;
+    return `${o}</svg>${ehFlowPortrait(this, { L, T, fleet, cons, subs, pvHome, pvBattery, homeBattery, grid, battName, battState, full })}`;
   }
 
   // The power bought at a point of today's curve: the main meter's import, plus the large consumers on a separate
@@ -440,9 +441,9 @@ export class EnergyHubPanel extends HTMLElement {
   }
 
   // The large consumers of the snapshot, each with its colour and icon.
-  _consumers() {
+  _consumers(list = this._data.consumers) {
     const seen = {};
-    return (this._data.consumers || []).map((c) => {
+    return (list || []).map((c) => {
       const [shades, icon] = ehConsumerBadge(this,c);
       const n = (seen[c.kind] = (seen[c.kind] ?? -1) + 1);
       return { ...c, name: ehDisplayName(this, c.name), color: shades[n % shades.length], icon };

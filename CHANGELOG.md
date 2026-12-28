@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Energy flow**: the devices counted inside a large consumer in the Energy dashboard (a dishwasher behind a sub-panel) are drawn under it, the four largest first (#136).
+- **Energy flow**: each large consumer tells the share of its energy of the day that was solar (#136).
+
 ## 2.3.0 - 2026-12-27
 
 ### Features

@@ -306,6 +306,11 @@ energy_hub:
 
 If it has **its own meter and contract**, add `separate_meter: true` and its price with `import_price:`.
 
+To see the devices behind a meter that measures several of them (a sub-panel, a room), add the meter and each device to the Energy dashboard as individual devices, and choose the meter as the **Upstream device** of the others. Energy Hub draws the four largest under it in the **Energy flow**. They count in no total, since the meter already has their energy.
+
+> [!EXAMPLE]
+> *Kitchen* measures the whole room. *Dishwasher*, *Fridge* and *Oven* have *Kitchen* as their upstream device: they show under it, each with its power, its energy of the day and its solar share.
+
 ## Strings and panels
 
 With micro-inverters or optimizers, Energy Hub usually finds each panel and draws its yield on a roof drawing. If a string or a panel is missing (template sensors, an unusual integration), add it in **Settings → Sources → Panels & strings → Add a line**, or in YAML with `strings:` / `panels:`.

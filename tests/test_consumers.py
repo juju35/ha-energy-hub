@@ -133,7 +133,7 @@ def _energy_reader(states: dict):
         _energy_seen={},
     )
     fake._energy_slope = lambda *a: EnergyHubCoordinator._energy_slope(fake, *a)
-    return lambda t: EnergyHubCoordinator._consumers(fake, t)["hp"].kw
+    return lambda t: EnergyHubCoordinator._consumers(fake, fake.installation.consumers, t)["hp"].kw
 
 
 def _energy(value: str, changed: float, unit: str = "Wh"):
@@ -167,3 +167,81 @@ def test_a_coarse_counter_keeps_its_power_between_steps() -> None:
     assert read(t0 + 3610) == pytest.approx(1.0)
     assert read(t0 + 3600 + 1800) == pytest.approx(1.0)
     assert read(t0 + 3600 + 7201) == 0.0
+
+
+def _sub_panel(yaml: dict, extra: list | None = None) -> Installation:
+    """A sub-panel with a dishwasher and a socket strip, itself with a kettle, as the Energy dashboard nests them."""
+    from types import SimpleNamespace
+
+    from custom_components.energy_hub.sources import _consumers_from_prefs
+
+    devices = [
+        {"stat_consumption": "sensor.kettle", "included_in_stat": "sensor.strip"},
+        {"stat_consumption": "sensor.sub_panel", "name": "Sub-panel"},
+        {"stat_consumption": "sensor.dishwasher", "included_in_stat": "sensor.sub_panel", "name": "Dishwasher"},
+        {"stat_consumption": "sensor.strip", "included_in_stat": "sensor.sub_panel"},
+        *(extra or []),
+    ]
+    inst = Installation()
+    _consumers_from_prefs(
+        {"device_consumption": devices}, inst, SimpleNamespace(states=SimpleNamespace(get=lambda _e: None))
+    )
+    _apply_yaml(parse(yaml), inst, [])
+    return inst
+
+
+def test_the_devices_inside_another_are_kept_under_it() -> None:
+    inst = _sub_panel({})
+    assert [c.key for c in inst.consumers] == ["sub_panel"]
+    assert {c.key: c.parent for c in inst.sub_consumers} == {
+        "kettle": "sub_panel",
+        "dishwasher": "sub_panel",
+        "strip": "sub_panel",
+    }
+    # Not watched: a plug switched off with its machine is not a missing reading.
+    assert inst.entity_ids() == {"sensor.sub_panel"}
+
+
+def test_sub_consumers_follow_the_yaml() -> None:
+    renamed = _sub_panel({"consumers": {"cellar": {"energy": "sensor.sub_panel", "separate_meter": True}}})
+    assert {(c.parent, c.separate_meter) for c in renamed.sub_consumers} == {("cellar", True)}
+    # Declared as a consumer of its own, left out, or its parent left out: not shown twice, nor alone.
+    own = _sub_panel({"consumers": {"dw": {"energy": "sensor.dishwasher"}}, "ignore": ["sensor.strip"]})
+    assert [c.key for c in own.sub_consumers] == ["kettle"]
+    assert _sub_panel({"ignore": ["sensor.sub_panel"]}).sub_consumers == []
+    # A parent that is not a device, or devices that name one another, are left out.
+    lost = [
+        {"stat_consumption": "sensor.a", "included_in_stat": "sensor.gone"},
+        {"stat_consumption": "sensor.b", "included_in_stat": "sensor.c"},
+        {"stat_consumption": "sensor.c", "included_in_stat": "sensor.b"},
+    ]
+    assert len(_sub_panel({}, lost).sub_consumers) == 3
+
+
+def test_a_sub_consumer_counts_in_no_total() -> None:
+    history, plain = History(), History()
+    for minute in (0, 15, 30, 45, 60):
+        t = NOW.replace(minute=0).timestamp() + minute * 60
+        reading = {"t": t, "pv_kw": 3.0, "load_kw": 4.0, "grid_kw": 1.0, "import_price": 0.20}
+        consumers = {"panel": ConsumerReading(2.0), "far": ConsumerReading(1.0, 0.18, separate_meter=True)}
+        subs = {"dw": ConsumerReading(1.2), "pump": ConsumerReading(0.4, separate_meter=True)}
+        subs["off"] = ConsumerReading(None)
+        history.add(Reading(**reading, consumers=consumers, sub_consumers=subs), datetime.fromtimestamp(t))
+        plain.add(Reading(**reading, consumers=consumers), datetime.fromtimestamp(t))
+    day = history.day(NOW.date())
+    # 3 kW behind the main meter, 1 kW of them bought: two thirds from the sun.
+    assert day.pop("sub_consumers") == {"dw": pytest.approx([1.2, 0.8]), "pump": pytest.approx([0.4, 0.0])}
+    assert day == plain.day(NOW.date())
+
+
+def test_sub_consumers_in_the_snapshot() -> None:
+    from custom_components.energy_hub import views
+
+    inst = _sub_panel({})
+    reading = Reading(t=NOW.timestamp(), sub_consumers={"dishwasher": ConsumerReading(1.234)})
+    rows = {c["key"]: c for c in views.sub_consumers(inst, {"sub_consumers": {"dishwasher": [0.8, 0.6]}}, reading)}
+    dishwasher = rows["dishwasher"]
+    assert (dishwasher["name"], dishwasher["parent"], dishwasher["kw"]) == ("Dishwasher", "sub_panel", 1.234)
+    assert (dishwasher["kwh"], dishwasher["solar_share"]) == (0.8, 0.75)
+    assert (rows["strip"]["kw"], rows["strip"]["kwh"], rows["strip"]["solar_share"]) == (None, 0.0, None)
+    assert views.sub_consumers(inst, {}, None)[0]["kw"] is None

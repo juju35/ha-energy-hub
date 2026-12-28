@@ -96,6 +96,22 @@ p.hass = {
 </script></body></html>"""
 
 
+# A home whose kitchen is measured as a whole and device by device: the detailed flow, with the devices under it.
+KITCHEN = {"key": "kitchen", "name": "Kitchen", "kind": "other", "kw": 0.25, "kwh": 3.4, "solar_share": 0.76}
+KITCHEN_DEVICES = (
+    ("dishwasher", "Dishwasher", 0.16, 1.1, 0.88),
+    ("fridge", "Fridge", 0.08, 0.9, 0.55),
+    ("oven", "Oven", 0.0, 1.2, 0.81),
+)
+
+
+def with_kitchen(snap: dict) -> dict:
+    """The consumers of the demo snapshot, and the devices of a room counted inside the room's own meter."""
+    names = ("key", "name", "kw", "kwh", "solar_share")
+    devices = [{**dict(zip(names, d, strict=True)), "kind": "other", "parent": "kitchen"} for d in KITCHEN_DEVICES]
+    return {"consumers": [*snap["consumers"], KITCHEN], "sub_consumers": devices}
+
+
 def snapshot() -> tuple[dict, dict]:
     """The demo snapshot and settings payloads, computed by the integration (Home Assistant must be installed)."""
     from custom_components.energy_hub import demo, settings_payload
@@ -181,11 +197,11 @@ def fixture_text(source=snapshot) -> str:
     return json.dumps({"snapshot": snap, "settings": settings}, separators=(",", ":"), sort_keys=True) + "\n"
 
 
-def _save(page, path: Path) -> None:
+def _save(page, path: Path, box: dict | None = None) -> None:
     """Screenshot to `path`, kept as is when the pixels are the same (so an identical render commits nothing)."""
     from PIL import Image, ImageChops
 
-    data = page.screenshot()
+    data = page.screenshot(**({"clip": box} if box else {}))
     if path.exists():
         old = Image.open(path).convert("RGB")
         new = Image.open(io.BytesIO(data)).convert("RGB")
@@ -368,6 +384,15 @@ def main() -> None:
                     _save(page, out / f"{theme}-cells.png")
                 page.set_viewport_size({"width": WIDTH, "height": 900})
                 if tab == "overview":
+                    # The detailed flow alone, with the devices of a room under its meter
+                    page.evaluate(
+                        "(kitchen) => { const p = document.querySelector('energy-hub-panel');"
+                        " p._was = p._data; p._data = {...p._data, ...kitchen}; p._period = 'today'; p._render(); }",
+                        with_kitchen(snap),
+                    )
+                    page.wait_for_timeout(300)
+                    _save(page, out / f"{theme}-flow-devices.png", page.locator("svg.flow").first.bounding_box())
+                    page.evaluate("() => { const p = document.querySelector('energy-hub-panel'); p._data = p._was; }")
                     # On a phone, with the tall header (Settings > Sources > Header on phones)
                     page.set_viewport_size({"width": MOBILE_WIDTH, "height": 520})
                     page.evaluate(

@@ -65,6 +65,27 @@ def consumers(inst: Installation, record: dict[str, Any], reading: Reading | Non
     return out
 
 
+def sub_consumers(inst: Installation, record: dict[str, Any], reading: Reading | None) -> list[dict[str, Any]]:
+    """The devices counted inside a large consumer (``parent``, its key): now, today's energy and its solar share."""
+    days = record.get("sub_consumers") or {}
+    out = []
+    for c in inst.sub_consumers:
+        kwh, solar = days.get(c.key, (0.0, 0.0))
+        now = reading.sub_consumers.get(c.key) if reading else None
+        out.append(
+            {
+                "key": c.key,
+                "name": c.name,
+                "kind": c.kind,
+                "parent": c.parent,
+                "kw": _r(now.kw, 3) if now else None,
+                "kwh": _r(kwh),
+                "solar_share": _r(solar / kwh, 3) if kwh > 0.01 else None,
+            }
+        )
+    return out
+
+
 def periods(history: History, today: date) -> dict[str, list[dict[str, Any]]]:
     """Daily rows of the last 7 and 30 days, and monthly rows of the last 12 months (kWh)."""
     keys = sorted(k for k in history.days if k <= today.isoformat())

@@ -51,6 +51,7 @@ from .home_view import is_home_view
 from .sources import (
     PROFILES_DIR,
     BatterySource,
+    ConsumerSource,
     Installation,
     ModuleSource,
     discover,
@@ -612,7 +613,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             grid = load + batt - produced
         if load is None and grid is not None and produced is not None:
             load = max(produced + grid - batt, 0.0)
-        consumers = self._consumers(now.timestamp())
+        consumers = self._consumers(inst.consumers, now.timestamp())
         if load is not None:
             # A consumer on its own meter is not seen by the main meter: added to the home's consumption.
             load += sum(c.kw or 0.0 for c in consumers.values() if c.separate_meter)
@@ -657,6 +658,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 strings=strings,
                 batteries=batteries,
                 consumers=consumers,
+                sub_consumers=self._consumers(inst.sub_consumers, now.timestamp()),
                 # While Home Assistant starts, the integrations are still loading: not a gap in the data.
                 stale=sorted(stale) if self.hass.state is CoreState.running else [],
                 down=down,
@@ -862,12 +864,12 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             out[kind] = (value, unit)
         return out
 
-    def _consumers(self, t: float) -> dict[str, ConsumerReading]:
+    def _consumers(self, sources: list[ConsumerSource], t: float) -> dict[str, ConsumerReading]:
         """Each large consumer's power now: its power entity, else the slope of its energy entity between two of its
         changes (timed by the state's own ``last_changed``, not by when it was read)."""
         get = self.hass.states.get
         out: dict[str, ConsumerReading] = {}
-        for c in self.installation.consumers:
+        for c in sources:
             kw = power_kw(get(c.power)) if c.power else None
             if kw is None and c.energy and (state := get(c.energy)) and (kwh := energy_kwh(state)) is not None:
                 kw = self._energy_slope(c.key, kwh, state.last_changed.timestamp(), t)

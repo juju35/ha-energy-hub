@@ -214,6 +214,8 @@ class ConsumerSource:
     kind: str = "other"
     import_price: float | None = None
     separate_meter: bool = False
+    # The key of the consumer it is counted in, for one of ``Installation.sub_consumers``.
+    parent: str | None = None
 
 
 # A consumer's kind guessed from its entity id, for its icon and colour (YAML ``kind:`` wins). Words are matched
@@ -307,6 +309,9 @@ class Installation:
     units: list[UnitSource] = field(default_factory=list)
     batteries: list[BatterySource] = field(default_factory=list)
     consumers: list[ConsumerSource] = field(default_factory=list)
+    # The devices counted inside a consumer (a dishwasher behind a sub-panel): shown under it in the flow, and in no
+    # total, since their energy is already in their parent's.
+    sub_consumers: list[ConsumerSource] = field(default_factory=list)
     sources: list[SourceInfo] = field(default_factory=list)
     excluded: dict[str, str] = field(default_factory=dict)
     # What the detection could not decide alone (a BMS to attach to a battery…), shown in the Settings tab.
@@ -636,16 +641,23 @@ def _battery_from_prefs(source: dict[str, Any], inst: Installation, ent_reg: er.
 
 def _consumers_from_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: HomeAssistant) -> None:
     """The Energy dashboard's individual devices, as large consumers. A device counted inside another one
-    (``included_in_stat``) is left out: its energy is already in its parent's. The key comes from the entity, not
+    (``included_in_stat``) is kept apart: its energy is already in its parent's. The key comes from the entity, not
     from the position in the list, so that reordering the devices keeps each one's history and colour."""
     taken = {c.key for c in inst.consumers}
-    for device in (prefs or {}).get("device_consumption") or []:
+    devices = (prefs or {}).get("device_consumption") or []
+    above = {d["stat_consumption"]: d.get("included_in_stat") for d in devices if d.get("stat_consumption")}
+    for device in devices:
         energy = device.get("stat_consumption")
-        if not energy or device.get("included_in_stat"):
+        if not energy:
             continue
+        # The outermost device it is counted in, by its statistic until _settle_sub_consumers.
+        parent, seen = above[energy], {energy}
+        while parent and above.get(parent) and parent not in seen:
+            seen.add(parent)
+            parent = above[parent]
         state = hass.states.get(energy)
         name = device.get("name") or (state.attributes.get("friendly_name") if state else None) or energy
-        inst.consumers.append(
+        (inst.sub_consumers if parent else inst.consumers).append(
             ConsumerSource(
                 key=consumer_key(energy, taken),
                 name=str(name),
@@ -653,8 +665,23 @@ def _consumers_from_prefs(prefs: dict[str, Any] | None, inst: Installation, hass
                 power=device.get("stat_rate"),
                 energy=energy,
                 kind=consumer_kind(device.get("stat_rate") or energy),
+                parent=parent,
             )
         )
+
+
+def _settle_sub_consumers(inst: Installation) -> None:
+    """Once the consumers are known: each sub-consumer named after its parent's key. One whose parent is not shown,
+    left out by the user, or declared in YAML as a consumer of its own, is dropped."""
+    parents = {c.energy: c for c in inst.consumers if c.energy}
+    shown = {e for c in inst.consumers for e in (c.power, c.energy) if e} | set(inst.excluded)
+    kept = []
+    for c in inst.sub_consumers:
+        if c.parent in parents and not {c.power, c.energy} & shown:
+            parent = parents[c.parent]
+            c.parent, c.separate_meter = parent.key, parent.separate_meter
+            kept.append(c)
+    inst.sub_consumers = kept
 
 
 def _merge_consumer(cfg: ConsumerConfig, inst: Installation) -> None:
@@ -717,6 +744,7 @@ def _apply_yaml(
     inst.units = [u for u in inst.units if u.power not in inst.excluded]
     inst.batteries = [b for b in inst.batteries if b.soc not in inst.excluded]
     inst.consumers = [c for c in inst.consumers if not {c.power, c.energy} & set(inst.excluded)]
+    _settle_sub_consumers(inst)
 
 
 def _distinct_names(units: list[UnitSource]) -> None:
