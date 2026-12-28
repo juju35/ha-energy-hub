@@ -2083,7 +2083,7 @@ export class EnergyHubPanel extends HTMLElement {
       o += `<path class="after-home" d="M${grid - gap - 10} ${busY + 45} H${grid} M${tap} ${busY + 45} V${busY + 90} M${Math.min(mids[0], tap)} ${busY + 90} H${Math.max(mids[mids.length - 1], tap)}${mids.map((x) => ` M${x} ${busY + 90} V${busY + 110}`).join('')}" fill="none" stroke="#378ADD" stroke-width="3"/>`;
       after.forEach((c, i) => {
         const [shades, icon] = ehConsumerBadge(this, c);
-        o += node(`consumer:${c.key}`, left + i * (cw + 10), busY + 110, cw, 50, c.name, c.import_price != null ? `${this._eur(c.import_price, 4)} /kWh` : this._t('contract_price'), shades[0], icon);
+        o += node(`consumer:${c.key}`, left + i * (cw + 10), busY + 110, cw, 50, c.name, c.import_price != null ? `${this._eur(c.import_price, cw < 130 ? 2 : 4)}/kWh` : this._t('contract_price'), shades[0], icon);
       });
     }
     return `${o}</svg>`;
@@ -2501,7 +2501,8 @@ export class EnergyHubPanel extends HTMLElement {
       };
       rcOn(el, 'click', pick);
       rcOn(el, 'keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') pick();
+        // Space would scroll the page as well
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
       });
     }
     for (const el of root.querySelectorAll('[data-snip]')) {

@@ -293,6 +293,10 @@ test('DC / AC layout: two meters in a row, and between them the consumers that c
     assert.ok(x >= 0 && x + w <= 680 && y + h <= height, `box ${i}`);
     for (const [x2, y2, w2, h2] of boxes.slice(i + 1)) assert.ok(x + w <= x2 || x2 + w2 <= x || y + h <= y2 || y2 + h2 <= y, `box ${i} is covered`);
   });
+  assert.match(svg, /€0\.2400\/kWh/);
+  // Six of them: the price still fits its box
+  data.consumers = Array.from({ length: 6 }, (_, i) => ({ ...data.consumers[0], key: `c${i}` }));
+  assert.match(panel('en', data)._schematic(), /€0\.24\/kWh/);
   p._node = 'consumer:c1';
   assert.match(p._nodeDetail(), /Wallbox.*sensor\.c1.*solar after the home/s);
   p._node = 'home_meter';

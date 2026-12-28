@@ -26,6 +26,7 @@
 - **Prices**: the price entity (`price:` of the tariff) and the export price are converted when their unit is in cents or per MWh, and a price of zero is shown as such.
 - **Batteries**: the YAML to copy in the settings keeps the power of a battery read from two sensors and the sign of the others, a Fronius battery declared without its power finds it, and a power that is not known shows a dash instead of **Idle** (#153).
 - **Overview**: in German, the box of the large consumers is titled “Verbraucher” instead of “Maschinen” (#155).
+- **DC / AC layout**: choosing an element with the space bar no longer scrolls the page.
 
 ### Performance
 - The trends (soiling, degradation, shading) are computed once a day, and the integration loads its stored data at once when it starts.
