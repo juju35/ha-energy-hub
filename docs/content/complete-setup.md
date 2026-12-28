@@ -346,7 +346,7 @@ energy_hub:
 ```
 
 > [!NOTE]
-> The grid entity must be the meter on the **grid side**, the one that also sees the heat pump, and the consumption must include it. The second meter does not need to be declared: Energy Hub works out what the home bought. If the consumer draws more than the whole consumption for half an hour, the **Suggestions** box says that the wrong meter is used.
+> The grid entity must be the meter on the **grid side**, the one that also sees the heat pump, and the consumption must include it. The second meter does not need to be declared: Energy Hub works out what the home bought. **Meters** then shows the home, the controllable loads and what you sell apart, each at its own price. If the consumer draws more than the whole consumption for half an hour, the **Suggestions** box says that the wrong meter is used.
 
 > [!EXAMPLE]
 > The panels give 3 kW, the home uses 2 kW and the heat pump 2 kW. The home is all solar. The heat pump gets the last 1 kW of sun and buys 1 kW at its own price.

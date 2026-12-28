@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0 - 2026-12-28
+
+### Features
+- **DC / AC layout**: with two meters in a row, the boxes are named **Home meter**, **Controllable loads** and **Grid meter**, and the consumers between the meters are wired to the meter worked out for them (#158).
+- **Consumption**: each line of **What uses electricity** tells its solar share, and an arrow opens the devices counted inside it (their days are kept since 2.4.0). The list is tighter (#159).
+- **Meters**: with two meters in a row, the electricity is told by meter: the home, the controllable loads and what is fed into the grid, each at its own price (#160).
+- **Energy flow**: on a phone, the devices counted inside a large consumer are linked to it; on a wide screen, each row holds up to six tiles (#161).
+
 ## 2.4.0 - 2026-12-28
 
 ### Features

@@ -295,6 +295,10 @@ export const EH_I18N = {
     after_home: 'solar after the home',
     home_meter: 'Home meter',
     home_meter_hint: 'This meter is not read: what the home bought is what the grid meter counts, less what the consumers between the two drew from it.',
+    grid_meter: 'Grid meter',
+    after_meter: 'Controllable loads',
+    after_meter_hint: 'This meter is not read: what these consumers bought is what the grid meter counts, less what the home bought.',
+    inside: 'Devices inside {name}',
     threshold: 'threshold',
     tilt: 'Tilt',
     today: 'today',
@@ -588,6 +592,7 @@ export const EH_I18N = {
       learning_solar: 'What you sell in each half hour is recorded since version 2.0: {d} days out of {n}.',
     },
     mt: {
+      by_meter: 'By meter',
       energy_cost: 'Cost, no subscription',
       per_person: 'Per person',
       litres_day: '{v} L/day',

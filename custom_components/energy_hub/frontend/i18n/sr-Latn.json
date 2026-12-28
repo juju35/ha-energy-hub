@@ -418,6 +418,10 @@
   "after_home": "solarna posle kuće",
   "home_meter": "Brojilo kuće",
   "home_meter_hint": "Ovo brojilo se ne očitava: ono što je kuća kupila je vrednost mrežnog brojila umanjena za potrošnju iz mreže potrošača između njih.",
+  "grid_meter": "Brojilo mreže",
+  "after_meter": "Upravljivi potrošači",
+  "after_meter_hint": "Ovo brojilo se ne očitava: ono što su ovi potrošači kupili je ono što broji brojilo mreže, manje ono što je kupila kuća.",
+  "inside": "Uređaji unutar {name}",
   "threshold": "prag",
   "tilt": "Nagib",
   "today": "danas",
@@ -737,6 +741,7 @@
     "learning_solar": "Ono što prodate svakih pola sata beleži se od verzije 2.0: {d} dana od {n}."
   },
   "mt": {
+    "by_meter": "Po brojilu",
     "energy_cost": "Trošak, bez pretplate",
     "per_person": "Po osobi",
     "litres_day": "{v} L/dan",

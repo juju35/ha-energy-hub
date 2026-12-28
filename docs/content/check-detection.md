@@ -31,7 +31,7 @@ Go to **Settings → Installation**. The **Configuration** box lists six checks 
 
 ![Settings, Installation sub-tab](shot:settings-installation|720)
 
-The **DC / AC layout** above draws your installation as Energy Hub understands it. Click an element (inverter, battery, meter…) to see which entities it reads. With [two meters in a row](complete-setup.md#large-consumers), it draws the home's meter, the grid's, and between them the consumers that come after the home.
+The **DC / AC layout** above draws your installation as Energy Hub understands it. Click an element (inverter, battery, meter…) to see which entities it reads. With [two meters in a row](complete-setup.md#large-consumers), it draws the **Home meter**, the **Grid meter**, and between them the **Controllable loads**: the consumers that come after the home, each wired to it. Only the grid meter is read; the two others are worked out from it.
 
 ## Read the Sources list
 

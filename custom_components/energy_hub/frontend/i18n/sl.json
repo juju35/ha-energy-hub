@@ -418,6 +418,10 @@
   "after_home": "sonce po domu",
   "home_meter": "Hišni števec",
   "home_meter_hint": "Ta števec se ne bere: kar je hiša kupila, je vrednost omrežnega števca brez odjema porabnikov med obema.",
+  "grid_meter": "Omrežni števec",
+  "after_meter": "Krmiljivi porabniki",
+  "after_meter_hint": "Ta števec se ne odčitava: nakup teh porabnikov je to, kar šteje omrežni števec, manj nakup hiše.",
+  "inside": "Naprave v {name}",
   "threshold": "prag",
   "tilt": "Naklon",
   "today": "danes",
@@ -737,6 +741,7 @@
     "learning_solar": "Kar prodate vsake pol ure, se beleži od različice 2.0: {d} dni od {n}."
   },
   "mt": {
+    "by_meter": "Po števcih",
     "energy_cost": "Strošek brez naročnine",
     "per_person": "Na osebo",
     "litres_day": "{v} L/dan",

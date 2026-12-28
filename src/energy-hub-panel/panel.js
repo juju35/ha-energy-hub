@@ -104,8 +104,9 @@ export class EnergyHubPanel extends HTMLElement {
     // Crossing 600 px (a phone turned, a window resized) redraws the Overview for its width (#81).
     if (typeof matchMedia === 'function' && !this._narrowQuery) {
       this._narrowQuery = matchMedia('(max-width: 600px)');
+      this._wideQuery = matchMedia('(min-width: 1360px)');
       this._onNarrow = () => this._data && this._tab === 'overview' && this._render();
-      this._narrowQuery.addEventListener?.('change', this._onNarrow);
+      for (const query of [this._narrowQuery, this._wideQuery]) query.addEventListener?.('change', this._onNarrow);
     }
     if (this._hass && !this._unsub) this._connect();
     if (this._data && this._tab === 'overview') this._fitPortrait?.();
@@ -115,8 +116,8 @@ export class EnergyHubPanel extends HTMLElement {
     for (const type of ['pointerup', 'pointercancel']) {
       globalThis.window?.removeEventListener?.(type, this._onRelease);
     }
-    this._narrowQuery?.removeEventListener?.('change', this._onNarrow);
-    this._narrowQuery = null;
+    for (const query of [this._narrowQuery, this._wideQuery]) query?.removeEventListener?.('change', this._onNarrow);
+    this._narrowQuery = this._wideQuery = null;
     this._portraitObserver?.disconnect();
     this._portraitObserver = null;
     this._unsub?.then((u) => u()).catch(() => {});
@@ -434,21 +435,24 @@ export class EnergyHubPanel extends HTMLElement {
     const gridIo = (arrow, key, v) => `<span title="${ehEsc(`${this._t(`role.${key}`)} · ${this._kwh(v)} ${this._t('today')}`)}">${arrow} ${ehEsc(this._kwh(v))}</span>`;
     const gridDay = T.import_kwh != null || T.export_kwh != null ? `${gridIo('←', 'grid_import_energy', T.import_kwh || 0)} · ${gridIo('→', 'grid_export_energy', T.export_kwh || 0)}` : '';
     const socBar = fleet?.soc != null ? `<div class="soc"><div style="width:${fleet.soc}%"></div></div>` : '';
-    // Large consumers under the home: the four drawing the most now (then today), each fed from the home, with the
+    // Large consumers under the home: those drawing the most now (then today), each fed from the home, with the
     // power drawn and, on a smaller line, the energy drawn today (#54).
     const byPower = (a, b) => (b.kw || 0) - (a.kw || 0) || (b.kwh || 0) - (a.kwh || 0);
     const all = this._consumers();
     if (compact) return ehCompactFlow(this, { L, fleet, pvHome, pvBattery, homeBattery, grid, battName, battState, full, socBar, cons: all, canOpen });
     const inside = this._consumers(d.sub_consumers);
     all.sort(byPower);
-    const cons = all.slice(0, 4);
+    // Six to a row on a wide screen (#161), four elsewhere.
+    const wide = this._isWide() && (all.length > 4 || inside.length > 4);
+    const most = wide ? 6 : 4;
+    const cons = all.slice(0, most);
     // The one with devices inside it that used the most today always stays: its row would come and go with its power,
     // and move the page under it.
     const kept = all.filter((c) => inside.some((x) => x.parent === c.key)).sort((a, b) => (b.kwh || 0) - (a.kwh || 0))[0];
-    if (kept && !cons.includes(kept)) cons[3] = kept;
-    // Under them, the four largest devices counted inside one of those (#136), each fed from its own parent.
-    const subs = inside.filter((c) => cons.some((x) => x.key === c.parent)).sort(byPower).slice(0, 4);
-    let o = `<svg class="flow" viewBox="0 0 680 ${subs.length ? 398 : cons.length ? 312 : 228}" role="img" aria-label="${ehEsc(this._t('energy_flow'))}">`;
+    if (kept && !cons.includes(kept)) cons[most - 1] = kept;
+    // Under them, the largest devices counted inside one of those (#136), each fed from its own parent.
+    const subs = inside.filter((c) => cons.some((x) => x.key === c.parent)).sort(byPower).slice(0, most);
+    let o = `<svg class="flow${wide ? ' wide' : ''}" viewBox="${wide ? '-160 0 1000' : '0 0 680'} ${subs.length ? 398 : cons.length ? 312 : 228}" role="img" aria-label="${ehEsc(this._t('energy_flow'))}">`;
     const mw = 150;
     const middle = (list, i) => 340 + (i - (list.length - 1) / 2) * (mw + 12);
     // The links of those drawing the most on top: the track of one at rest would hide their dots.
@@ -727,6 +731,11 @@ export class EnergyHubPanel extends HTMLElement {
     const areaChip = (c, label) => `<span class="chip"><span style="width:12px;height:10px;border-radius:2px;background:${c};opacity:.45"></span>${ehEsc(label)}</span>`;
     const legend = `${chip(EH_AMBER, this._t('production'))}${chip('var(--secondary-text-color)', this._t('forecast'), true)}${chip(EH_VIOLET, this._t('consumption'))}${hasImport ? chip(this._gridInColour, this._t('role.grid_import_energy')) : ''}${hasExport ? areaChip(EH_BLUE, this._t('role.grid_export_energy')) : ''}${consChips}${hasBattery ? areaChip(EH_TEAL, this._t('battery')) : ''}${chip(EH_TEAL, this._t('battery_pct'))}${chip(EH_RED, 'Pmax', true)}${clipped.length ? hatchChip : ''}`;
     return this._box(this._t('production'), '', `<div class="hd sub">${seg}<span class="hint">${ehEsc(this._t('produced_of', { a: this._kwh(d.today.pv_kwh), b: this._kwh(d.today.expected_kwh) }))}</span></div><div class="legend">${legend}</div><div class="curvewrap">${o}</div>${shown ? `<div class="readout today">${shown.html}</div>` : ''}<div class="hint">${ehEsc(this._t('scrub_hint'))}</div>`);
+  }
+
+  // Room for six consumers side by side, Home Assistant's sidebar open.
+  _isWide() {
+    return typeof matchMedia === 'function' && matchMedia('(min-width: 1360px)').matches;
   }
 
   // A screen at most 600 px wide (#81): the flow turns portrait (CSS) and today's chart is drawn narrower.
@@ -2044,8 +2053,8 @@ export class EnergyHubPanel extends HTMLElement {
     // DC side on the left: the panels and the DC-coupled batteries feed the inverter
     const dcBottom = 110 + Math.max(dc.length, 0) * 62;
     const busY = Math.max(dcBottom, 150) + 10;
-    // Two meters in a row (#154): the home's between the bus and the grid's, and on the wire that joins them the
-    // consumers that come after the home.
+    // Two meters in a row (#154, #158): the home's on the bus, the grid's at the other end, and between them the one
+    // worked out for the consumers that come after the home, wired to it.
     const after = (d.consumers || []).filter((c) => c.solar_after_home);
     const rows = Math.ceil(after.length / 4);
     const H = busY + 80 + (rows ? 10 + rows * 80 : 0);
@@ -2056,13 +2065,14 @@ export class EnergyHubPanel extends HTMLElement {
     if (L.forecast) o += '<path d="M470 49 H420" fill="none" stroke="var(--secondary-text-color)" stroke-dasharray="3 3"/>';
     // AC side below: AC-coupled batteries, the home and the meter on one bus
     const acRow = ac.map((b) => [`battery:${b.key}`, b.name, `AC · ${this._num(b.capacity_kwh, 1)} kWh`, EH_TEAL, 'battery-charging']);
-    acRow.push(['home', this._t('home'), d.roles?.load_power ? this._t('measured_short') : this._t('computed'), EH_GREEN, 'home-lightning-bolt-outline']);
-    acRow.push(['meter', L.meter || this._t('grid'), d.export_limit_kw ? this._t('limit_kw', { v: this._kw(d.export_limit_kw) }) : this._t('grid'), EH_BLUE, 'transmission-tower']);
-    if (after.length) acRow.splice(-1, 0, ['home_meter', this._t('home_meter'), this._t('computed'), EH_TEAL, 'meter-electric-outline']);
-    const gap = after.length ? 30 : 0;
-    const w = Math.min(160, (640 - gap - 10 * (acRow.length - 1)) / acRow.length);
-    const xs = acRow.map((_r, i) => 20 + i * (w + 10) + (i === acRow.length - 1 ? gap : 0));
-    const onBus = after.length ? xs.slice(0, -1) : xs;
+    acRow.push(['home', this._t(after.length ? 'home_meter' : 'home'), d.roles?.load_power && !after.length ? this._t('measured_short') : this._t('computed'), EH_GREEN, 'home-lightning-bolt-outline']);
+    acRow.push(['meter', after.length ? this._t('grid_meter') : L.meter || this._t('grid'), d.export_limit_kw ? this._t('limit_kw', { v: this._kw(d.export_limit_kw) }) : (after.length && L.meter) || this._t('grid'), EH_BLUE, 'transmission-tower']);
+    if (after.length) acRow.splice(-1, 0, ['after_meter', this._t('after_meter'), this._t('computed'), EH_TEAL, 'meter-electric-outline']);
+    // Room for the wire between the three meters, the last ones of the row.
+    const wires = after.length ? 40 : 0;
+    const w = Math.min(after.length ? 175 : 160, (640 - wires - 10 * (acRow.length - 1)) / acRow.length);
+    const xs = acRow.map((_r, i) => 20 + i * (w + 10) + (wires / 2) * Math.max(0, i - acRow.length + 3));
+    const onBus = after.length ? xs.slice(0, -2) : xs;
     o += `<path d="M335 78 V${busY}" stroke="#378ADD" stroke-width="3"/><path d="M${Math.min(xs[0] + w / 2, 335)} ${busY} H${Math.max(onBus[onBus.length - 1] + w / 2, 335)}" stroke="#378ADD" stroke-width="3"/><text class="svgt" x="343" y="${busY - 8}" style="font-size:10px;fill:#185FA5">AC</text>`;
     for (const x of onBus) o += `<path d="M${x + w / 2} ${busY} V${busY + 20}" stroke="#378ADD" stroke-width="3"/>`;
     o += node('pv', 20, 24, 160, 50, this._t('solar'), `${(L.strings || []).length} strings${L.units ? ` · ${L.units} ${this._t('panels')}` : ''}`, EH_AMBER, 'solar-panel');
@@ -2076,9 +2086,9 @@ export class EnergyHubPanel extends HTMLElement {
     });
     if (after.length) {
       // Four to a row, so that the names keep their place; the wire goes down to the next rows along the right edge.
-      const grid = xs[xs.length - 1];
-      const tap = grid - (gap + 10) / 2;
-      let wire = `M${grid - gap - 10} ${busY + 45} H${grid} M${tap} ${busY + 45} V${busY + 90}`;
+      const [home, own, grid] = xs.slice(-3);
+      const tap = own + w / 2;
+      let wire = `M${home + w} ${busY + 45} H${own} M${own + w} ${busY + 45} H${grid} M${tap} ${busY + 70} V${busY + 90}`;
       let boxes = '';
       for (let r = 0; r < rows; r++) {
         const row = after.slice(r * 4, r * 4 + 4);
@@ -2123,11 +2133,12 @@ export class EnergyHubPanel extends HTMLElement {
       title = d.layout?.meter || this._t('grid');
       body = `<div>${capsOf('meter')}</div>${ents([['grid_power', roles.grid_power], ['grid_import_energy', roles.grid_import_energy], ['grid_export_energy', roles.grid_export_energy]])}`;
     } else if (key === 'home') {
-      title = this._t('home');
-      body = roles.load_power ? ents([['load_power', roles.load_power]]) : `<div class="hint">${ehEsc(this._t('home_computed'))}</div>`;
-    } else if (key === 'home_meter') {
-      title = this._t('home_meter');
-      body = `<div class="hint">${ehEsc(this._t('home_meter_hint'))}</div>`;
+      const cascade = (d.consumers || []).some((c) => c.solar_after_home);
+      title = this._t(cascade ? 'home_meter' : 'home');
+      body = (cascade ? `<div class="hint">${ehEsc(this._t('home_meter_hint'))}</div>` : '') + (roles.load_power ? ents([['load_power', roles.load_power]]) : `<div class="hint">${ehEsc(this._t('home_computed'))}</div>`);
+    } else if (key === 'after_meter') {
+      title = this._t('after_meter');
+      body = `<div class="hint">${ehEsc(this._t('after_meter_hint'))}</div>`;
     } else if (key.startsWith('consumer:')) {
       const c = (d.consumers || []).find((x) => `consumer:${x.key}` === key);
       title = c?.name || '';

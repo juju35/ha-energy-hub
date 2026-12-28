@@ -331,6 +331,12 @@ const ehHeatmap = (p) => {
 };
 
 export const ehBindConsumption = (p,root) => {
+  for (const el of root.querySelectorAll('[data-co-inside]')) {
+    rcOn(el, 'click', () => {
+      p._coInside = p._coInside === el.dataset.coInside ? null : el.dataset.coInside;
+      p._render();
+    });
+  }
   rcOn(root.querySelector('[data-co-period]'), 'change',e=>{
     p._coPeriod = e.target.value;
     p._render();
@@ -408,18 +414,28 @@ const ehConsumptionRanking = p=>{
   const style = r=>styles[r.key] || {...styles.rest,name:r.name?ehDisplayName(p,r.name):styles.rest.name};
   const max = Math.max(.01,...rows.map(r=>r.kwh));
   const title = p._t('hv.draws');
+  // Without anything but the grid, a share of 0 % on each line says nothing.
+  const solar = rows.some(r=>r.solar_share > 0);
   const list = rows.map(r=>{
     const {color,icon,name} = style(r);
     const amount = `${p._num(r.kwh,r.kwh<1?2:1)} kWh`;
     const cost = r.eur==null?'':`<span>${ehEsc(p._eur(r.eur))}</span>`;
-    return `<div class="co-item"><div class="co-name"><span class="pa" style="${ehTint(color)}">${ehIcon(icon,16)}</span><b>${ehEsc(name)}</b></div>
+    const inside = r.inside || [];
+    const open = p._coInside === r.key;
+    const button = inside.length ? `<button class="co-open${open ? ' on' : ''}" data-co-inside="${ehEsc(r.key)}" aria-expanded="${open}" aria-label="${ehEsc(p._t('inside', { name }))}">${ehIcon('chevron-right',18)}</button>` : '';
+    const sun = (v, before = '') => v == null ? '' : `${before}<span class="csun" title="${ehEsc(p._t('solar_share', { v: p._pct(v) }))}">${ehIcon('white-balance-sunny',11)}${ehEsc(p._pct(v))}</span>`;
+    const bar = (kwh, faint = '') => `<div class="co-line"><i style="width:${Math.min(100,100*kwh/max)}%;background:${color}${faint}"></i></div>`;
+    const devices = inside.map(x=>`<div class="co-item"><div class="co-name"><b>${ehEsc(ehDisplayName(p,x.name))}</b></div>
+      <div class="co-value"><b>${ehEsc(p._kwh(x.kwh))}</b>${x.eur==null?'':`<span>${ehEsc(p._eur(x.eur))}</span>`}</div>
+      ${bar(x.kwh,';opacity:.55')}<span class="co-share">${solar ? sun(x.solar_share) : ''}</span></div>`).join('');
+    return `<div class="co-item"><div class="co-name"><span class="pa" style="${ehTint(color)}">${ehIcon(icon,16)}</span><b>${ehEsc(name)}</b>${button}</div>
       <div class="co-value"><b>${ehEsc(amount)}</b>${cost}</div>
-      <div class="co-line"><i style="width:${100*r.kwh/max}%;background:${color}"></i></div>
-      <span class="co-share">${ehEsc(p._pct(r.share,1))}</span></div>`;
+      ${bar(r.kwh)}
+      <span class="co-share">${ehEsc(p._pct(r.share,1))}${solar ? sun(r.solar_share,' · ') : ''}</span></div>${open && devices ? `<div class="co-inside" style="border-color:${color}">${devices}</div>` : ''}`;
   }).join('');
   const top = rows.filter(r=>r.key!=='rest' && Number.isFinite(r.share)).slice(0,2);
   const insight = top.length===2 ? `<div class="co-insight">${ehIcon('chart-bar',18)}<span>${ehEsc(top.map(r=>style(r).name).join(' + '))} · <b>${p._pct(top[0].share+top[1].share,1)}</b></span></div>`:'';
-  return `<section class="box co-ranking"><div class="hd"><h3>${ehEsc(title)}</h3>${keys.length?`<select data-co-period aria-label="${ehEsc(title)}">${options}</select>`:''}</div>
+  return `<section class="box co-ranking${solar ? ' sun' : ''}"><div class="hd"><h3>${ehEsc(title)}</h3>${keys.length?`<select data-co-period aria-label="${ehEsc(title)}">${options}</select>`:''}</div>
     <div class="co-list">${list||`<div class="hint">${ehEsc(p._t('no_data'))}</div>`}</div>${insight}</section>`;
 };
 
@@ -666,6 +682,19 @@ export const ehBindMeters = (p,root) => {
   });
 };
 
+// Two meters in a row: the home's, the one of the consumers between them, and what is sold (#160).
+const ehMeterParts = (p, m) => {
+  if (!m.parts?.length) return '';
+  const names = { home: ['home_meter', EH_OK], after: ['after_meter', EH_BLUE], export: ['role.grid_export_energy', EH_AMBER] };
+  const rows = m.parts.map(x=>{
+    const [name,colour] = names[x.key];
+    const price = x.price == null ? '' : `<div class="hint">${ehEsc(`${p._eur(x.price,4)}/kWh`)}</div>`;
+    return `<tr><th scope="row"><span style="color:${colour}">●</span> ${ehEsc(p._t(name))}${price}</th><td>${ehEsc(p._kwh(x.today))}</td><td>${ehEsc(p._kwh(x.month))}</td><td><b>${x.eur == null ? '–' : ehEsc(p._eur(x.eur))}</b></td></tr>`;
+  }).join('');
+  const head = ['mt.by_meter','periods.today','this_month','mt.energy_cost'].map(k=>`<th scope="col">${ehEsc(p._t(k))}</th>`).join('');
+  return `<table class="mc-parts"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+};
+
 const ehMeterBox = (p, m) => {
   const [colour, icon] = EH_METER_COLOURS[m.kind];
   const electric = m.kind === 'electricity';
@@ -697,7 +726,7 @@ const ehMeterBox = (p, m) => {
   const age = m.age == null ? '' : `<span class="hint">${ehEsc(p._t('last_seen', { v: m.age < 60 ? `${Math.round(m.age)} s` : ehDelay(p,Math.round(m.age/60)) }))}</span>`;
   return `<section class="box instrument mc-${m.kind}">
     <div class="hd"><h3 class="mname"><span class="pa" style="${ehTint(colour)}">${ehIcon(icon,19)}</span>${ehEsc(p._t(`hv.meter.${m.kind}`))}${official?.name ? ` · ${ehEsc(official.name)}` : ''}</h3>${button}${age}</div>
-    ${index}<div class="mvals">${values}</div>${history}${ehMeterAudit(p,series,official)}${status}${details}${electric ? ehPowerBox(p) : ''}</section>`;
+    ${index}<div class="mvals">${values}</div>${ehMeterParts(p,m)}${history}${ehMeterAudit(p,series,official)}${status}${details}${electric ? ehPowerBox(p) : ''}</section>`;
 };
 
 export const ehHomeMeters = (p) => {

@@ -17,7 +17,14 @@ from custom_components.energy_hub.const import DOMAIN
 from custom_components.energy_hub.coordinator import EnergyHubCoordinator, power_kw
 from custom_components.energy_hub.ecowatt import ecowatt_days, level_of
 from custom_components.energy_hub.engine import build_snapshot
-from custom_components.energy_hub.history import ConsumerReading, History, HourTotals, Reading, recorder_days
+from custom_components.energy_hub.history import (
+    ConsumerReading,
+    History,
+    HourTotals,
+    Reading,
+    _empty_day,
+    recorder_days,
+)
 from custom_components.energy_hub.home_view import is_home_view, standby_rise
 from custom_components.energy_hub.recorder_history import async_rebuild, needs_rebuild, statistic_ids
 from custom_components.energy_hub.sources import ConsumerSource, Installation, discover, has_solar
@@ -169,6 +176,67 @@ def test_ranking_adds_up_to_the_draw():
     rows = build_snapshot(history, inst, parse({}), reading, NOW)["home"]["ranking"]["today"]
     assert {r["key"] for r in rows} == {"wh", "standby"}
     assert sum(r["kwh"] for r in rows) == pytest.approx(14, abs=0.1)
+
+
+def _day(**more):
+    return {**_empty_day(NOW.date().isoformat()), "import": 10.0, "import_eur": 2.0, "export": 4.0, **more}
+
+
+def test_ranking_tells_the_solar_share_and_the_devices_inside():
+    history, inst = History(), _home()
+    inst.consumers = [ConsumerSource("kitchen", "Kitchen", "energy", power="sensor.k")]
+    inst.sub_consumers = [
+        ConsumerSource(key, name, "energy", power=f"sensor.{key}", parent=parent)
+        for key, name, parent in (("tap", "Tap", "kitchen"), ("oven", "Oven", "kitchen"), ("tv", "TV", "lounge"))
+    ]
+    subs = {"oven": [2.0, 1.0], "tap": [0.5, 0.5], "tv": [1.0, 0.0]}
+    # The day before this version kept no device: the row still adds its own energy.
+    history.days[NOW.date().isoformat()] = _day(consumers={"kitchen": [4.0, 1.0, 0.6]}, sub_consumers=subs)
+    history.days[(NOW.date() - timedelta(days=1)).isoformat()] = _day(consumers={"kitchen": [4.0, 1.0, 0.6]})
+    ranking = build_snapshot(history, inst, parse({"tariff": {"import": 0.2}}), None, NOW)["home"]["ranking"]
+    row = next(r for r in ranking["today"] if r["key"] == "kitchen")
+    assert row["solar_share"] == 0.25
+    # 3 kWh bought for 0.60: 0.20 per kWh, for the oven's part from the grid.
+    assert row["inside"] == [
+        {"name": "Oven", "kwh": 2.0, "solar_share": 0.5, "eur": 0.2},
+        {"name": "Tap", "kwh": 0.5, "solar_share": 1.0, "eur": 0.0},
+    ]
+    assert next(r for r in ranking["7d"] if r["key"] == "kitchen")["kwh"] == 8.0
+    # Without a price, no cost; without a device inside, nothing to open.
+    free = build_snapshot(history, inst, parse({}), None, NOW)["home"]["ranking"]["today"]
+    assert next(r for r in free if r["key"] == "kitchen")["inside"][0]["eur"] is None
+    inst.sub_consumers = []
+    rows = build_snapshot(history, inst, parse({}), None, NOW)["home"]["ranking"]["today"]
+    assert all("inside" not in r for r in rows)
+
+
+def test_two_meters_in_a_row_are_told_apart():
+    history, inst = History(), _home()
+    inst.consumers = [
+        ConsumerSource("hp", "Heat pump", "heat_pump", power="sensor.hp", solar_after_home=True),
+        ConsumerSource("wb", "Wallbox", "ev_charger", power="sensor.wb", separate_meter=True),
+        ConsumerSource("oven", "Oven", "energy", power="sensor.oven"),
+    ]
+    drawn = {"hp": [6.0, 2.0, 0.4], "wb": [1.0, 0.0, 0.3], "oven": [1.0, 0.5, 0.1]}
+    history.days[NOW.date().isoformat()] = _day(consumers=drawn)
+    history.days[NOW.date().replace(day=1).isoformat()] = _day(consumers=drawn)
+    cfg = parse({"tariff": {"import": 0.3, "export": 0.08}})
+
+    def parts(config):
+        meters = build_snapshot(history, inst, config, None, NOW)["home"]["meters"]
+        return next(m for m in meters if m["kind"] == "electricity").get("parts")
+
+    # 10 kWh a day for 2.00: 4 for the heat pump, 1 on the wallbox's own meter, 5 for the home.
+    assert parts(cfg) == [
+        {"key": "home", "today": 5.0, "month": 10.0, "eur": 2.6, "price": 0.26},
+        {"key": "after", "today": 4.0, "month": 8.0, "eur": 0.8, "price": 0.1},
+        {"key": "export", "today": 4.0, "month": 8.0, "eur": -0.64, "price": 0.08},
+    ]
+    # A meter that counted less than its consumers: never below zero.
+    history.days[NOW.date().isoformat()]["import"] = 2.0
+    assert parts(cfg)[0]["today"] == 0.0
+    inst.consumers = inst.consumers[1:]
+    assert parts(cfg) is None
 
 
 def test_tempo_colour_of_tomorrow():

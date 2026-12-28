@@ -418,6 +418,10 @@
   "after_home": "zon na het huis",
   "home_meter": "Huismeter",
   "home_meter_hint": "Deze meter wordt niet uitgelezen: wat het huis kocht, is wat de netmeter telt min wat de verbruikers tussen beide hebben afgenomen.",
+  "grid_meter": "Netmeter",
+  "after_meter": "Stuurbare verbruikers",
+  "after_meter_hint": "Deze meter wordt niet uitgelezen: wat deze verbruikers kochten is wat de netmeter telt, min wat het huis kocht.",
+  "inside": "Apparaten binnen {name}",
   "threshold": "grens",
   "tilt": "Hellingshoek",
   "today": "vandaag",
@@ -737,6 +741,7 @@
     "learning_solar": "Wat u per half uur verkoopt, wordt sinds versie 2.0 geregistreerd: {d} van {n} dagen."
   },
   "mt": {
+    "by_meter": "Per meter",
     "energy_cost": "Kosten, zonder vaste kosten",
     "per_person": "Per persoon",
     "litres_day": "{v} L/dag",

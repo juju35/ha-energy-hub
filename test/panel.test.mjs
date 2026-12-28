@@ -280,7 +280,7 @@ test('Overview: a battery whose power is not read is not said idle (#153)', () =
 
 test('DC / AC layout: two meters in a row, and between them the consumers that come after the home (#154)', () => {
   const plain = panel('en')._schematic();
-  assert.doesNotMatch(plain, /home_meter|consumer:|after-home/);
+  assert.doesNotMatch(plain, /Home meter|Grid meter|after_meter|consumer:|after-home/);
   const data = structuredClone(snapshot);
   data.consumers = ['Heat pump', 'Wallbox', 'Air conditioning'].map((name, i) => ({ ...data.consumers[0], key: `c${i}`, name, power: `sensor.c${i}`, import_price: 0.24, solar_after_home: true }));
   const p = panel('en', data);
@@ -289,8 +289,9 @@ test('DC / AC layout: two meters in a row, and between them the consumers that c
   for (const n of [1, 3, 4, 5, 9]) {
     data.consumers = Array.from({ length: n }, (_, i) => ({ ...all[i % 3], key: `c${i}` }));
     const svg = panel('en', data)._schematic();
-    for (const key of ['home_meter', 'meter', ...data.consumers.map((c) => `consumer:${c.key}`)]) assert.ok(svg.includes(`data-node="${key}"`), key);
+    for (const key of ['home', 'after_meter', 'meter', ...data.consumers.map((c) => `consumer:${c.key}`)]) assert.ok(svg.includes(`data-node="${key}"`), key);
     assert.match(svg, /€0\.2400\/kWh/);
+    for (const name of ['Home meter', 'Controllable loads', 'Grid meter']) assert.ok(svg.includes(`>${name}<`), `${n}: ${name} is not cut`);
     const height = Number(svg.match(/viewBox="0 0 680 (\d+)"/)[1]);
     const boxes = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((r) => r.slice(1).map(Number));
     boxes.forEach(([x, y, w, h], i) => {
@@ -301,8 +302,10 @@ test('DC / AC layout: two meters in a row, and between them the consumers that c
   data.consumers = all;
   p._node = 'consumer:c1';
   assert.match(p._nodeDetail(), /Wallbox.*sensor\.c1.*solar after the home/s);
-  p._node = 'home_meter';
+  p._node = 'home';
   assert.match(p._nodeDetail(), /Home meter.*not read/s);
+  p._node = 'after_meter';
+  assert.match(p._nodeDetail(), /Controllable loads.*less what the home bought/s);
 });
 
 test('the production tab lists every declared string, with its friendly name', () => {
@@ -858,6 +861,34 @@ test('the devices inside a large consumer: under it, the four largest (#136)', (
   assert.match(portrait, /style="height:731px"/);
   // In no list of consumers.
   assert.equal(p._consumers().length, snapshot.consumers.length);
+});
+
+test('the devices of a single consumer are linked to it on a phone, and it comes last (#161)', () => {
+  const list = ['a', 'b', 'c'].map((key, i) => ({ key, name: key, kind: 'other', parent: 'heat_pump', kw: 0.3 - i / 10, kwh: 1, solar_share: null }));
+  const flow = panel('en', { ...snapshot, sub_consumers: list })._flow();
+  const portrait = flow.slice(flow.indexOf('<section'));
+  assert.doesNotMatch(portrait, /class="fp-in">/);
+  const at = (name) => portrait.indexOf(`>${name}<`);
+  assert.ok(at('EV charger') > 0 && at('EV charger') < at('Heat pump') && at('Heat pump') < at('a'));
+  assert.doesNotMatch(portrait, /NaN|undefined/);
+});
+
+test('six consumers and six devices to a row on a wide screen, four elsewhere (#161)', () => {
+  const one = (key, extra) => ({ key, name: key, kind: 'other', kw: 1, kwh: 1, solar_share: null, ...extra });
+  const keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const p = panel('en', { ...snapshot, consumers: keys.map((k) => one(k)), sub_consumers: keys.map((k) => one(`in-${k}`, { parent: 'a' })) });
+  const drawn = () => { const flow = p._flow(); return flow.slice(0, flow.indexOf('<section')); };
+  const count = (y) => [...drawn().matchAll(new RegExp(`<foreignObject x="(-?[\\d.]+)" y="${y}" width="([\\d.]+)"`, 'g'))].map((m) => [Number(m[1]), Number(m[1]) + Number(m[2])]);
+  assert.match(drawn(), /class="flow" viewBox="0 0 680 398"/);
+  assert.equal(count(334).length, 4);
+  p._isWide = () => true;
+  assert.match(drawn(), /class="flow wide" viewBox="-160 0 1000 398"/);
+  const row = count(334);
+  assert.equal(row.length, 6);
+  for (const [i, [x, end]] of row.entries()) assert.ok(x >= -160 && end <= 840 && (!i || row[i - 1][1] <= x), `tile ${i}`);
+  // Few devices: the picture keeps its size.
+  p._data = { ...p._data, consumers: p._data.consumers.slice(0, 2), sub_consumers: [] };
+  assert.match(drawn(), /class="flow" viewBox="0 0 680/);
 });
 
 test('the consumer with devices inside it stays in the flow, whatever it draws: the page does not move (#136)', () => {

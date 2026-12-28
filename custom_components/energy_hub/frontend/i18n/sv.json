@@ -418,6 +418,10 @@
   "after_home": "sol efter hemmet",
   "home_meter": "Husets mätare",
   "home_meter_hint": "Den här mätaren läses inte av: det hemmet köpte är nätmätarens värde minus det som förbrukarna mellan de två tog från nätet.",
+  "grid_meter": "Nätmätare",
+  "after_meter": "Styrbara laster",
+  "after_meter_hint": "Den här mätaren läses inte av: det som dessa förbrukare köpt är det nätmätaren räknar, minus det huset köpt.",
+  "inside": "Enheter i {name}",
   "threshold": "gräns",
   "tilt": "Lutning",
   "today": "i dag",
@@ -737,6 +741,7 @@
     "learning_solar": "Vad du säljer varje halvtimme registreras sedan version 2.0: {d} dagar av {n}."
   },
   "mt": {
+    "by_meter": "Per mätare",
     "energy_cost": "Kostnad utan abonnemang",
     "per_person": "Per person",
     "litres_day": "{v} L/dag",

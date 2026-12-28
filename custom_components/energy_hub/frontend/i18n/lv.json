@@ -418,6 +418,10 @@
   "after_home": "saules enerģija pēc mājas",
   "home_meter": "Mājas skaitītājs",
   "home_meter_hint": "Šis skaitītājs netiek nolasīts: mājas pirktais ir tīkla skaitītāja rādījums, atskaitot starp abiem esošo patērētāju paņemto.",
+  "grid_meter": "Tīkla skaitītājs",
+  "after_meter": "Vadāmās slodzes",
+  "after_meter_hint": "Šis skaitītājs netiek nolasīts: šo patērētāju pirktais ir tīkla skaitītāja uzskaitītais mīnus mājas pirktais.",
+  "inside": "Ierīces, kas ietilpst {name}",
   "threshold": "slieksnis",
   "tilt": "Slīpums",
   "today": "šodien",
@@ -737,6 +741,7 @@
     "learning_solar": "Katrā pusstundā pārdotais tiek reģistrēts kopš versijas 2.0: {d} dienas no {n}."
   },
   "mt": {
+    "by_meter": "Pa skaitītājiem",
     "energy_cost": "Izmaksas bez abonēšanas maksas",
     "per_person": "Uz cilvēku",
     "litres_day": "{v} L/dienā",

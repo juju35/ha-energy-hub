@@ -610,6 +610,10 @@
   "after_home": "solaire après la maison",
   "home_meter": "Compteur de la maison",
   "home_meter_hint": "Ce compteur n'est pas lu : ce que la maison a acheté est ce que compte le compteur du réseau, moins ce qu'ont tiré les consommateurs placés entre les deux.",
+  "grid_meter": "Compteur du réseau",
+  "after_meter": "Charges pilotables",
+  "after_meter_hint": "Ce compteur n'est pas lu : ce que ces consommateurs ont acheté est ce que compte le compteur du réseau, moins ce qu'a acheté la maison.",
+  "inside": "Appareils compris dans {name}",
   "strings_box": "Panneaux & strings",
   "strings_hint": "Une ligne par unité physique : sa puissance et son orientation alimentent les pertes, le rendement spécifique et les totaux.",
   "orientation_hint": "kWc, inclinaison et azimut de chaque plan : ils pilotent le modèle ciel clair, les pertes et le rendement spécifique.",
@@ -893,6 +897,7 @@
     "checked": "Vérifié sur vos prises : {a} utilisations retrouvées sur {b}, leur énergie à {v} près."
   },
   "mt": {
+    "by_meter": "Par compteur",
     "per_person": "Par personne",
     "litres_day": "{v} L/jour",
     "last_month": "Mois dernier",

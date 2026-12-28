@@ -418,6 +418,10 @@
   "after_home": "solár až po domácnosti",
   "home_meter": "Elektroměr domu",
   "home_meter_hint": "Tento elektroměr se nečte: co dům koupil, je hodnota síťového elektroměru bez odběru spotřebičů mezi oběma.",
+  "grid_meter": "Síťový elektroměr",
+  "after_meter": "Řiditelné spotřebiče",
+  "after_meter_hint": "Tento elektroměr se neodečítá: nákup těchto spotřebičů je to, co počítá síťový elektroměr, minus nákup domu.",
+  "inside": "Zařízení v {name}",
   "threshold": "práh",
   "tilt": "Sklon",
   "today": "dnes",
@@ -737,6 +741,7 @@
     "learning_solar": "Co prodáte každou půlhodinu, se zaznamenává od verze 2.0: {d} dní z {n}."
   },
   "mt": {
+    "by_meter": "Podle elektroměru",
     "energy_cost": "Náklady bez paušálu",
     "per_person": "Na osobu",
     "litres_day": "{v} L/den",

@@ -69,6 +69,7 @@ export const EH_CSS = `
 .subbar .refresh-inline{flex:none}
 main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .flow{width:100%;max-width:760px;margin:0 auto;display:block}
+.flow.wide{max-width:1118px}
 .flow-portrait{display:none;position:relative}
 .fp-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .fp-card{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:7px 9px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;min-width:0}
@@ -728,9 +729,25 @@ main[data-view=planner]{--pl-low:#159c7a;--pl-normal:#a7b6c8}
 .co-ranking{display:flex;flex-direction:column}
 .co-ranking .hd{margin-bottom:4px}
 .co-ranking select{font:inherit;font-size:13px;color:var(--ink);background:var(--soft);border:1px solid var(--edge);border-radius:10px;padding:7px;min-height:36px;cursor:pointer;max-width:100%}
-.co-list{display:flex;flex-direction:column;justify-content:space-evenly;flex:1}
+.mc-parts{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:13px;border-top:1px solid var(--edge)}
+.mc-parts th,.mc-parts td{padding:8px 4px;text-align:right;vertical-align:top}
+.mc-parts td{white-space:nowrap}
+.mc-parts th:first-child{text-align:left}
+.mc-parts thead th{font-weight:500;font-size:12px;color:var(--muted)}
+.mc-parts tbody th{font-weight:600}
+.mc-parts tbody tr{border-top:1px solid var(--edge)}
+.mc-parts .hint{font-weight:400}
+.co-list{display:flex;flex-direction:column;justify-content:flex-start}
 .co-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;font-size:14px;padding:10px 0}
 .co-name b{font-weight:550}
+.co-ranking.sun .co-line{margin-right:96px}
+.co-share{white-space:nowrap}
+.co-inside{margin:0 0 6px 13px;padding-left:20px;border-left:2px solid}
+.co-inside .co-item{font-size:13px;padding:6px 0}
+.co-open{all:unset;display:inline-grid;place-items:center;flex:none;width:32px;height:32px;margin:-4px 0;border-radius:50%;cursor:pointer;color:var(--muted)}
+.co-open:hover{background:var(--soft)}
+.co-open:focus-visible{outline:2px solid var(--action)}
+.co-open.on svg{transform:rotate(90deg)}
 .co-value{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:2px 7px;white-space:nowrap}
 .co-value b{font-weight:650}
 .co-share,.co-value span{color:var(--muted);font-size:12px}

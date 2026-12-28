@@ -418,6 +418,10 @@
   "after_home": "Solar nach dem Haushalt",
   "home_meter": "Hauszähler",
   "home_meter_hint": "Dieser Zähler wird nicht gelesen: Der Netzbezug des Hauses ist der Wert des Netzzählers abzüglich des Bezugs der Verbraucher zwischen beiden.",
+  "grid_meter": "Netzzähler",
+  "after_meter": "SteuVE-Zähler",
+  "after_meter_hint": "Dieser Zähler wird nicht ausgelesen: Was diese Verbraucher bezogen haben, ist das, was der Netzzähler zählt, abzüglich des Bezugs des Hauses.",
+  "inside": "Geräte in {name}",
   "threshold": "Grenze",
   "tilt": "Neigung",
   "today": "heute",
@@ -737,6 +741,7 @@
     "learning_solar": "Was Sie in jeder halben Stunde verkaufen, wird seit Version 2.0 aufgezeichnet: {d} von {n} Tagen."
   },
   "mt": {
+    "by_meter": "Nach Zähler",
     "energy_cost": "Kosten, ohne Grundpreis",
     "per_person": "Pro Person",
     "litres_day": "{v} L/Tag",

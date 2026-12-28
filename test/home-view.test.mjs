@@ -987,3 +987,41 @@ test('the flow without solar: a link per consumer in its colour, and the compact
   assert.doesNotMatch(compact, /ui-node ui-pv/);
   assert.match(compact, /class="ui-node ui-grid"/);
 });
+
+test('what uses electricity: the solar share, and the devices inside a consumer on a press (#159)', () => {
+  const rows = [
+    { key: 'kitchen', kind: 'other', name: 'Kitchen', kwh: 4, eur: 0.6, share: 0.8, solar_share: 0.42, inside: [{ name: '<b>Oven</b>', kwh: 1.5, eur: 0.2, solar_share: 0.3 }] },
+    { key: 'pump', kind: 'other', name: 'Pump', kwh: 1, eur: 0.2, share: 0.2, solar_share: 0 },
+  ];
+  const p = panel('home', (d) => { d.home.ranking = { today: rows }; });
+  const closed = render(p, 'consumption');
+  assert.match(closed, /title="42 % solar"/);
+  assert.equal((closed.match(/data-co-inside="/g) || []).length, 1, 'only a consumer with devices opens');
+  assert.match(closed, /data-co-inside="kitchen" aria-expanded="false" aria-label="Devices inside Kitchen"/);
+  assert.doesNotMatch(closed, /class="co-inside"/);
+  p._coInside = 'kitchen';
+  const open = render(p, 'consumption');
+  assert.match(open, /aria-expanded="true"/);
+  assert.match(open, /class="co-inside".*&lt;b&gt;Oven&lt;\/b&gt;.*1\.5 kWh/s);
+  assert.doesNotMatch(open, /<b>Oven/);
+  // Everything from the grid: no share of 0 % on each line.
+  for (const r of rows) r.solar_share = 0;
+  assert.doesNotMatch(render(p, 'consumption'), /class="csun"/);
+});
+
+test('two meters in a row: the electricity by meter, each at its price (#160)', () => {
+  assert.doesNotMatch(render(panel('home'), 'meters'), /class="mc-parts"/);
+  const p = panel('home', (d) => {
+    d.home.meters.find((m) => m.kind === 'electricity').parts = [
+      { key: 'home', today: 7.9, month: 271.4, eur: 77.21, price: 0.2845 },
+      { key: 'after', today: 4.5, month: 164.9, eur: null, price: null },
+      { key: 'export', today: 3.2, month: 96, eur: -7.68, price: 0.08 },
+    ];
+  });
+  const table = render(p, 'meters').match(/<table class="mc-parts">.*?<\/table>/s)[0];
+  assert.equal((table.match(/<tr>/g) || []).length, 4);
+  assert.match(table, /Home meter.*€0\.2845\/kWh.*271 kWh.*€77\.21/s);
+  assert.match(table, /Controllable loads.*165 kWh<\/td><td><b>–/s);
+  assert.match(table, /€0\.0800\/kWh/);
+  assert.doesNotMatch(table, /undefined|null|NaN/);
+});

@@ -418,6 +418,10 @@
   "after_home": "napenergia a ház után",
   "home_meter": "A ház mérője",
   "home_meter_hint": "Ezt a mérőt nem olvassuk le: a ház vásárlása a hálózati mérő értéke, levonva belőle a kettő közötti fogyasztók vételezését.",
+  "grid_meter": "Hálózati mérő",
+  "after_meter": "Vezérelhető fogyasztók",
+  "after_meter_hint": "Ezt a mérőt nem olvassuk le: e fogyasztók vásárlása a hálózati mérő által mért érték, levonva belőle a ház vásárlását.",
+  "inside": "Eszközök itt: {name}",
   "threshold": "küszöb",
   "tilt": "Dőlésszög",
   "today": "ma",
@@ -737,6 +741,7 @@
     "learning_solar": "A félóránként eladott energia rögzítése a 2.0-s verziótól indul: {d} nap / {n}."
   },
   "mt": {
+    "by_meter": "Mérőnként",
     "energy_cost": "Költség alapdíj nélkül",
     "per_person": "Személyenként",
     "litres_day": "{v} L/nap",

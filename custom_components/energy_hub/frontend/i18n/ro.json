@@ -418,6 +418,10 @@
   "after_home": "solar după casă",
   "home_meter": "Contorul casei",
   "home_meter_hint": "Acest contor nu este citit: ce a cumpărat casa este valoarea contorului de rețea minus ce au luat consumatorii dintre cele două.",
+  "grid_meter": "Contorul rețelei",
+  "after_meter": "Consumatori controlabili",
+  "after_meter_hint": "Acest contor nu este citit: ce au cumpărat acești consumatori este ce numără contorul rețelei, minus ce a cumpărat casa.",
+  "inside": "Aparate incluse în {name}",
   "threshold": "prag",
   "tilt": "Înclinare",
   "today": "azi",
@@ -737,6 +741,7 @@
     "learning_solar": "Ce vindeți în fiecare jumătate de oră se înregistrează din versiunea 2.0: {d} zile din {n}."
   },
   "mt": {
+    "by_meter": "Pe contor",
     "energy_cost": "Cost, fără abonament",
     "per_person": "Pe persoană",
     "litres_day": "{v} L/zi",

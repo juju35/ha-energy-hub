@@ -418,6 +418,10 @@
   "after_home": "solar depois da casa",
   "home_meter": "Contador da casa",
   "home_meter_hint": "Este contador não é lido: o que a casa comprou é o que o contador da rede conta, menos o que os consumidores entre os dois consumiram dela.",
+  "grid_meter": "Contador da rede",
+  "after_meter": "Cargas controláveis",
+  "after_meter_hint": "Este contador não é lido: o que estes consumidores compraram é o que conta o contador da rede, menos o que a casa comprou.",
+  "inside": "Aparelhos incluídos em {name}",
   "threshold": "limiar",
   "tilt": "Inclinação",
   "today": "hoje",
@@ -737,6 +741,7 @@
     "learning_solar": "O que vende em cada meia hora é registado desde a versão 2.0: {d} dias de {n}."
   },
   "mt": {
+    "by_meter": "Por contador",
     "energy_cost": "Custo, sem termo fixo",
     "per_person": "Por pessoa",
     "litres_day": "{v} L/dia",

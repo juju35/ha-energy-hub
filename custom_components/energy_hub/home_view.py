@@ -310,6 +310,28 @@ def _standby(history: History, inst: Installation, today: date, avg_price: float
 
 
 # ---- ranking
+def _drawn(records: list[dict[str, Any]], group: str, key: str) -> list[float]:
+    """What a device drew over these days: [kWh, kWh not from the grid, EUR]."""
+    values = [d[group][key] for d in records if key in (d.get(group) or {})]
+    return [sum(v[i] for v in values if len(v) > i) for i in range(3)]
+
+
+def _inside(
+    records: list[dict[str, Any]], inst: Installation, parent: str, price: float | None
+) -> list[dict[str, Any]]:
+    """The devices counted inside a consumer, largest first; their kWh from the grid at its mean ``price``."""
+    rows = []
+    for c in inst.sub_consumers:
+        if c.parent != parent:
+            continue
+        kwh, solar, _ = _drawn(records, "sub_consumers", c.key)
+        if kwh >= 0.01:
+            bought = max(kwh - solar, 0.0)
+            eur = bought * price if price is not None else 0.0 if bought < 0.01 else None
+            rows.append({"name": c.name, "kwh": _r(kwh), "solar_share": _r(solar / kwh, 3), "eur": _r(eur)})
+    return sorted(rows, key=lambda r: -r["kwh"])
+
+
 def _ranking(
     records: list[dict[str, Any]],
     inst: Installation,
@@ -325,13 +347,17 @@ def _ranking(
     total_eur = sum(day_eur(d, cfg, known) or 0.0 for d in records) if known else None
     rows = []
 
-    def add(key: str, kind: str, kwh: float, eur: float | None, name: str | None = None) -> None:
+    def add(key: str, kind: str, kwh: float, eur: float | None, name: str | None = None, **more: Any) -> None:
         if kwh >= 0.01:
-            rows.append({"key": key, "name": name, "kind": kind, "kwh": kwh, "eur": eur if known else None})
+            rows.append({"key": key, "name": name, "kind": kind, "kwh": kwh, "eur": eur if known else None, **more})
 
     for c in inst.consumers:
-        values = [d["consumers"][c.key] for d in records if c.key in (d.get("consumers") or {})]
-        add(c.key, c.kind, sum(v[0] for v in values), sum(v[2] for v in values), c.name)
+        kwh, solar, eur = _drawn(records, "consumers", c.key)
+        # The share of what did not come from the grid, and the devices counted inside it.
+        more: dict[str, Any] = {"solar_share": _r(solar / kwh, 3)} if kwh >= 0.01 else {}
+        if inside := _inside(records, inst, c.key, eur / (kwh - solar) if known and kwh - solar > 0.01 else None):
+            more["inside"] = inside
+        add(c.key, c.kind, kwh, eur, c.name, **more)
     measured = sum(r["kwh"] for r in rows)
     # The meter may be silent while the appliances are measured: they are then all that is known.
     total = max(total, measured)
@@ -453,6 +479,44 @@ def _meter_day(history: History, kind: str, key: str) -> float | None:
     return meter_used(history, kind, key)
 
 
+def _meters_in_a_row(
+    history: History, inst: Installation, cfg: HubConfig, known: bool, today: date, month: list[str]
+) -> list[dict[str, Any]]:
+    """With two meters in a row (#154, #160): what the home bought, what the consumers between the meters bought, and
+    what was sold, each at its own price. Neither is read: the grid's meter counts them all."""
+    after = [c.key for c in inst.consumers if c.solar_after_home]
+    if not after:
+        return []
+    apart = [c.key for c in inst.consumers if c.separate_meter]
+
+    def of(keys: list[str]) -> dict[str, tuple[float, float]]:
+        records = [history.days[k] for k in keys if k in history.days]
+
+        def bought(names: list[str]) -> tuple[float, float]:
+            drawn = [_drawn(records, "consumers", name) for name in names]
+            return sum(max(kwh - solar, 0.0) for kwh, solar, _ in drawn), sum(eur for *_, eur in drawn)
+
+        loads, others = bought(after), bought(apart)
+        total = sum(d.get("import", 0.0) for d in records), sum(day_eur(d, cfg, known) or 0.0 for d in records)
+        return {
+            "home": (max(total[0] - loads[0] - others[0], 0.0), max(total[1] - loads[1] - others[1], 0.0)),
+            "after": loads,
+            "export": (
+                sum(d.get("export", 0.0) for d in records),
+                0.0 - sum(views.export_value(d, cfg.export_price) for d in records),
+            ),
+        }
+
+    day, whole = of([today.isoformat()]), of(month)
+    rows = []
+    for key, (kwh, cost) in whole.items():
+        # What is sold has a price of its own, known without the contract's.
+        eur = cost if known or key == "export" else None
+        price = abs(eur) / kwh if eur is not None and kwh >= 0.01 else None
+        rows.append({"key": key, "today": _r(day[key][0]), "month": _r(kwh), "eur": _r(eur), "price": _r(price, 4)})
+    return rows
+
+
 def _meters(
     history: History,
     inst: Installation,
@@ -497,6 +561,8 @@ def _meters(
                 "age": ages.get(entity_id or ""),
             }
         )
+        if kind == "electricity" and (parts := _meters_in_a_row(history, inst, cfg, known, today, month)):
+            out[-1]["parts"] = parts
         if kind != "electricity" and (totals := household.supplier_totals(inst, reading, kind)):
             out[-1]["supplier"] = totals
     return out

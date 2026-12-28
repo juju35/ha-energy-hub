@@ -418,6 +418,10 @@
   "after_home": "solare dopo la casa",
   "home_meter": "Contatore di casa",
   "home_meter_hint": "Questo contatore non viene letto: ciò che la casa ha comprato è il valore del contatore di rete meno il prelievo dei consumatori tra i due.",
+  "grid_meter": "Contatore di rete",
+  "after_meter": "Carichi controllabili",
+  "after_meter_hint": "Questo contatore non viene letto: ciò che questi consumatori hanno acquistato è quanto conta il contatore di rete, meno quanto acquistato dalla casa.",
+  "inside": "Dispositivi compresi in {name}",
   "threshold": "soglia",
   "tilt": "Inclinazione",
   "today": "oggi",
@@ -737,6 +741,7 @@
     "learning_solar": "Ciò che vendete in ogni mezz'ora è registrato dalla versione 2.0: {d} giorni su {n}."
   },
   "mt": {
+    "by_meter": "Per contatore",
     "energy_cost": "Costo, senza quota fissa",
     "per_person": "A persona",
     "litres_day": "{v} L/giorno",

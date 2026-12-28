@@ -418,6 +418,10 @@
   "after_home": "sol efter hjemmet",
   "home_meter": "Husets måler",
   "home_meter_hint": "Denne måler aflæses ikke: det, hjemmet har købt, er netmålerens tal minus det, forbrugerne mellem de to har trukket.",
+  "grid_meter": "Netmåler",
+  "after_meter": "Styrbare forbrugere",
+  "after_meter_hint": "Denne måler aflæses ikke: det, disse forbrugere har købt, er det, netmåleren tæller, minus det, huset har købt.",
+  "inside": "Apparater i {name}",
   "threshold": "grænse",
   "tilt": "Hældning",
   "today": "i dag",
@@ -737,6 +741,7 @@
     "learning_solar": "Hvad du sælger i hver halve time, registreres siden version 2.0: {d} dage af {n}."
   },
   "mt": {
+    "by_meter": "Pr. måler",
     "energy_cost": "Pris uden abonnement",
     "per_person": "Pr. person",
     "litres_day": "{v} L/dag",

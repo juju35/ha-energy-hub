@@ -418,6 +418,10 @@
   "after_home": "energia słoneczna po domu",
   "home_meter": "Licznik domu",
   "home_meter_hint": "Ten licznik nie jest odczytywany: zakup domu to wskazanie licznika sieciowego pomniejszone o pobór odbiorników między nimi.",
+  "grid_meter": "Licznik sieciowy",
+  "after_meter": "Odbiorniki sterowalne",
+  "after_meter_hint": "Ten licznik nie jest odczytywany: zakup tych odbiorników to wskazanie licznika sieciowego pomniejszone o zakup domu.",
+  "inside": "Urządzenia w {name}",
   "threshold": "próg",
   "tilt": "Nachylenie",
   "today": "dziś",
@@ -737,6 +741,7 @@
     "learning_solar": "To, co sprzedajesz w każdej półgodzinie, jest zapisywane od wersji 2.0: {d} dni z {n}."
   },
   "mt": {
+    "by_meter": "Według licznika",
     "energy_cost": "Koszt bez abonamentu",
     "per_person": "Na osobę",
     "litres_day": "{v} L/dzień",
