@@ -372,7 +372,7 @@ export function ehDeviceList(p) {
     const [colour, icon] = ehOverviewBadge(c);
     return `<div class="ui-load"><span class="pa" style="${ehTint(colour)}">${ehIcon(icon, 19)}</span><div><b>${ehEsc(c.name)}</b>${ehStrip((c.kwh || 0) / max, colour)}</div><div class="ui-reading"><b>${ehEsc(p._kwh(c.kwh))}</b><div class="hint">${ehEsc(p._kw2(c.kw))}</div></div></div>`;
   });
-  return p._box(p._t('mc.title'), p._t('periods.today'), lines.join(''));
+  return p._box(p._t('ui.day_box'), p._t('periods.today'), lines.join(''));
 }
 
 // Keep gaps in the five-minute measurements visible, even on the compact profile.

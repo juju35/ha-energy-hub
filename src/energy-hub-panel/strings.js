@@ -4,7 +4,7 @@ export const EH_LANGS = ['fr', 'de', 'es', 'it', 'nl', 'pt', 'pl', 'sr', 'sr-Lat
 
 export const EH_I18N = {
   en: {
-    ui: { compact: 'Compact view', detailed: 'Detailed flow', all_devices: 'All devices ({n})', fewer_devices: 'Fewer devices', refresh: 'Refresh', panel: 'panel', best_panel: 'Best panel today', waiting_sun: 'Waiting for solar production', stored: 'Stored energy', above_reserve: 'Available above the reserve', at_reserve: 'At the reserve', available: '{a}/{b} available', assigned: '{a}/{b} assigned', duration: 'Duration', same_days: 'same days', readings: 'Sum of the readings', gap: 'Difference', estimated_cost: 'Estimated cost', rolling: 'Rolling periods', days: '{n} d' },
+    ui: { compact: 'Compact view', detailed: 'Detailed flow', all_devices: 'All devices ({n})', fewer_devices: 'Fewer devices', day_box: 'Machines', refresh: 'Refresh', panel: 'panel', best_panel: 'Best panel today', waiting_sun: 'Waiting for solar production', stored: 'Stored energy', above_reserve: 'Available above the reserve', at_reserve: 'At the reserve', available: '{a}/{b} available', assigned: '{a}/{b} assigned', duration: 'Duration', same_days: 'same days', readings: 'Sum of the readings', gap: 'Difference', estimated_cost: 'Estimated cost', rolling: 'Rolling periods', days: '{n} d' },
     title: 'Energy',
     tabs: { overview: 'Overview', production: 'Production', batteries: 'Batteries', losses: 'Losses', finances: 'Finances', consumption: 'Consumption', budget: 'Budget', meters: 'Meters', heating: 'Heating', planner: 'Planner', usages: 'Uses', settings: 'Settings' },
     demo: 'Demo',
