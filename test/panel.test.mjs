@@ -251,12 +251,20 @@ test('Settings, Tariffs: a price held by an entity shows its value and the entit
   const p = panel('en', data);
   p._sub = 'tariffs';
   p._settings = { ...p._settings, tariff: { import: 0.32, export: 0.08, import_entity: 'input_number.house_price', export_entity: 'input_number.feed_in' } };
+  data.finances.flat_prices = { import: 0.32, export: 0.08 };
   const html = p._settingsTab();
   assert.match(html, /€0\.0800 \/kWh <code>input_number\.feed_in<\/code>/);
   assert.match(html, /EV charger<\/td><td>€0\.1848 \/kWh <code>input_number\.wallbox_price<\/code>/);
   const yaml = p._snips.join('\n');
   assert.match(yaml, /import: input_number\.house_price\n\s+export: input_number\.feed_in/);
   assert.match(yaml, /import_price: input_number\.wallbox_price/);
+  // The helper changes: the next snapshot brings its value, the settings are not read again
+  p._data.finances.flat_prices = { import: 0.41, export: 0.02 };
+  assert.match(p._settingsTab(), /€0\.0200 \/kWh <code>input_number\.feed_in<\/code>/);
+  // Under a contract the flat price is hidden, unless that contract has no price for the power subscribed
+  assert.doesNotMatch(p._settingsTab(), /<code>input_number\.house_price<\/code>/);
+  p._settings.tariff.flat = true;
+  assert.match(p._settingsTab(), /€0\.4100 \/kWh <code>input_number\.house_price<\/code>/);
 });
 
 test('the production tab lists every declared string, with its friendly name', () => {
@@ -733,7 +741,7 @@ test('today chart: a readout under the chart, a slider for touch and keyboard (#
   const { slots } = p._curveMeta;
   // Without interaction the readout shows the latest bucket; no floating tooltip any more
   assert.doesNotMatch(html, /class="tip"/);
-  assert.match(html, new RegExp(`<div class="readout"><b>${p._time(slots.at(-1))}</b><span class="ro" style="border-color:#BA7517">Production <strong>`));
+  assert.match(html, new RegExp(`<div class="readout today"><b>${p._time(slots.at(-1))}</b><span class="ro" style="border-color:#BA7517">Production <strong>`));
   assert.match(html, /role="slider"[^>]*aria-valuemin="0" aria-valuemax="(\d+)" aria-valuenow="\1"/);
   assert.match(html, /Hover, tap or drag across the chart/);
   const { on, attrs, hov, out, x } = fakeChart(p);

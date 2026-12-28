@@ -279,6 +279,8 @@ class History:
     # When each index was read, and what was used over the days it was not, shared between them: {kind: {day: used}}.
     indexes_at: dict[str, float] = field(default_factory=dict)
     meter_gaps: dict[str, dict[str, float]] = field(default_factory=dict)
+    # The last price each price entity gave, for the restarts it answers late after (#151).
+    prices: dict[str, float] = field(default_factory=dict)
     # The alerts told: {alert: [when it was told, when it was last there]}.
     told: dict[str, list[float]] = field(default_factory=dict)
     _open: dict[str, Any] | None = None
@@ -302,6 +304,7 @@ class History:
                 "meter_costs": self.meter_costs,
                 "indexes_at": self.indexes_at,
                 "meter_gaps": self.meter_gaps,
+                "prices": self.prices,
                 "told": self.told,
             }
         )
@@ -323,6 +326,7 @@ class History:
             meter_costs=data.get("meter_costs", {}),
             indexes_at=data.get("indexes_at", {}),
             meter_gaps=data.get("meter_gaps", {}),
+            prices=data.get("prices", {}),
             told=data.get("told", {}),
         )
 
@@ -404,6 +408,8 @@ class History:
         record = self.day(local.date())
         last = self._last
         self._last = reading
+        if reading.import_price is not None and (last is None or last.import_price is None):
+            self._value_unpriced(reading.import_price)
         dt = reading.t - last.t if last else 0.0
         if 0 < dt <= 900:
             h = dt / 3600
@@ -446,6 +452,12 @@ class History:
                 if pv is not None:
                     self_kw = max(pv - max(-(grid or 0.0), 0.0), 0.0)
                     record["self_eur"] = record.get("self_eur", 0.0) + self_kw * h * price
+            else:
+                # The price entity has not answered yet: kept, to be valued at the first price it gives.
+                waiting = record.setdefault("unpriced", {"import_eur": 0.0, "load_eur": 0.0, "self_eur": 0.0})
+                waiting["import_eur"] += max(grid or 0.0, 0.0) * h
+                waiting["load_eur"] += (load or 0.0) * h
+                waiting["self_eur"] += max((pv or 0.0) - max(-(grid or 0.0), 0.0), 0.0) * h
             if export_price is not None and grid is not None:
                 # Exported kWh are valued at the price of their half hour when it was known.
                 exported = max(-grid, 0.0) * h
@@ -614,11 +626,17 @@ class History:
             if c.separate_meter:
                 record["import_eur"] = record.get("import_eur", 0.0) + drawn * own
                 record["load_eur"] = record.get("load_eur", 0.0) + kw * h * (own - base)
-            elif c.price is not None:
+            elif c.price is not None and price is not None:
                 # Same meter, own price: its kWh from the grid, and those the sun spared it, at its price.
                 record["import_eur"] = record.get("import_eur", 0.0) + drawn * (own - base)
                 record["load_eur"] = record.get("load_eur", 0.0) + kw * h * (own - base)
                 record["self_eur"] = record.get("self_eur", 0.0) + solar * h * (own - base)
+
+    def _value_unpriced(self, price: float) -> None:
+        """The energy counted while the price was unknown, valued now that there is one."""
+        for record in list(self.days.values()):
+            for name, kwh in record.pop("unpriced", {}).items():
+                record[name] = record.get(name, 0.0) + kwh * price
 
     @staticmethod
     def _sub_consumers(

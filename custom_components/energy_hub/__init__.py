@@ -24,7 +24,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dis
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.typing import ConfigType
 
-from . import household
+from . import household, views
 from .actions import async_setup_actions
 from .config import HOUSEHOLD_SCHEMA, INSTALLATION_SCHEMA, ROLES, YAML_SCHEMA, entity_ids, parse
 from .const import (
@@ -637,6 +637,8 @@ def settings_payload(
             "import": None if cfg.import_entity and not cfg.import_price_set else cfg.import_price,
             "export": cfg.export_price,
             "currency": cfg.currency,
+            # A contract without a price in the grid (a power it is not sold at): the flat price applies.
+            **({"flat": True} if views.contract(cfg, inst)["contract"] and not views.contract_offer(cfg, inst) else {}),
             # The entities that hold these prices, when they are not numbers.
             **({"import_entity": cfg.import_entity} if cfg.import_entity else {}),
             **({"export_entity": cfg.export_entity} if cfg.export_entity else {}),

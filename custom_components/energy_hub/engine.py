@@ -779,6 +779,17 @@ def build_snapshot(
             "export_price": (
                 _r(reading.export_price, 4) if reading and reading.export_price is not None else cfg.export_price
             ),
+            # The flat prices of now, when entities hold them: the settings are only read once (#151).
+            **(
+                {
+                    "flat_prices": {
+                        "import": _r(cfg.import_price, 4) if cfg.import_price_set or not cfg.import_entity else None,
+                        "export": _r(cfg.export_price, 4),
+                    }
+                }
+                if cfg.import_entity or cfg.export_entity
+                else {}
+            ),
             "comparator": comparator,
             "inverter_replacement_cost": cfg.inverter_replacement_cost,
             "inverter_lifetime_years": cfg.inverter_lifetime_years,

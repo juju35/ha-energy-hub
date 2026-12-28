@@ -16,7 +16,7 @@ from functools import partial
 from typing import Any
 
 from homeassistant.const import UnitOfApparentPower, UnitOfEnergy, UnitOfPower, UnitOfVolume
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import EnergyConverter, VolumeConverter
 
@@ -209,6 +209,10 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
                 k: _volume_factor(hass, ids[f"meter:{k}"][0]) for k in ("water", "gas") if f"meter:{k}" in ids
             },
         )
+        if (factor := price_factor(hass.states.get(ids["export_price"][0])) if "export_price" in ids else 1.0) != 1.0:
+            for hour in hours.values():
+                if hour.export_price is not None:
+                    hour.export_price *= factor
         grid_expected = any(k in ids for k in ("import", "export", "grid_power"))
         records = recorder_days(
             hours, dt_util.get_default_time_zone(), grid_expected=grid_expected, solar_expected=solar
@@ -217,6 +221,14 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
         _LOGGER.info("Energy Hub: %s past days rebuilt from the recorder's statistics (since %s)", written, first)
     history.rebuilt = {"at": now.isoformat(), "start": first.isoformat(), "days": written, "solar": solar}
     return written
+
+
+def price_factor(state: State | None) -> float:
+    """What a price's unit is multiplied by to be in the currency per kWh: cents (ct/kWh, öre/kWh, p/kWh…), MWh."""
+    unit = str((state.attributes.get("unit_of_measurement") if state else None) or "").lower().replace(" ", "")
+    money, _, energy = unit.partition("/")
+    cents = money in ("ct", "c", "¢", "cent", "cents", "öre", "øre", "p")
+    return (0.01 if cents else 1.0) * (0.001 if energy == "mwh" else 1.0)
 
 
 def _volume_factor(hass: HomeAssistant, entity_id: str) -> float:

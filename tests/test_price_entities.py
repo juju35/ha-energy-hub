@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 import voluptuous as vol
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.energy_hub import settings_yaml
+from custom_components.energy_hub import settings_payload, settings_yaml
 from custom_components.energy_hub.config import parse
 from custom_components.energy_hub.const import DOMAIN
 from custom_components.energy_hub.coordinator import EnergyHubCoordinator
+from custom_components.energy_hub.history import ConsumerReading, History, Reading
 from custom_components.energy_hub.sources import Installation, _apply_yaml
 
 HOUSE, FEED_IN, HEAT_PUMP = "input_number.house_price", "input_number.feed_in_price", "input_number.heat_pump_price"
@@ -102,3 +105,67 @@ async def test_the_yaml_to_copy_keeps_the_entities(hass: HomeAssistant) -> None:
     text = settings_yaml(coordinator.cfg, coordinator.installation)
     for line in (f"import: {HOUSE}", f"export: {FEED_IN}", f"import_price: {HEAT_PUMP}", "import_price: 0.3"):
         assert line in text
+
+
+async def test_a_negative_price_and_a_price_in_cents(hass: HomeAssistant) -> None:
+    coordinator = _coordinator(hass, YAML)
+    for entity_id in (HOUSE, FEED_IN, HEAT_PUMP):
+        hass.states.async_set(entity_id, "-0.05")
+    reading, _ = coordinator._read(dt_util.now())
+    assert (reading.import_price, reading.export_price, reading.consumers["heat_pump"].price) == (-0.05, -0.05, -0.05)
+    for entity_id, price, unit in (
+        (HOUSE, "32.5", "ct/kWh"),
+        (FEED_IN, "80", "EUR/MWh"),
+        (HEAT_PUMP, "0.24", "EUR/kWh"),
+    ):
+        hass.states.async_set(entity_id, price, {"unit_of_measurement": unit})
+    reading, _ = coordinator._read(dt_util.now())
+    assert (reading.import_price, reading.export_price, reading.consumers["heat_pump"].price) == (0.325, 0.08, 0.24)
+
+
+async def test_the_last_price_survives_a_restart(hass: HomeAssistant) -> None:
+    before = _coordinator(hass, YAML)
+    hass.states.async_set(HOUSE, "0.32")
+    hass.states.async_set(HEAT_PUMP, "0.24")
+    before._read(dt_util.now())
+    after = _coordinator(hass, YAML)
+    after.history = History.from_json(before.history.to_json())
+    hass.states.async_set(HOUSE, "unavailable")
+    hass.states.async_set(HEAT_PUMP, "unavailable")
+    reading, _ = after._read(dt_util.now())
+    assert (reading.import_price, reading.consumers["heat_pump"].price) == (0.32, 0.24)
+
+
+def test_the_energy_counted_before_the_first_price_is_valued_by_it() -> None:
+    history, start = History(), datetime(2026, 7, 17, 12, tzinfo=UTC)
+    for i in range(121):
+        now = start + timedelta(seconds=30 * i)
+        price = None if i < 60 else 0.3
+        history.add(
+            Reading(
+                t=now.timestamp(),
+                pv_kw=1,
+                load_kw=3,
+                grid_kw=2,
+                import_price=price,
+                consumers={"hp": ConsumerReading(1.0, 0.3)},
+            ),
+            now,
+        )
+        if i == 30:
+            # No amount yet: such a day is not taken for one that cost nothing.
+            assert "import_eur" not in history.days["2026-07-17"]
+    day = history.days["2026-07-17"]
+    assert (day["import_eur"], day["load_eur"], day["self_eur"]) == pytest.approx((0.6, 0.9, 0.3))
+    assert "unpriced" not in day
+
+
+async def test_the_settings_say_when_the_flat_price_applies(hass: HomeAssistant) -> None:
+    def tariff(raw: dict) -> dict:
+        coordinator = _coordinator(hass, {"tariff": raw})
+        payload = settings_payload(coordinator.cfg, coordinator.installation, yaml_configured=True, show_panel=True)
+        return payload["tariff"]
+
+    assert tariff({"import": HOUSE, "contract": "base", "kva": 35})["flat"] is True
+    assert "flat" not in tariff({"import": 0.3, "contract": "base", "kva": 6})
+    assert "flat" not in tariff({"import": 0.3})

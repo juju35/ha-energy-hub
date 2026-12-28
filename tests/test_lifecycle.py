@@ -41,6 +41,8 @@ async def test_the_options_screens_keep_what_the_panel_set(hass: HomeAssistant) 
     assert {k: result["data"].get(k) for k in panel} == panel
     # An emptied box still forgets its list
     assert "strings" not in result["data"]
+    # The entry reloads with the new options: let it, or its timer outlives the test.
+    await hass.async_block_till_done()
 
 
 async def test_an_open_panel_follows_a_reload(hass: HomeAssistant, hass_ws_client) -> None:

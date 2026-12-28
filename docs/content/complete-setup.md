@@ -98,7 +98,7 @@ energy_hub:
 ```
 
 > [!NOTE]
-> Give the price in your currency per kWh, not in cents: `0.32`, not `32`. While the entity does not answer, its last price is used. What was counted before a change keeps the price of its time.
+> Give the price in your currency per kWh: `0.32`. In cents, write it in the unit of the helper (`ct/kWh`) and Energy Hub converts it. While the entity does not answer, its last price is used. The energy Energy Hub counted keeps the price of its moment; the days rebuilt from the recorder's statistics, which hold no price, follow the current one.
 
 For an EDF contract without Tarif EDF, add `contract:` (`base`, `hphc`, `tempo`, `ejp`, `zen_weekend`, `zen_weekend_hc` or `zen_flex`), `kva:` and, for off-peak hours, `offpeak: "22:00-06:00"`. Your current settings show in **Settings → Tariffs**.
 

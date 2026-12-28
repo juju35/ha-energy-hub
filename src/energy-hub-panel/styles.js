@@ -144,6 +144,7 @@ main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-dir
 .curve .hit{cursor:crosshair;touch-action:pan-y;outline:none}
 .curve .hit:focus-visible{stroke:var(--primary-color,#03a9f4);stroke-width:1.5}
 .readout{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:var(--secondary-background-color);border-radius:8px;padding:6px 10px;margin:4px 0;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.readout.today{box-sizing:border-box;min-height:60px;align-content:flex-start}
 .readout b{font-weight:500}
 .readout .ro{border-left:2px solid var(--divider-color);padding-left:6px;color:var(--secondary-text-color)}
 .readout strong{font-weight:500;color:var(--primary-text-color);white-space:nowrap}

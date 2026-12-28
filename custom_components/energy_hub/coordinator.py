@@ -108,6 +108,12 @@ def _number(state: State | None) -> float | None:
     return value if math.isfinite(value) else None
 
 
+def price_per_kwh(state: State | None) -> float | None:
+    """The price an entity holds, in the currency per kWh; a tariff that follows the market can be negative."""
+    price = _number(state)
+    return None if price is None else round(price * recorder_history.price_factor(state), 6)
+
+
 def _finite(value: Any) -> float | None:
     """The number an attribute of another integration gives; None for a text, NaN or nothing."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -263,8 +269,6 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_t: float | None = None
         # Last change of energy per consumer known by its energy only: {key: (changed at, kWh, kW, interval s)}.
         self._energy_seen: dict[str, tuple[float, float, float | None, float | None]] = {}
-        # The last price each price entity gave.
-        self._held_prices: dict[str, float] = {}
         # Since when each entity in use has had no usable value: {entity_id: timestamp}.
         self._down_since: dict[str, float] = {}
         self.reading: Reading | None = None
@@ -921,8 +925,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _follow_prices(self) -> None:
         """The prices held by an entity (a helper, a sensor): its value replaces the number the YAML would give, and
-        the last one stays while it does not answer (#151)."""
-        get, cfg = self.hass.states.get, self.cfg
+        the last one stays while it does not answer, a restart included (#151)."""
+        get, cfg, held = self.hass.states.get, self.cfg, self.history.prices
         for holder, attr, entity_id in (
             (cfg, "import_price", cfg.import_entity),
             (cfg, "export_price", cfg.export_entity),
@@ -930,11 +934,11 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         ):
             if not entity_id:
                 continue
-            if (price := _number(get(entity_id))) is not None and price >= 0:
-                self._held_prices[entity_id] = price
-            if entity_id in self._held_prices:
-                setattr(holder, attr, self._held_prices[entity_id])
-        if cfg.import_entity in self._held_prices:
+            if (price := price_per_kwh(get(entity_id))) is not None:
+                held[entity_id] = price
+            if entity_id in held:
+                setattr(holder, attr, held[entity_id])
+        if cfg.import_entity in held:
             cfg.import_price_set = True
 
     def _consumers(self, sources: list[ConsumerSource], t: float) -> dict[str, ConsumerReading]:
@@ -1011,7 +1015,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """
         if not role_entities(self.installation, "export_price"):
             return None
-        if (price := _number(self._role_state("export_price"))) is not None:
+        if (price := price_per_kwh(self._role_state("export_price"))) is not None:
             return price
         return self.cfg.export_price
 
