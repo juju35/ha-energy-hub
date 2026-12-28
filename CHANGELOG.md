@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 - 2026-12-28
 
 ### Features
 - **Energy flow**: the devices counted inside a large consumer in the Energy dashboard (a dishwasher behind a sub-panel) are drawn under it, the four largest first (#136).
@@ -9,6 +9,17 @@
 ### Fixes
 - The tabs start at the left edge and follow the colours of the theme again, and every tab with sub-tabs (**Finances**, **Budget**, **Uses**, **Settings**) shows them the same way: a row of pills with their icon, above the cards, in the same place on each view.
 - **Settings**: the sub-tabs stay at the top on **Modules** too, instead of moving to the bottom of the page.
+- **Surplus sharing**: no device is turned on while the grid meter is unavailable, and the least important one is turned off first.
+- **Shading**: the depth of a shadow is measured instead of being capped at 20 %, and the count of days learnt is that of the clear days.
+- **Tempo**: public holidays no longer count as possible red days, and the offers whose subscription is unknown come last in the comparator.
+- **Uses**: a large draw of water after a quiet period is no longer missed, and a cycle goes on when its plug is unavailable for a moment.
+- The solar position in the afternoon is right in the western hemisphere, and panels without an azimuth face north in the southern one.
+- The daily counters are declared as increasing totals, and the forecast ones no longer ask for statistics.
+- A sensor that answers is preferred to one restored as unavailable by another integration.
+- **Security**: names of cells, batteries and invoices are escaped, a user who is not an administrator no longer receives the configuration, the budgets and the contracts with the settings, and `notify:` accepts only a `notify.*` target or `persistent_notification.create`.
+
+### Performance
+- The trends (soiling, degradation, shading) are computed once a day, and the integration loads its stored data at once when it starts.
 
 ## 2.3.0 - 2026-12-27
 
