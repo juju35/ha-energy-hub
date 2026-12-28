@@ -418,7 +418,9 @@ export class EnergyHubPanel extends HTMLElement {
       `<foreignObject x="${x}" y="${y}" width="180" height="62"><div xmlns="http://www.w3.org/1999/xhtml" class="node"><div class="pa" style="background:color-mix(in srgb, ${c} 18%, transparent);color:${c}">${ehIcon(icon, 18)}</div><div class="tt"><div class="t1">${label}</div><div class="t2">${value}</div>${sub ? `<div class="t3" style="color:color-mix(in srgb, ${c} 75%, var(--primary-text-color))">${sub}</div>` : ''}${extra}</div></div></foreignObject>`;
     const label = (x, y, kw) => (Math.abs(kw) < 0.02 ? '' : `<g><rect x="${x - 30}" y="${y - 11}" width="60" height="20" rx="10" fill="var(--card-background-color)" stroke="var(--divider-color)"/><text x="${x}" y="${y + 3}" text-anchor="middle" class="svgt">${this._kw(kw)}</text></g>`);
     const battName = items.length > 1 ? this._t('batteries_n', { n: items.length }) : this._t('battery');
-    const battState = batt > 0.05 ? this._t('charging') : batt < -0.05 ? this._t('discharging') : fleet?.soc >= 99 ? this._t('full') : this._t('idle');
+    // No battery whose power is read: unknown, not idle (#153).
+    const unread = items.length && items.every((b) => b.power_kw == null);
+    const battState = unread && !(fleet?.soc >= 99) ? '–' : batt > 0.05 ? this._t('charging') : batt < -0.05 ? this._t('discharging') : fleet?.soc >= 99 ? this._t('full') : this._t('idle');
     const full = items.length === 1 && items[0].hours_to_full != null ? this._t('full_at', { v: this._time(Date.now() / 1000 + items[0].hours_to_full * 3600) }) : '';
     // The energy of the day beside each live power (#54): produced, consumed, and bought / sold for the grid.
     const T = d.today || {};

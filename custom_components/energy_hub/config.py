@@ -284,28 +284,42 @@ def _roles(values: dict[str, Any]) -> dict[str, list[str]]:
     return {role: ids for role, value in values.items() if (ids := entity_ids(value))}
 
 
-BATTERY_SCHEMA = vol.Schema(
-    {
-        vol.Optional("name"): cv.string,
-        vol.Optional("soc"): cv.entity_id,
-        vol.Optional("power"): cv.entity_id,
-        vol.Optional("power_sign", default="charge_positive"): vol.In(["charge_positive", "discharge_positive"]),
-        vol.Optional("capacity_kwh"): vol.All(vol.Coerce(float), vol.Range(min=0.1)),
-        # The usable capacity read from a sensor (kWh, Wh or MWh), when the battery reports it; capacity_kwh wins.
-        vol.Optional("capacity"): cv.entity_id,
-        # The energy left in the battery (kWh, Wh): divided by the SoC it gives the capacity when nothing reports it.
-        vol.Optional("remaining_energy"): cv.entity_id,
-        vol.Optional("reserve", default=10): vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
-        vol.Optional("soh"): cv.entity_id,
-        vol.Optional("cycles"): cv.entity_id,
-        vol.Optional("temperature"): cv.entity_id,
-        vol.Optional("cells"): cv.string,
-        vol.Optional("cell_temperatures"): cv.string,
-        vol.Optional("cells_per_module"): vol.All(vol.Coerce(int), vol.Range(min=1)),
-        # Where the battery sits: on the inverter's DC bus (hybrid inverter) or on the AC side. Unset: guessed from
-        # the integration that provides it (#47).
-        vol.Optional("coupling"): vol.In(["dc", "ac"]),
-    }
+def _both_powers(value: dict[str, Any]) -> dict[str, Any]:
+    if ("charge_power" in value) != ("discharge_power" in value):
+        raise vol.Invalid("charge_power and discharge_power go together")
+    if "charge_power" in value and "power" in value:
+        raise vol.Invalid("give either power, or charge_power and discharge_power")
+    return value
+
+
+BATTERY_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Optional("name"): cv.string,
+            vol.Optional("soc"): cv.entity_id,
+            vol.Optional("power"): cv.entity_id,
+            # Two sensors instead of one signed power: what goes in, and what comes out (#153).
+            vol.Optional("charge_power"): cv.entity_id,
+            vol.Optional("discharge_power"): cv.entity_id,
+            vol.Optional("power_sign", default="charge_positive"): vol.In(["charge_positive", "discharge_positive"]),
+            vol.Optional("capacity_kwh"): vol.All(vol.Coerce(float), vol.Range(min=0.1)),
+            # The usable capacity read from a sensor (kWh, Wh or MWh), when the battery reports it; capacity_kwh wins.
+            vol.Optional("capacity"): cv.entity_id,
+            # The energy left in the battery (kWh, Wh): divided by the SoC it gives the capacity nothing else reports.
+            vol.Optional("remaining_energy"): cv.entity_id,
+            vol.Optional("reserve", default=10): vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+            vol.Optional("soh"): cv.entity_id,
+            vol.Optional("cycles"): cv.entity_id,
+            vol.Optional("temperature"): cv.entity_id,
+            vol.Optional("cells"): cv.string,
+            vol.Optional("cell_temperatures"): cv.string,
+            vol.Optional("cells_per_module"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+            # Where the battery sits: on the inverter's DC bus (hybrid inverter) or on the AC side. Unset: guessed from
+            # the integration that provides it (#47).
+            vol.Optional("coupling"): vol.In(["dc", "ac"]),
+        }
+    ),
+    _both_powers,
 )
 
 CONSUMER_KINDS = ("ev_charger", "heat_pump", "heating", "climate", "water_heater", "other")
@@ -482,6 +496,8 @@ class BatteryConfig:
     soc: str | None = None
     power: str | None = None
     charge_positive: bool = True
+    charge_power: str | None = None
+    discharge_power: str | None = None
     capacity_kwh: float | None = None
     capacity: str | None = None
     remaining_energy: str | None = None
@@ -751,6 +767,8 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
                 soc=b.get("soc"),
                 power=b.get("power"),
                 charge_positive=b.get("power_sign", "charge_positive") == "charge_positive",
+                charge_power=b.get("charge_power"),
+                discharge_power=b.get("discharge_power"),
                 capacity_kwh=b.get("capacity_kwh"),
                 capacity=b.get("capacity"),
                 remaining_energy=b.get("remaining_energy"),

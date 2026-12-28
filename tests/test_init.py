@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 import voluptuous as vol
+import yaml
 from homeassistant.components import frontend
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -12,6 +13,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
 
+from custom_components.energy_hub import settings_yaml
 from custom_components.energy_hub.config import DECLARED_UNIT_SCHEMA, parse
 from custom_components.energy_hub.const import (
     CONF_ENTITIES,
@@ -787,6 +789,63 @@ async def test_fronius_split_battery_power(hass: HomeAssistant) -> None:
     hass.states.async_set("sensor.ladeleistung", "0", {"unit_of_measurement": "W"})
     hass.states.async_set("sensor.entladeleistung", "400", {"unit_of_measurement": "W"})
     assert entry.runtime_data._read(dt_util.now())[0].batteries[0].power_kw == -0.4
+
+
+@pytest.mark.parametrize(
+    ("battery", "expected"),
+    [
+        ({}, 0.5),
+        ({"charge_power": "sensor.ladeleistung", "discharge_power": "sensor.entladeleistung"}, 0.5),
+        ({"power": "sensor.akku", "power_sign": "discharge_positive"}, 0.5),
+    ],
+)
+async def test_a_fronius_battery_charged_from_the_grid(hass: HomeAssistant, battery: dict, expected: float) -> None:
+    """Whatever the YAML names, the charge is read, and the YAML to copy reads it again (#153)."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    hub = MockConfigEntry(domain="fronius")
+    hub.add_to_hass(hass)
+    for device, key, name, value in (
+        ("net", "power_battery_charge", "ladeleistung", "500"),
+        ("net", "power_battery_discharge", "entladeleistung", "0"),
+        ("net", "power_battery", "akku", "-500"),
+        ("byd", "state_of_charge", "ladezustand", "15"),
+    ):
+        owner = dr.async_get(hass).async_get_or_create(config_entry_id=hub.entry_id, identifiers={("fronius", device)})
+        er.async_get(hass).async_get_or_create(
+            "sensor", "fronius", key, suggested_object_id=name, device_id=owner.id, translation_key=key
+        )
+        hass.states.async_set(f"sensor.{name}", value, {"unit_of_measurement": "%" if device == "byd" else "W"})
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, options={"demo": False, "show_panel": False})
+    entry.add_to_hass(hass)
+    raw = {"batteries": {"house": {"soc": "sensor.ladezustand", **battery}}}
+    assert await async_setup_component(hass, DOMAIN, {DOMAIN: raw})
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    assert coordinator._read(dt_util.now())[0].batteries[0].power_kw == expected
+    copied = yaml.safe_load(settings_yaml(coordinator.cfg, coordinator.installation))["energy_hub"]
+    again = parse(copied).batteries[0]
+    source = coordinator.installation.batteries[0]
+    assert (again.power, again.charge_power, again.discharge_power, again.charge_positive) == (
+        source.power,
+        source.charge_power,
+        source.discharge_power,
+        source.charge_positive,
+    )
+
+
+@pytest.mark.parametrize(
+    "battery",
+    [
+        {"charge_power": "sensor.a"},
+        {"discharge_power": "sensor.b"},
+        {"power": "sensor.p", "charge_power": "sensor.a", "discharge_power": "sensor.b"},
+    ],
+)
+def test_the_two_powers_of_a_battery_go_together(battery: dict) -> None:
+    with pytest.raises(vol.Invalid):
+        parse({"batteries": {"house": battery}})
 
 
 async def test_a_user_kept_from_an_entity_is_refused(hass, hass_ws_client, hass_admin_user):

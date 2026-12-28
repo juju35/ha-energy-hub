@@ -289,6 +289,8 @@ energy_hub:
       soc: sensor.battery_state_of_capacity
       power: sensor.battery_charge_discharge_power
       power_sign: charge_positive # or discharge_positive
+      # charge_power: sensor.battery_charging        # instead of power, when the battery
+      # discharge_power: sensor.battery_discharging  # gives two sensors, one per direction
       capacity_kwh: 15            # fixed capacity, or read from a sensor:
       # capacity: sensor.battery_capacity           # kWh, Wh or MWh
       # remaining_energy: sensor.battery_kwh_remaining   # capacity = energy left / charge

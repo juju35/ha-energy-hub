@@ -73,7 +73,9 @@ const ehHomeFlow = (p) => {
   const homeSub = [`${p._kwh(H.today.kwh)} ${p._t('today')}`, H.eur_per_hour != null ? p._t('hv.per_hour', { v: p._eur(H.eur_per_hour) }) : ''].filter(Boolean).join(' · ');
   const gridColour = t.off == null ? EH_BLUE : t.off ? EH_OFFPEAK : EH_PEAK;
   const level = p._pct(fleet?.soc != null ? fleet.soc / 100 : null);
-  const battState = p._t(batt > 0.05 ? 'charging' : batt < -0.05 ? 'discharging' : 'idle');
+  const items = p._data.batteries.items || [];
+  const unread = items.length && items.every((b) => b.power_kw == null);
+  const battState = unread ? '–' : p._t(batt > 0.05 ? 'charging' : batt < -0.05 ? 'discharging' : 'idle');
 
   // Wide drawing
   const node = (x, y, w, icon, c, label, value, line, small) => `<foreignObject x="${x}" y="${y}" width="${w}" height="${small ? 58 : 64}"><div xmlns="http://www.w3.org/1999/xhtml" class="node ${small ? 'cnode' : ''}" title="${ehEsc(label)}"><div class="pa" style="background:color-mix(in srgb, ${c} 18%, transparent);color:${c}">${ehIcon(icon, small ? 15 : 18)}</div><div class="tt"><div class="t1">${ehEsc(label)}</div><div class="t2">${ehEsc(value)}</div>${line ? `<div class="t3 ckwh">${ehEsc(line)}</div>` : ''}</div></div></foreignObject>`;

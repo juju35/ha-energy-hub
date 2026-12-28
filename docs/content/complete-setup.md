@@ -301,6 +301,19 @@ energy_hub:
       capacity_kwh: 10                       # usable capacity
 ```
 
+Some batteries give **two sensors**, one for the charge and one for the discharge. Write both instead of `power`:
+
+```yaml
+energy_hub:
+  batteries:
+    house:
+      soc: sensor.byd_state_of_charge
+      charge_power: sensor.solarnet_power_battery_charge
+      discharge_power: sensor.solarnet_power_battery_discharge
+```
+
+A charge from the grid then shows like a charge from the sun: the battery says **Charging** with its power. When the power is not known, the battery shows a dash instead of **Idle**.
+
 To see the **cells**, add a BMS integration such as [BLE Battery Management](https://github.com/patman15/BMS_BLE-HA) and follow the suggestion to attach it, or add `cells: sensor.my_bms_cell_voltage_*`. All battery keys are in the [README](https://github.com/juju35/ha-energy-hub#yaml).
 
 ## Large consumers

@@ -267,6 +267,17 @@ test('Settings, Tariffs: a price held by an entity shows its value and the entit
   assert.match(p._settingsTab(), /€0\.4100 \/kWh <code>input_number\.house_price<\/code>/);
 });
 
+test('Overview: a battery whose power is not read is not said idle (#153)', () => {
+  const data = structuredClone(snapshot);
+  for (const b of data.batteries.items) b.power_kw = null;
+  Object.assign(data.live, { battery_kw: 0 });
+  data.batteries.fleet.soc = 15;
+  const p = panel('en', data);
+  assert.doesNotMatch(p._flow(), /Idle/);
+  data.batteries.items[0].power_kw = 0;
+  assert.match(panel('en', data)._flow(), /Idle/);
+});
+
 test('the production tab lists every declared string, with its friendly name', () => {
   const names = ['Toit sud', 'Toit nord', 'Garage', 'Balcon', 'Pergola', 'Abri bois'];
   const data = structuredClone(snapshot);

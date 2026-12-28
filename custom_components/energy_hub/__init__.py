@@ -627,6 +627,11 @@ def settings_payload(
                 "name": b.name,
                 "soc": b.soc,
                 "power": b.power,
+                **(
+                    {"charge_power": b.charge_power, "discharge_power": b.discharge_power}
+                    if b.charge_power and b.discharge_power and not b.power
+                    else {}
+                ),
                 "capacity_kwh": b.capacity_kwh,
                 "reserve": b.reserve,
                 "cells": len(b.cells),
@@ -736,6 +741,10 @@ def settings_yaml(cfg, inst) -> str:
             for attr in ("soc", "power"):
                 if getattr(b, attr):
                     lines.append(f"      {attr}: {getattr(b, attr)}")
+            if b.power and not b.charge_positive:
+                lines.append("      power_sign: discharge_positive")
+            if b.charge_power and b.discharge_power and not b.power:
+                lines += [f"      charge_power: {b.charge_power}", f"      discharge_power: {b.discharge_power}"]
             if b.capacity_kwh:
                 lines.append(f"      capacity_kwh: {b.capacity_kwh:g}")
             elif b.capacity_entity:

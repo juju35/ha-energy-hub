@@ -934,7 +934,7 @@ def _merge_battery(
     if battery is None:
         # The integration behind its sensors, not "yaml": it tells how the battery is coupled (a hybrid inverter's
         # battery declared by hand is still DC-coupled, #47).
-        platform = next((platforms[e] for e in (cfg.soc, cfg.power) if e and e in platforms), "yaml")
+        platform = next((platforms[e] for e in (cfg.soc, cfg.power, cfg.charge_power) if e and e in platforms), "yaml")
         battery = BatterySource(key=cfg.key, name=cfg.name, platform=platform)
         inst.batteries.append(battery)
     if cfg.coupling:
@@ -946,6 +946,8 @@ def _merge_battery(
             setattr(battery, attr, value)
     if cfg.power:
         battery.charge_positive = cfg.charge_positive
+    if cfg.charge_power and cfg.discharge_power:
+        battery.power, battery.charge_power, battery.discharge_power = None, cfg.charge_power, cfg.discharge_power
     if cfg.capacity_kwh:
         battery.capacity_kwh = cfg.capacity_kwh
     if cfg.capacity:
@@ -1065,15 +1067,18 @@ def _fronius_power(inst: Installation, entries: list[er.RegistryEntry]) -> None:
     for entry in entries:
         if entry.device_id and entry.translation_key in ("power_battery_charge", "power_battery_discharge"):
             by_device.setdefault(entry.device_id, {})[entry.translation_key] = entry.entity_id
-    for pair in by_device.values():
-        charge = pair.get("power_battery_charge")
-        discharge = pair.get("power_battery_discharge")
-        if charge and discharge:
-            for battery in inst.batteries:
-                if battery.power in (charge, discharge):
-                    battery.power = None
-                    battery.charge_power = charge
-                    battery.discharge_power = discharge
+    pairs = [
+        (pair["power_battery_charge"], pair["power_battery_discharge"]) for pair in by_device.values() if len(pair) == 2
+    ]
+    for pair in pairs:
+        for battery in inst.batteries:
+            if battery.power in pair:
+                battery.power = None
+                battery.charge_power, battery.discharge_power = pair
+    # A battery of this integration declared without its power: the only pair there is can only be its own (#153).
+    silent = [b for b in inst.batteries if b.platform == "fronius" and not (b.power or b.charge_power)]
+    if len(pairs) == len(silent) == 1 and not any(b.charge_power == pairs[0][0] for b in inst.batteries):
+        silent[0].charge_power, silent[0].discharge_power = pairs[0]
 
 
 def _zendure_modules(inst: Installation, entries: list[er.RegistryEntry], devices: dr.DeviceRegistry) -> None:

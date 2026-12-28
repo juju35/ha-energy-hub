@@ -8,6 +8,7 @@
 - **Energy flow**: the devices counted inside a large consumer in the Energy dashboard (a dishwasher behind a sub-panel) are drawn under it, the four largest first (#136).
 - **Energy flow**: each large consumer tells the share of its energy of the day that was solar (#136).
 - The prices of the YAML (`import:` and `export:` of the tariff, `import_price:` of a large consumer) accept an entity as well as a number: a number helper, a `number` or a sensor (#151).
+- **Batteries**: `charge_power:` and `discharge_power:` name the two sensors of a battery that gives one per direction (#153).
 
 ### Fixes
 - The tabs start at the left edge and follow the colours of the theme again, and every tab with sub-tabs (**Finances**, **Budget**, **Uses**, **Settings**) shows them the same way: a row of pills with their icon, above the cards, in the same place on each view.
@@ -22,6 +23,7 @@
 - **Security**: names of cells, batteries and invoices are escaped, a user who is not an administrator no longer receives the configuration, the budgets and the contracts with the settings, and `notify:` accepts only a `notify.*` target or `persistent_notification.create`.
 - **Overview**: the values under the chart of the day keep the height of two lines, so the bottom of the page no longer moves by a line.
 - **Prices**: the price entity (`price:` of the tariff) and the export price are converted when their unit is in cents or per MWh, and a price of zero is shown as such.
+- **Batteries**: the YAML to copy in the settings keeps the power of a battery read from two sensors and the sign of the others, a Fronius battery declared without its power finds it, and a power that is not known shows a dash instead of **Idle** (#153).
 
 ### Performance
 - The trends (soiling, degradation, shading) are computed once a day, and the integration loads its stored data at once when it starts.
