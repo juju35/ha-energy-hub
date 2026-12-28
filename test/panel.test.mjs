@@ -245,6 +245,20 @@ test('large consumers: nodes under the home, stacked in the curves, their tariff
   assert.doesNotMatch(bare._settingsTab(), /Large consumers/);
 });
 
+test('Settings, Tariffs: a price held by an entity shows its value and the entity, kept in the YAML to copy (#151)', () => {
+  const data = structuredClone(snapshot);
+  data.consumers[0].price_entity = 'input_number.wallbox_price';
+  const p = panel('en', data);
+  p._sub = 'tariffs';
+  p._settings = { ...p._settings, tariff: { import: 0.32, export: 0.08, import_entity: 'input_number.house_price', export_entity: 'input_number.feed_in' } };
+  const html = p._settingsTab();
+  assert.match(html, /€0\.0800 \/kWh <code>input_number\.feed_in<\/code>/);
+  assert.match(html, /EV charger<\/td><td>€0\.1848 \/kWh <code>input_number\.wallbox_price<\/code>/);
+  const yaml = p._snips.join('\n');
+  assert.match(yaml, /import: input_number\.house_price\n\s+export: input_number\.feed_in/);
+  assert.match(yaml, /import_price: input_number\.wallbox_price/);
+});
+
 test('the production tab lists every declared string, with its friendly name', () => {
   const names = ['Toit sud', 'Toit nord', 'Garage', 'Balcon', 'Pergola', 'Abri bois'];
   const data = structuredClone(snapshot);

@@ -34,10 +34,10 @@ energy_hub:
       kind: ev_charger            # ev_charger, heat_pump, heating, climate, water_heater, other (icon and colour)
     heat_pump:
       energy: sensor.heat_pump_energy   # power derived from the energy when no power sensor is given
-      import_price: 0.24          # its own price per kWh drawn from the grid
+      import_price: 0.24          # its own price per kWh drawn from the grid, or an entity that holds it
       separate_meter: true        # on its own meter: no solar reaches it, outside the main contract
   tariff:
-    import: 0.2016              # flat price when no contract is known
+    import: 0.2016              # flat price when no contract is known, or an entity that holds it (export too)
     export: 0.04
     contract: tempo             # base, hphc, tempo, ejp, zen_weekend, zen_weekend_hc, zen_flex (Tarif EDF: detected)
     kva: 9
@@ -163,6 +163,24 @@ def _notify_target(value: Any) -> str:
     if text.startswith("notify.") or text == "persistent_notification.create":
         return text
     raise vol.Invalid("notify target must be a notify.* entity or action, or persistent_notification.create")
+
+
+PRICE_DOMAINS = ("sensor", "input_number", "number")
+
+
+def _price(value: Any) -> float | str:
+    """A price per kWh, or the entity that holds it (#151)."""
+    if isinstance(value, str) and value.split(".", 1)[0].strip().lower() in PRICE_DOMAINS:
+        return cv.entity_id(value)
+    try:
+        return _finite(0)(value)
+    except vol.Invalid as err:
+        raise vol.Invalid(f"expected a price, or a {', '.join(PRICE_DOMAINS)} entity") from err
+
+
+def _number_or_entity(value: float | str | None) -> tuple[float | None, str | None]:
+    """What ``_price`` accepted, as (price, entity)."""
+    return (None, value) if isinstance(value, str) else (value, None)
 
 
 SHORT_TEXT = vol.All(cv.string, vol.Length(max=120))
@@ -306,7 +324,7 @@ CONSUMER_SCHEMA = vol.All(
             vol.Optional("power"): cv.entity_id,
             vol.Optional("energy"): cv.entity_id,
             vol.Optional("kind", default="other"): vol.In(CONSUMER_KINDS),
-            vol.Optional("import_price"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+            vol.Optional("import_price"): _price,
             vol.Optional("separate_meter", default=False): cv.boolean,
         }
     ),
@@ -425,8 +443,8 @@ YAML_SCHEMA = vol.Schema(
         vol.Optional(CONF_STRINGS, default=list): vol.All([UNIT_SCHEMA], vol.Length(max=200)),
         vol.Optional(CONF_TARIFF, default=dict): vol.Schema(
             {
-                vol.Optional("import"): _finite(0),
-                vol.Optional("export", default=0.04): _finite(0),
+                vol.Optional("import"): _price,
+                vol.Optional("export", default=0.04): _price,
                 vol.Optional("currency", default="EUR"): SHORT_TEXT,
                 vol.Optional("contract"): vol.In(CONTRACTS),
                 vol.Optional("kva"): vol.All(vol.Coerce(int), vol.Range(min=3, max=36)),
@@ -486,6 +504,8 @@ class ConsumerConfig:
     kind: str = "other"
     # Price of the kWh it draws from the grid (None: the contract's), and whether it has its own meter.
     import_price: float | None = None
+    # The entity that holds that price, when it is not a number.
+    price_entity: str | None = None
     separate_meter: bool = False
 
 
@@ -547,6 +567,9 @@ class HubConfig:
     import_price: float = 0.2016
     # Whether that flat price was given (not the default): the costs of a home without a contract rely on it.
     import_price_set: bool = False
+    # The entities that hold the flat prices, when they are not numbers: the coordinator keeps the prices up to date.
+    import_entity: str | None = None
+    export_entity: str | None = None
     # Price of a unit of the water and gas meters, by kind.
     meter_prices: dict[str, float] = field(default_factory=dict)
     # The rest of their contract: subscription a year, tiers [{up_to, price}], price_kwh and kwh_per_m3 of the gas.
@@ -674,9 +697,12 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
     options = options or {}
     data = YAML_SCHEMA(dict(raw or {}))
     tariff = data[CONF_TARIFF] or YAML_SCHEMA({})[CONF_TARIFF]
-    price_set = "import" in tariff
+    # A price held by an entity counts as given once the coordinator has read it.
+    price_set = "import" in tariff and not isinstance(tariff["import"], str)
     _check_tariff(tariff)
     tariff = {"import": 0.2016, "export": 0.04, "currency": "EUR", **tariff}
+    import_price, import_entity = _number_or_entity(tariff["import"])
+    export_price, export_entity = _number_or_entity(tariff["export"])
     inst = {
         "subsidy": 0.0,
         "inverter_replacement_cost": 1400.0,
@@ -713,6 +739,7 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
                     )
                     if tariff.get(key)
                 },
+                **({"export_price": export_entity} if export_entity else {}),
                 **data[CONF_ENTITIES],
                 **(options.get(CONF_ENTITIES) or {}),
             }
@@ -747,7 +774,8 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
                 power=c.get("power"),
                 energy=c.get("energy"),
                 kind=c.get("kind", "other"),
-                import_price=c.get("import_price"),
+                import_price=_number_or_entity(c.get("import_price"))[0],
+                price_entity=_number_or_entity(c.get("import_price"))[1],
                 separate_meter=c.get("separate_meter", False),
             )
             for key, c in data[CONF_CONSUMERS].items()
@@ -756,13 +784,15 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
         forecast=list(data[CONF_FORECAST]),
         panels=_units(_declared(options, CONF_PANELS, data[CONF_PANELS])),
         strings=_units(_declared(options, CONF_STRINGS, data[CONF_STRINGS])),
-        import_price=tariff["import"],
+        import_price=0.2016 if import_price is None else import_price,
         import_price_set=price_set,
+        import_entity=import_entity,
+        export_entity=export_entity,
         meter_prices={kind: _unit_price(contract) for kind, contract in contracts.items()},
         meter_contracts={
             kind: {k: v for k, v in contract.items() if k != "price"} for kind, contract in contracts.items()
         },
-        export_price=tariff["export"],
+        export_price=0.04 if export_price is None else export_price,
         currency=tariff["currency"],
         contract=tariff.get("contract"),
         kva=tariff.get("kva"),

@@ -7,6 +7,7 @@
 - **Energy flow**: for a single SolarFlow, the share of the charge that comes from the sun follows its AC and DC inputs (#149).
 - **Energy flow**: the devices counted inside a large consumer in the Energy dashboard (a dishwasher behind a sub-panel) are drawn under it, the four largest first (#136).
 - **Energy flow**: each large consumer tells the share of its energy of the day that was solar (#136).
+- The prices of the YAML (`import:` and `export:` of the tariff, `import_price:` of a large consumer) accept an entity as well as a number: a number helper, a `number` or a sensor (#151).
 
 ### Fixes
 - The tabs start at the left edge and follow the colours of the theme again, and every tab with sub-tabs (**Finances**, **Budget**, **Uses**, **Settings**) shows them the same way: a row of pills with their icon, above the cards, in the same place on each view.

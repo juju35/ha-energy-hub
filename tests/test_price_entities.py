@@ -1,0 +1,104 @@
+"""Prices held by an entity (a number helper, a sensor) instead of a number (#151)."""
+
+from __future__ import annotations
+
+import pytest
+import voluptuous as vol
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.energy_hub import settings_yaml
+from custom_components.energy_hub.config import parse
+from custom_components.energy_hub.const import DOMAIN
+from custom_components.energy_hub.coordinator import EnergyHubCoordinator
+from custom_components.energy_hub.sources import Installation, _apply_yaml
+
+HOUSE, FEED_IN, HEAT_PUMP = "input_number.house_price", "input_number.feed_in_price", "input_number.heat_pump_price"
+YAML = {
+    "consumers": {
+        "heat_pump": {"power": "sensor.hp_power", "kind": "heat_pump", "import_price": HEAT_PUMP},
+        "wallbox": {"power": "sensor.wallbox_power", "import_price": 0.3},
+    },
+    "tariff": {"import": HOUSE, "export": FEED_IN},
+}
+
+
+def _coordinator(hass: HomeAssistant, raw: dict) -> EnergyHubCoordinator:
+    entry = MockConfigEntry(domain=DOMAIN, options={})
+    entry.add_to_hass(hass)
+    coordinator = EnergyHubCoordinator(hass, entry, parse(raw))
+    coordinator.installation = Installation()
+    _apply_yaml(coordinator.cfg, coordinator.installation, [HOUSE, FEED_IN, HEAT_PUMP])
+    return coordinator
+
+
+def test_a_price_is_a_number_or_an_entity() -> None:
+    cfg = parse(YAML)
+    assert (cfg.import_entity, cfg.export_entity) == (HOUSE, FEED_IN)
+    assert [(c.import_price, c.price_entity) for c in cfg.consumers] == [(None, HEAT_PUMP), (0.3, None)]
+    flat = parse({"tariff": {"import": "0.25", "export": 0.08}})
+    assert (flat.import_price, flat.import_price_set, flat.import_entity) == (0.25, True, None)
+    assert (flat.export_price, flat.export_entity) == (0.08, None)
+
+
+@pytest.mark.parametrize("price", [-0.1, "cheap", "light.kitchen", "input_number.", None])
+def test_a_wrong_price_is_refused(price: object) -> None:
+    for raw in (
+        {"tariff": {"import": price}},
+        {"tariff": {"export": price}},
+        {"consumers": {"hp": {"power": "sensor.hp_power", "import_price": price}}},
+    ):
+        with pytest.raises(vol.Invalid):
+            parse(raw)
+
+
+async def test_the_reading_follows_the_entities(hass: HomeAssistant) -> None:
+    coordinator = _coordinator(hass, YAML)
+    # Nothing read yet: the price is unknown, not the default one.
+    reading, _ = coordinator._read(dt_util.now())
+    assert reading.import_price is None
+    assert not coordinator.cfg.import_price_set
+    assert HOUSE in reading.stale
+
+    for entity_id, price in ((HOUSE, "0.32"), (FEED_IN, "0.08"), (HEAT_PUMP, "0.24")):
+        hass.states.async_set(entity_id, price)
+    reading, _ = coordinator._read(dt_util.now())
+    assert (reading.import_price, reading.export_price) == (0.32, 0.08)
+    assert coordinator.cfg.import_price_set
+    assert {k: c.price for k, c in reading.consumers.items()} == {"heat_pump": 0.24, "wallbox": 0.3}
+
+    hass.states.async_set(HOUSE, "0.35")
+    hass.states.async_set(HEAT_PUMP, "0.26")
+    reading, _ = coordinator._read(dt_util.now())
+    assert (reading.import_price, reading.consumers["heat_pump"].price) == (0.35, 0.26)
+
+
+async def test_the_last_price_stays_while_the_entity_is_down(hass: HomeAssistant) -> None:
+    coordinator = _coordinator(hass, YAML)
+    for entity_id in (HOUSE, FEED_IN, HEAT_PUMP):
+        hass.states.async_set(entity_id, "0.3")
+    coordinator._read(dt_util.now())
+    # A new detection builds the consumers again.
+    coordinator.installation = Installation()
+    _apply_yaml(coordinator.cfg, coordinator.installation, [HOUSE, FEED_IN, HEAT_PUMP])
+    for entity_id in (HOUSE, FEED_IN, HEAT_PUMP):
+        hass.states.async_set(entity_id, "unavailable")
+    reading, _ = coordinator._read(dt_util.now())
+    assert (reading.import_price, reading.export_price, reading.consumers["heat_pump"].price) == (0.3, 0.3, 0.3)
+
+
+async def test_the_contract_still_comes_before_the_flat_price(hass: HomeAssistant) -> None:
+    hass.states.async_set(HOUSE, "0.32")
+    known = _coordinator(hass, {"tariff": {"import": HOUSE, "contract": "base", "kva": 6}})
+    assert known._read(dt_util.now())[0].import_price != 0.32
+    # No such contract at 35 kVA (the YAML of the issue): the flat price applies.
+    unknown = _coordinator(hass, {"tariff": {"import": HOUSE, "contract": "base", "kva": 35}})
+    assert unknown._read(dt_util.now())[0].import_price == 0.32
+
+
+async def test_the_yaml_to_copy_keeps_the_entities(hass: HomeAssistant) -> None:
+    coordinator = _coordinator(hass, YAML)
+    text = settings_yaml(coordinator.cfg, coordinator.installation)
+    for line in (f"import: {HOUSE}", f"export: {FEED_IN}", f"import_price: {HEAT_PUMP}", "import_price: 0.3"):
+        assert line in text

@@ -228,6 +228,8 @@ class ConsumerSource:
     energy: str | None = None
     kind: str = "other"
     import_price: float | None = None
+    # The entity that holds that price: the coordinator copies its value above.
+    price_entity: str | None = None
     separate_meter: bool = False
     # The key of the consumer it is counted in, for one of ``Installation.sub_consumers``.
     parent: str | None = None
@@ -381,7 +383,7 @@ class Installation:
             for module in b.modules:
                 ids.update(module.sensors.values())
         for c in self.consumers:
-            ids |= {e for e in (c.power, c.energy) if e}
+            ids |= {e for e in (c.power, c.energy, c.price_entity) if e}
         return ids | self.supplier_ids()
 
     def supplier_ids(self) -> set[str]:
@@ -773,6 +775,7 @@ def _merge_consumer(cfg: ConsumerConfig, inst: Installation) -> None:
     same.energy = cfg.energy or same.energy
     same.kind = cfg.kind if cfg.kind != "other" else consumer_kind(same.power or same.energy)
     same.import_price = cfg.import_price
+    same.price_entity = cfg.price_entity
     same.separate_meter = cfg.separate_meter
 
 

@@ -263,6 +263,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_t: float | None = None
         # Last change of energy per consumer known by its energy only: {key: (changed at, kWh, kW, interval s)}.
         self._energy_seen: dict[str, tuple[float, float, float | None, float | None]] = {}
+        # The last price each price entity gave.
+        self._held_prices: dict[str, float] = {}
         # Since when each entity in use has had no usable value: {entity_id: timestamp}.
         self._down_since: dict[str, float] = {}
         self.reading: Reading | None = None
@@ -559,7 +561,10 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         ignored = {e for role in unwatched for e in role_entities(inst, role)} | self._retired_devices()
         if not self.home_view:
             ignored |= {e for ids in inst.more_meters.values() for e in ids}
-        for entity_id in inst.entity_ids() - inst.supplier_ids():
+        watched = inst.entity_ids() - inst.supplier_ids()
+        if self.cfg.import_entity:
+            watched.add(self.cfg.import_entity)
+        for entity_id in watched:
             state = get(entity_id)
             if entity_id in ignored:
                 pass
@@ -660,6 +665,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             grid = load + batt - produced
         if load is None and grid is not None and produced is not None:
             load = max(produced + grid - batt, 0.0)
+        self._follow_prices()
         consumers = self._consumers(inst.consumers, now.timestamp())
         if load is not None:
             # A consumer on its own meter is not seen by the main meter: added to the home's consumption.
@@ -913,6 +919,24 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             out[kind] = (value, unit)
         return out
 
+    def _follow_prices(self) -> None:
+        """The prices held by an entity (a helper, a sensor): its value replaces the number the YAML would give, and
+        the last one stays while it does not answer (#151)."""
+        get, cfg = self.hass.states.get, self.cfg
+        for holder, attr, entity_id in (
+            (cfg, "import_price", cfg.import_entity),
+            (cfg, "export_price", cfg.export_entity),
+            *((c, "import_price", c.price_entity) for c in self.installation.consumers),
+        ):
+            if not entity_id:
+                continue
+            if (price := _number(get(entity_id))) is not None and price >= 0:
+                self._held_prices[entity_id] = price
+            if entity_id in self._held_prices:
+                setattr(holder, attr, self._held_prices[entity_id])
+        if cfg.import_entity in self._held_prices:
+            cfg.import_price_set = True
+
     def _consumers(self, sources: list[ConsumerSource], t: float) -> dict[str, ConsumerReading]:
         """Each large consumer's power now: its power entity, else the slope of its energy entity between two of its
         changes (timed by the state's own ``last_changed``, not by when it was read)."""
@@ -959,9 +983,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 return clear * cloud_factor(clouds), "weather"
         return clear, "clearsky"
 
-    def _price(self, now, color: str | None, ahead: dict[datetime, float] | None = None) -> float:
+    def _price(self, now, color: str | None, ahead: dict[datetime, float] | None = None) -> float | None:
         """Price of the kWh drawn now: the price entity (Tarif EDF), else the hourly prices, else the contract's grid,
-        else the flat price."""
+        else the flat price (None until the entity that holds it has given one)."""
         if (price := _number(self._role_state("tariff_price"))) is not None:
             return price
         if (price := price_at(ahead or {}, now)) is not None:
@@ -976,6 +1000,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if known := (self.history.days.get(days[1].isoformat()) or {}).get("color"):
                     colors[days[1].isoformat()] = known
             return offer.slot_price(now.date(), now.hour * 60 + now.minute, colors)
+        if self.cfg.import_entity and not self.cfg.import_price_set:
+            return None
         return self.cfg.import_price
 
     def _export_price(self) -> float | None:

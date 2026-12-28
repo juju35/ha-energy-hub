@@ -88,6 +88,18 @@ energy_hub:
     currency: EUR
 ```
 
+A price can also be an **entity** whose value is the price of a kWh: a number helper (`input_number`), a `number` or a `sensor`. Change the helper, and Energy Hub follows within 30 seconds, without a restart:
+
+```yaml
+energy_hub:
+  tariff:
+    import: input_number.electricity_price
+    export: input_number.feed_in_price
+```
+
+> [!NOTE]
+> Give the price in your currency per kWh, not in cents: `0.32`, not `32`. While the entity does not answer, its last price is used. What was counted before a change keeps the price of its time.
+
 For an EDF contract without Tarif EDF, add `contract:` (`base`, `hphc`, `tempo`, `ejp`, `zen_weekend`, `zen_weekend_hc` or `zen_flex`), `kva:` and, for off-peak hours, `offpeak: "22:00-06:00"`. Your current settings show in **Settings → Tariffs**.
 
 ![Settings, Tariffs sub-tab](shot:settings-tariffs|720)
@@ -304,7 +316,7 @@ energy_hub:
       kind: ev_charger              # ev_charger, heat_pump, climate, heating, water_heater, other
 ```
 
-If it has **its own meter and contract**, add `separate_meter: true` and its price with `import_price:`.
+If it has **its own meter and contract**, add `separate_meter: true` and its price with `import_price:`, a number or an entity such as `input_number.wallbox_price`.
 
 To see the devices behind a meter that measures several of them (a sub-panel, a room), add the meter and each device to the Energy dashboard as individual devices, and choose the meter as the **Upstream device** of the others. Energy Hub draws the four largest under it in the **Energy flow**. They count in no total, since the meter already has their energy.
 

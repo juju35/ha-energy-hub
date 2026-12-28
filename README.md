@@ -215,8 +215,8 @@ energy_hub:
       azimuth: 190        # degrees, 180 = south
   inverter_max_kw: 4.2    # inverter AC maximum (for clipping)
   tariff:
-    import: 0.2016        # price per kWh bought
-    export: 0.04          # price per kWh sold
+    import: 0.2016        # price per kWh bought, or an entity: input_number.my_price
+    export: 0.04          # price per kWh sold, or an entity too
   installation:           # for the payback
     cost: 9800
     commissioned: 2023-04-12
@@ -308,7 +308,7 @@ energy_hub:
     heat_pump:
       name: Heat pump
       energy: sensor.heat_pump_energy
-      import_price: 0.24          # its own price per kWh (default: the contract's)
+      import_price: 0.24          # its own price per kWh, or an entity (default: the contract's)
       separate_meter: true        # on its own meter: no solar, outside the main contract
   panels:                         # panels / micro-inverter inputs no profile finds, or roof positions
     - name: TM 1
@@ -330,8 +330,8 @@ energy_hub:
   ignore:                         # entities never read
     - sensor.zendure_ac_input
   tariff:
-    import: 0.2016                # price per kWh bought, when no contract is known
-    export: 0.04                  # price per kWh sold, when no export_price entity is set
+    import: 0.2016                # price per kWh bought, or an entity, when no contract is known
+    export: 0.04                  # price per kWh sold, or an entity, when no export_price entity is set
     currency: EUR
     contract: tempo               # base, hphc, tempo, ejp, zen_weekend, zen_weekend_hc, zen_flex
     kva: 9                        # subscribed power

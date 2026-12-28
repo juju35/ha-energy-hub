@@ -57,6 +57,7 @@ def consumers(inst: Installation, record: dict[str, Any], reading: Reading | Non
                 "solar_share": _r(solar / kwh, 3) if kwh > 0.01 else None,
                 "eur": _r(eur),
                 "import_price": c.import_price,
+                **({"price_entity": c.price_entity} if c.price_entity else {}),
                 "separate_meter": c.separate_meter,
                 "power": c.power,
                 "energy": c.energy,

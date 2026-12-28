@@ -231,6 +231,8 @@ def _check_read(connection: websocket_api.ActiveConnection, coordinator: EnergyH
     if permissions.access_all_entities(POLICY_READ):
         return
     ids = set(coordinator.installation.entity_ids())
+    if coordinator.cfg.import_entity:
+        ids.add(coordinator.cfg.import_entity)
     if coordinator.cfg.tank and (level := coordinator.cfg.tank.get("level")):
         ids.add(level)
     ids.update(d["entity"] for d in coordinator.cfg.surplus if d.get("entity"))
@@ -631,7 +633,14 @@ def settings_payload(
             }
             for b in inst.batteries
         ],
-        "tariff": {"import": cfg.import_price, "export": cfg.export_price, "currency": cfg.currency},
+        "tariff": {
+            "import": None if cfg.import_entity and not cfg.import_price_set else cfg.import_price,
+            "export": cfg.export_price,
+            "currency": cfg.currency,
+            # The entities that hold these prices, when they are not numbers.
+            **({"import_entity": cfg.import_entity} if cfg.import_entity else {}),
+            **({"export_entity": cfg.export_entity} if cfg.export_entity else {}),
+        },
         "view": cfg.view,
         "budget": cfg.budget,
         "budgets": cfg.budgets,
@@ -757,8 +766,8 @@ def settings_yaml(cfg, inst) -> str:
                 if getattr(c, attr):
                     lines.append(f"      {attr}: {getattr(c, attr)}")
             lines.append(f"      kind: {c.kind}")
-            if c.import_price is not None:
-                lines.append(f"      import_price: {c.import_price:g}")
+            if c.price_entity or c.import_price is not None:
+                lines.append(f"      import_price: {c.price_entity or format(c.import_price, 'g')}")
             if c.separate_meter:
                 lines.append("      separate_meter: true")
     if cfg.surplus:
@@ -776,7 +785,11 @@ def settings_yaml(cfg, inst) -> str:
     if inst.excluded:
         lines.append("  ignore:")
         lines += [f"    - {e}" for e in sorted(inst.excluded)]
-    lines += ["  tariff:", f"    import: {cfg.import_price:g}", f"    export: {cfg.export_price:g}"]
+    lines += [
+        "  tariff:",
+        f"    import: {cfg.import_entity or format(cfg.import_price, 'g')}",
+        f"    export: {cfg.export_entity or format(cfg.export_price, 'g')}",
+    ]
     if contract := cfg.contract or inst.tariff.get("contract"):
         lines.append(f"    contract: {contract}")
     if kva := cfg.kva or inst.tariff.get("kva"):

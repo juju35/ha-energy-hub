@@ -118,7 +118,11 @@ def _shifts(
     out = []
     for c in inst.consumers:
         # A price of its own is another contract: nothing was shifted within this one.
-        if c.import_price is not None or not (c.kind in SHIFTABLE_KINDS or appliance_kind(c.name, c.power)):
+        if (
+            c.import_price is not None
+            or c.price_entity
+            or not (c.kind in SHIFTABLE_KINDS or appliance_kind(c.name, c.power))
+        ):
             continue
         if appliance_kind(c.name, c.power) == "cooking":
             continue
