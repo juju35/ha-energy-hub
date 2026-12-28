@@ -1079,14 +1079,10 @@ def _fronius_power(inst: Installation, entries: list[er.RegistryEntry]) -> None:
             if battery.power in pair:
                 battery.power = None
                 battery.charge_power, battery.discharge_power = pair
-    # A battery without its power: the only pair there is can only be its own, when Fronius gives its SoC (the Energy
-    # dashboard may have named it first) or when it is the only battery, unless said to be on the AC side (#153).
+    # A battery without its power whose SoC comes from Fronius (the Energy dashboard may have named it first): the only
+    # pair there is can only be its own. Another battery's power stays unknown rather than guessed (#153).
     own = {e.entity_id for e in entries}
-    silent = [
-        b
-        for b in inst.batteries
-        if not (b.power or b.charge_power) and (b.soc in own or (len(inst.batteries) == 1 and b.coupling != "ac"))
-    ]
+    silent = [b for b in inst.batteries if b.soc in own and not (b.power or b.charge_power)]
     if len(pairs) == len(silent) == 1 and not any(b.charge_power == pairs[0][0] for b in inst.batteries):
         silent[0].charge_power, silent[0].discharge_power = pairs[0]
 

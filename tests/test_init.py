@@ -842,17 +842,16 @@ async def test_a_fronius_battery_charged_from_the_grid(hass: HomeAssistant, batt
 
 @pytest.mark.parametrize("declared", [True, False])
 @pytest.mark.parametrize(
-    ("other", "soc", "coupling", "found"),
+    ("other", "soc", "found"),
     [
-        (False, "sensor.ladezustand", None, True),
-        (True, "sensor.ladezustand", None, True),  # Fronius gives its SoC: not the other battery's
-        (False, "sensor.bms_soc", None, True),  # its SoC from another integration, but it is the only battery
-        (True, "sensor.bms_soc", None, False),  # one of two: nothing tells which
-        (False, "sensor.bms_soc", "ac", False),  # not behind the inverter
+        (False, "sensor.ladezustand", True),
+        (True, "sensor.ladezustand", True),  # Fronius gives its SoC: not the other battery's
+        (False, "sensor.other_brand_soc", False),  # even alone, a battery of another brand is not Fronius's
+        (True, "sensor.other_brand_soc", False),
     ],
 )
 async def test_a_battery_of_the_energy_dashboard_finds_its_fronius_power(
-    hass: HomeAssistant, declared: bool, other: bool, soc: str, coupling: str | None, found: bool
+    hass: HomeAssistant, declared: bool, other: bool, soc: str, found: bool
 ) -> None:
     """The Energy dashboard names the battery first, with its SoC and no power (#153)."""
     from homeassistant.helpers import device_registry as dr
@@ -860,8 +859,6 @@ async def test_a_battery_of_the_energy_dashboard_finds_its_fronius_power(
 
     from custom_components.energy_hub.sources import discover, load_profiles
 
-    if coupling and not declared:
-        pytest.skip("the coupling is only said in the YAML")
     hub = MockConfigEntry(domain="fronius")
     hub.add_to_hass(hass)
     owner = dr.async_get(hass).async_get_or_create(config_entry_id=hub.entry_id, identifiers={("fronius", "net")})
@@ -876,8 +873,7 @@ async def test_a_battery_of_the_energy_dashboard_finds_its_fronius_power(
     sources = [{"type": "battery", "stat_energy_from": "sensor.out", "stat_energy_to": "sensor.in", "stat_soc": soc}]
     if other:
         sources.append({"type": "battery", "stat_energy_from": "sensor.out2", "stat_soc": "sensor.other_soc"})
-    house = {"soc": soc, **({"coupling": coupling} if coupling else {})}
-    cfg = parse({"batteries": {"house": house}} if declared else {})
+    cfg = parse({"batteries": {"house": {"soc": soc}}} if declared else {})
     inst = discover(hass, cfg, {"energy_sources": sources}, load_profiles())
     by_soc = {b.soc: (b.charge_power, b.discharge_power) for b in inst.batteries}
     assert by_soc[soc] == (("sensor.ladeleistung", "sensor.entladeleistung") if found else (None, None))
