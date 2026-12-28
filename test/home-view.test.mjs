@@ -952,3 +952,25 @@ test('the banner folds once the height it loses is scrolled past, and gives that
   assert.match(css, /\.banner\.collapsed\{height:52px;margin-bottom:38px/);
   assert.match(css, /not\(\.collapsed\)\{height:calc\(118px[^}]*\}\s*:host\(\[ph-tall\]\) \.banner\.collapsed\{margin-bottom:66px\}/);
 });
+
+test('the sub-tabs are the same row of pills, first in the page, on every view that has some', () => {
+  const first = /<main[^>]*>(?:<div class="subbar">)?<nav class="subtabs" aria-label="[^"]+">(.*?)<\/nav>/s;
+  const views = [['solar', 'finances', '_budgetView', ['month', 'simulator']], ['home', 'budget', '_budgetView', ['month', 'report', 'simulator']],
+    ['home', 'usages', '_usesView', ['journal', 'machines']],
+    ['solar', 'settings', '_sub', ['modules', 'sources', 'installation', 'tariffs', 'alerts', 'yaml']]];
+  for (const [kind, tab, key, subs] of views) {
+    const p = panel(kind);
+    p._hass.user = { is_admin: true };
+    p._usages = structuredClone(usages);
+    for (const sub of subs) {
+      p[key] = sub;
+      const html = render(p, tab);
+      const nav = html.match(first)?.[1];
+      assert.ok(nav, `${tab} ${sub}`);
+      assert.equal(html.match(/class="subtabs"/g).length, 1, `${tab} ${sub}`);
+      assert.equal(nav.match(/class="subtab/g).length, subs.length, `${tab} ${sub}`);
+      assert.match(nav, new RegExp(`class="subtab on" data-[a-z]+="${sub}"`));
+      assert.equal(nav.match(/<svg/g).length, subs.length);
+    }
+  }
+});

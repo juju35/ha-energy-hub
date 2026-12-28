@@ -2,7 +2,7 @@
 // Inside Uses, for administrators: the cycle going on beside the programme it follows, the month of each machine, and
 // the programmes to name. Drawn from the journal's answer (`at_work`, `machines`, `programmes`).
 import { ehThisMonth } from "./energies-view.js";
-import { EH_AMBER, EH_OK, EH_TEAL, ehEsc, ehInk } from "./colours-helpers.js";
+import { EH_AMBER, EH_OK, EH_TEAL, ehEsc, ehInk, ehSubtabs } from "./colours-helpers.js";
 import { rcOn } from "./in-place-redraw.js";
 
 const EH_CURVE_W = 660;
@@ -79,8 +79,8 @@ export const ehMachines = (p, u) => {
 /** The two views of the Uses: the journal and the machines, once there is one. */
 export const ehUsesNav = (p, u) => {
   if (!u.machines?.length && !u.at_work?.length) return '';
-  const button = (key, label) => `<button class="${(p._usesView || 'journal') === key ? 'on' : ''}" data-uses="${key}" aria-pressed="${(p._usesView || 'journal') === key}">${ehEsc(p._t(label))}</button>`;
-  return `<div class="seg us-nav">${button('journal', 'us.journal')}${button('machines', 'mc.title')}</div>`;
+  const tab = (key, icon, label) => ['uses', key, icon, p._t(label), (p._usesView || 'journal') === key];
+  return ehSubtabs(p._t('tabs.usages'), [tab('journal', 'history', 'us.journal'), tab('machines', 'washing-machine', 'mc.title')]);
 };
 
 export const ehBindMachines = (p, root, edit) => {

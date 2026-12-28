@@ -37,7 +37,7 @@ export const ENERGY_HUB_PHONE_CSS = `
 .banner{height:calc(90px + var(--ph-t,0px))}
 .banner .bar{margin-top:var(--ph-t,0px);padding-inline:calc(14px + var(--ph-l,0px)) calc(14px + var(--ph-r,0px))}
 .banner.collapsed{height:calc(52px + var(--ph-t,0px))}
-.tabs{padding-inline:0;border-inline:0 solid transparent;border-left-width:calc(16px + var(--ph-l,0px));border-right-width:calc(16px + var(--ph-r,0px))}
+.tabs{padding-inline:0;border-inline:0 solid transparent;border-left-width:calc(12px + var(--ph-l,0px));border-right-width:calc(12px + var(--ph-r,0px))}
 main{padding-inline:calc(16px + var(--ph-l,0px)) calc(16px + var(--ph-r,0px))}
 :host([ph-tall]) .banner:not(.collapsed){height:calc(118px + var(--ph-t,0px))}
 :host([ph-tall]) .banner.collapsed{margin-bottom:66px}

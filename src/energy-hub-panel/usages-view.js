@@ -55,7 +55,7 @@ const ehLane = (label, colour, spans, start) => {
 };
 const EH_LANE_HOURS = '<div class="lane hours"><span></span><div><b>0</b><b>6</b><b>12</b><b>18</b><b>24</b></div></div>';
 
-const ehToday = (p, u, nav) => {
+const ehToday = (p, u) => {
   const start = ehMidnight(p);
   const end = p._dayAt(24);
   const events = u.events.filter(e=>e.end>start && e.start<end);
@@ -80,7 +80,7 @@ const ehToday = (p, u, nav) => {
     }).join('');
     return `<div class="lane"><span title="${ehEsc(name)}">${ehEsc(name)}</span><div>${bars}</div></div>`;
   }).join('');
-  return `<section class="box us-hero">${nav}${ehFeature(p,'usages',p._t('periods.today'),found,date)}${rows?rows+EH_LANE_HOURS:''}</section>`;
+  return `<section class="box us-hero">${ehFeature(p,'usages',p._t('periods.today'),found,date)}${rows?rows+EH_LANE_HOURS:''}</section>`;
 };
 
 const ehUseName = (p, e) => (e.name && e.kind !== 'meal' ? e.name : p._t(`us.kind.${e.kind}`));
@@ -191,7 +191,7 @@ export const ehUsages = (p) => {
   const asked = [...u.pending.map((e) => ehPending(p, e)), ...u.loads.filter((x) => !x.name).slice(0, 2).map((x) => ehToName(p, x))];
   const nav = ehUsesNav(p, u);
   if (nav && p._usesView === 'machines') return `${nav}${ehMachines(p, u)}`;
-  return `<div class="us-layout"><div class="ui-side">${ehToday(p,u,nav)}${asked.join('')}${ehJournal(p,u)}</div>
+  return `${nav}<div class="us-layout"><div class="ui-side">${ehToday(p,u)}${asked.join('')}${ehJournal(p,u)}</div>
     <div class="ui-side">${ehMonthUses(p,u)}${ehExplained(p,u)}${ehLoads(p,u)}${ehSwitchBox(p,u)}</div></div>`;
 };
 

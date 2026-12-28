@@ -1,7 +1,7 @@
 // ── energy-hub-panel ─────────────────────────────────────────────────────────
 import { EH_ICONS, ENERGY_HUB_PANEL_VERSION, ehChartPointer, ehCopyText } from "./core.js";
 import { EH_I18N, EH_LANGS } from "./strings.js";
-import { EH_AMBER, EH_BLUE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehTicks, ehTint } from "./colours-helpers.js";
+import { EH_AMBER, EH_BLUE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehSubtabs, ehTicks, ehTint } from "./colours-helpers.js";
 import { ehBindEnergies, ehCalendarMonth, ehThisMonth, ehStrip } from "./energies-view.js";
 import { ehConsumerDay, ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
 import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
@@ -1548,8 +1548,8 @@ export class EnergyHubPanel extends HTMLElement {
 
   _finances() {
     const d = this._data;
-    const nav = `<div class="seg"><button class="${this._budgetView === 'simulator' ? '' : 'on'}" data-budget="month">${ehEsc(this._t('tabs.finances'))}</button>${ehSimTab(this, this._budgetView)}</div>`;
-    if (this._budgetView === 'simulator') return `<div class="fn-nav">${nav}</div>${ehSimulator(this)}`;
+    const nav = ehSubtabs(this._t('tabs.finances'), [['budget', 'month', 'piggy-bank-outline', this._t('tabs.finances'), this._budgetView !== 'simulator'], ehSimTab(this, this._budgetView)]);
+    if (this._budgetView === 'simulator') return `${nav}${ehSimulator(this)}`;
     const F = d.finances;
     const share = F.share_paid ?? 0;
     const ring = `<svg width="140" height="140" viewBox="0 0 150 150" role="img" aria-label="${this._pct(share)}"><circle cx="75" cy="75" r="62" fill="none" stroke="var(--divider-color)" stroke-width="12"/><circle cx="75" cy="75" r="62" fill="none" stroke="#639922" stroke-width="12" stroke-linecap="round" transform="rotate(-90 75 75)" stroke-dasharray="${(389.6 * share).toFixed(1)} 390"/><text x="75" y="72" text-anchor="middle" class="svgth" style="font-size:22px">${this._pct(share)}</text><text x="75" y="92" text-anchor="middle" class="svgt">${ehEsc(this._t('amortised'))}</text></svg>`;
@@ -1562,7 +1562,7 @@ export class EnergyHubPanel extends HTMLElement {
     </div></div></section>`;
     const gains = ehStat(ehThisMonth(this),this._eur(F.month)) + ehStat(this._t('periods.today'),this._eur(F.today));
     const hero = ehFeature(this,'finances',this._t('gained_since'),this._eur(F.since,0),'');
-    const intro = `<section class="box fn-hero"><div class="fn-nav">${nav}</div>${hero}<div class="kpis n2">${gains}</div></section>`;
+    const intro = `<section class="box fn-hero">${hero}<div class="kpis n2">${gains}</div></section>`;
     let notice = '';
     if (!F.net_cost) {
       o = '';
@@ -1586,7 +1586,7 @@ export class EnergyHubPanel extends HTMLElement {
     const bill = F.bill ? this._box(this._t('bill_title'), '', this._bill()) : '';
     o = `<div class="fn-layout"><div class="ui-side">${intro}${calendar}</div><div class="ui-side">${bill}${this._comparator()}${notice}</div></div>${o}`;
     o += `<div class="grid2">${this._box(this._t('gains_month'), '', bars)}${this._box(this._t('gains_from'), this._eur(total, 0), row(this._t('direct'), bd.direct, '#639922') + row(this._t('battery_restored'), bd.battery, EH_TEAL) + row(this._t('export'), bd.export, EH_BLUE))}</div>`;
-    return o + ehInvoices(this);
+    return nav + o + ehInvoices(this);
   }
 
   _breakEven(rate) {
@@ -1628,20 +1628,21 @@ export class EnergyHubPanel extends HTMLElement {
 
   // ---------- Settings
   _settingsTab() {
-    const subs = [...(this._hass?.user?.is_admin ? ['modules'] : []), 'sources', 'installation', 'tariffs', 'alerts', 'yaml'];
+    const icons = { modules: 'puzzle-outline', sources: 'database-outline', installation: 'home-lightning-bolt-outline', tariffs: 'currency-eur', alerts: 'bell-outline', yaml: 'code-braces' };
+    const subs = Object.keys(icons).filter((k) => k !== 'modules' || this._hass?.user?.is_admin);
     const sub = subs.includes(this._sub) ? this._sub : subs[0];
-    const links = subs.filter(k => sub !== 'modules' || k !== sub).map(k =>
-      `<button class="${sub === k ? 'on' : ''}" data-sub="${k}"${sub === k ? ' aria-current="page"' : ''}>${ehEsc(this._t(k === 'modules' ? k : `subtabs.${k}`))}</button>`).join('');
     const refresh = `<button class="round refresh-inline" data-action="refresh" aria-label="${ehEsc(this._t('ui.refresh'))}">${ehIcon('refresh', 16)}</button>`;
+    const nav = ehSubtabs(this._t('tabs.settings'), subs.map((k) => ['sub', k, icons[k], this._t(k === 'modules' ? k : `subtabs.${k}`), sub === k]));
     this._snips = [];
-    if (sub === 'modules') return this._setModules(links, refresh);
+    const bar = `<div class="subbar">${nav}${refresh}</div>`;
+    if (sub === 'modules') return bar + this._setModules();
     const body = { sources: this._setSources, installation: this._setInstallation, tariffs: this._setTariffs, alerts: this._setAlerts, yaml: this._setYaml }[sub].call(this);
-    return `<nav class="subtabs">${links}${refresh}</nav><div class="st-page st-${sub}">${body}</div>`;
+    return `${bar}<div class="st-page st-${sub}">${body}</div>`;
   }
 
   // A card per group of tabs, as in System Hub: a switch per module, the order by its handle and the arrows. What is
   // changed waits in `_moduleDraft` until Save.
-  _setModules(links, refresh) {
+  _setModules() {
     const saved = ehModuleLayout(this._data);
     const layout = this._moduleDraft ?? saved;
     const busy = this._savingModules ? ' disabled' : '';
@@ -1662,7 +1663,7 @@ export class EnergyHubPanel extends HTMLElement {
     };
     const total = layout.reduce((sum, g) => sum + g.modules.length, 0);
     const count = ehModuleChoice(layout).length;
-    const summary = `<section class="box st-summary"><div class="hd"><h3 tabindex="-1">${ehEsc(this._t('modules'))}</h3>
+    const summary = `<section class="box st-summary"><div class="hd"><h3>${ehEsc(this._t('modules'))}</h3>
       <span class="st-count" aria-live="polite">${count} / ${total}</span></div><div class="hint">${ehEsc(this._t('modules_hint'))}</div></section>`;
     const cards = layout.map((g, i) => {
       const active = g.modules.filter(m => m.on).length;
@@ -1678,8 +1679,7 @@ export class EnergyHubPanel extends HTMLElement {
       : Array.isArray(this._data.panel_modules) ? button('auto', this._t('modules_auto')) : '';
     const status = this._modulesMessage || (dirty ? this._t('module.unsaved') : '');
     const bar = dirty ? `<div class="box modbar"><span role="status">${ehEsc(status)}</span>${actions}</div>` : '';
-    const other = `<section class="box st-more"><div class="hd"><h3>${ehEsc(this._t('tabs.settings'))}</h3>${refresh}</div>
-      <nav class="subtabs">${links}</nav>${dirty ? '' : actions}${!dirty && status ? `<div role="status" class="hint">${ehEsc(status)}</div>` : ''}</section>`;
+    const other = !dirty && (actions || status) ? `<section class="box st-more">${actions}${status ? `<div role="status" class="hint">${ehEsc(status)}</div>` : ''}</section>` : '';
     return `<div class="modgrid"><div class="st-column">${summary}${cards[0]}</div><div class="st-column">${cards.slice(1).join('')}${other}</div></div>${bar}`;
   }
 
@@ -2195,6 +2195,8 @@ export class EnergyHubPanel extends HTMLElement {
     const scroll = this.shadowRoot.querySelector('.scroll');
     const top = scroll?.scrollTop || 0;
     const sameTab = soft && this.shadowRoot.querySelector('.tab.on')?.dataset?.tab === this._tab;
+    const subtab = () => JSON.stringify(this.shadowRoot.querySelector('.subtab.on')?.dataset ?? null);
+    const subBefore = subtab();
     // Keyboard on today's chart: keep the focus on it through the 30-second refresh (#81).
     const chartFocus = this.shadowRoot.activeElement?.classList?.contains('hit');
     const solarFocus = this.shadowRoot.activeElement?.classList?.contains('pv-profile');
@@ -2220,8 +2222,9 @@ export class EnergyHubPanel extends HTMLElement {
     this._bind();
     if (sc.scrollTop !== top) sc.scrollTop = top;
     // Keep a manually scrolled tab strip in place on background updates.
-    if (!sameTab) {
-      for (const active of this.shadowRoot.querySelectorAll('.tab.on, .tabpill.on')) {
+    const moved = [sameTab ? '' : '.tab.on, .tabpill.on', subtab() === subBefore ? '' : '.subtab.on'].filter(Boolean).join(', ');
+    if (moved) {
+      for (const active of this.shadowRoot.querySelectorAll(moved)) {
         const strip = active.parentElement;
         if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft = active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
       }
@@ -2431,7 +2434,7 @@ export class EnergyHubPanel extends HTMLElement {
         this._modulesMessage = '';
         this._render();
         root.querySelector('.scroll').scrollTop = 0;
-        root.querySelector('.subtabs .on, .st-summary h3')?.focus({ preventScroll: true });
+        root.querySelector('.subtabs .on')?.focus({ preventScroll: true });
       });
     }
     for (const el of root.querySelectorAll('[data-node]')) {
