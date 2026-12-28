@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.1 - 2026-12-28
+
+### Fixes
+- The tabs start at the left edge and follow the colours of the theme again, and every tab with sub-tabs (**Finances**, **Budget**, **Uses**, **Settings**) shows them the same way: a row of pills with their icon, above the cards, in the same place on each view.
+- **Settings**: the sub-tabs stay at the top on **Modules** too, instead of moving to the bottom of the page.
+
 ## 2.3.0 - 2026-12-27
 
 ### Features

@@ -45,3 +45,7 @@ export function ehIcon(name, size = 18) {
   const path = EH_ICONS[name] || EH_ICONS['information-outline'];
   return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg>`;
 }
+
+/** The sub-tabs of a tab, first in the page: `[attribute, value, icon, label, shown]` each, as pills. */
+export const ehSubtabs = (label, items, more = '') => `<nav class="subtabs" aria-label="${ehEsc(label)}">${items.map(([attribute, value, icon, text, on]) =>
+  `<button class="subtab${on ? ' on' : ''}" data-${attribute}="${value}"${on ? ' aria-current="page"' : ''}>${ehIcon(icon, 16)}${ehEsc(text)}</button>`).join('')}${more}</nav>`;

@@ -53,9 +53,18 @@ export const EH_CSS = `
 .banner.collapsed .round:not(.menu){margin-left:0}
 .banner.collapsed::before{height:3px}
 /* The shadows fill what shows above the tabs while the banner unfolds. */
-.tabs{display:flex;gap:18px;padding:0 16px;border-bottom:1px solid var(--divider-color);background:var(--card-background-color);box-shadow:0 -33px 0 var(--card-background-color),0 -66px 0 var(--card-background-color);overflow-x:auto}
-.tab{border:0;background:none;padding:11px 0;font:inherit;font-size:14px;color:var(--secondary-text-color);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent}
-.tab.on{color:var(--primary-text-color);font-weight:500;border-bottom-color:${EH_AMBER}}
+.tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--divider-color);background:var(--primary-background-color);box-shadow:0 -33px 0 var(--primary-background-color),0 -66px 0 var(--primary-background-color);overflow-x:auto}
+.tab{border:0;background:none;padding:12px 14px;font:inherit;font-size:14px;font-weight:500;color:var(--secondary-text-color);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent}
+.tab:hover,.tab:focus-visible{color:var(--primary-text-color)}
+.tab.on{color:var(--primary-text-color);border-bottom-color:var(--primary-color,#03a9f4)}
+/* The sub-tabs of a tab, as in System Hub: pills with their icon over its cards, on one line that scrolls on a phone. */
+.subtabs{position:relative;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none}
+.subtabs::-webkit-scrollbar{display:none}
+.subtab{box-sizing:border-box;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 14px;border:1px solid var(--divider-color);border-radius:17px;background:var(--card-background-color);color:var(--primary-text-color);font:inherit;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.subtab svg{color:var(--positive)}
+.subtab:hover{border-color:color-mix(in srgb, var(--primary-color,#03a9f4) 45%, transparent)}
+.subtab.on{border-color:color-mix(in srgb, var(--primary-color,#03a9f4) 45%, transparent);background:color-mix(in srgb, var(--primary-color,#03a9f4) 13%, var(--card-background-color))}
+.subtabs .refresh-inline{position:sticky;right:0;flex:none}
 main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .flow{width:100%;max-width:760px;margin:0 auto;display:block}
 .flow-portrait{display:none;position:relative}
@@ -234,7 +243,6 @@ pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 
 .calscale{flex:1;max-width:160px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(99,153,34,.12),rgba(99,153,34,.92))}
 .billrow{padding:6px 0;border-top:1px solid var(--divider-color)}
 .billrow:first-child{border-top:0}
-.subtabs{display:flex;gap:18px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--divider-color)}
 /* Settings > Modules: a card per group, as in System Hub */
 .modgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
 .box.modgroup{padding:14px 16px}
@@ -260,9 +268,6 @@ pre{background:var(--secondary-background-color);border-radius:8px;padding:10px 
 @media (prefers-reduced-motion:reduce){.switch,.switch::after{transition:none}}
 .modbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .modbar span{margin-inline-end:auto;font-size:13px}
-/* Sub-tabs follow the main tabs: grey text at rest, no face nor outline; the active one underlined in the accent. */
-.subtabs button:not(.round){font:inherit;font-size:13px;padding:6px 0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--secondary-text-color);cursor:pointer;white-space:nowrap}
-.subtabs button.on:not(.round){color:var(--primary-text-color);font-weight:500;border-bottom-color:${EH_AMBER}}
 .sugg{display:flex;gap:9px;align-items:center;padding:6px 0;border-top:1px solid var(--divider-color)}
 .sugg:first-child{border-top:0}
 .rolehead{font-size:11px;font-weight:500;color:var(--secondary-text-color);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 2px}
@@ -457,15 +462,13 @@ export const EH_UI_CSS = `
 :host(.contrast-dark) .scroll,.scroll:has(.banner.dark){
   --positive:#5ce0bd;--sun:#ffb443;
 }
-.banner .title,.tab.on,.box h3,.k2,.t2,.mod .a1,.a1,.best b,.mvals b,.alltop>b,.moment .num b{font-weight:650}
+.banner .title,.box h3,.k2,.t2,.mod .a1,.a1,.best b,.mvals b,.alltop>b,.moment .num b{font-weight:650}
 .banner:not(.collapsed) .title{font-size:23px;letter-spacing:-.55px}
 .banner .round{box-shadow:0 2px 7px #122e4b14}
-.tabs{gap:clamp(20px,2.4cqw,38px);padding-inline:max(0px,(100% - 1260px)/2);scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
-.tab{border:0;position:relative;padding:15px 0;font-weight:500}
-.tab.on:after{content:'';position:absolute;inset:auto 0 0;height:3px;border-radius:4px 4px 0 0;background:var(--sun)}
+.tabs{scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
 main{max-width:1260px;padding-top:16px;gap:12px;font-size:14px;line-height:1.35}
 main>*:not(svg),.ui-side>*,.ui-pair>*,.ui-duo>*,.ui-roofs>*,.grid2>*,.kpis>*,.grid4>*{min-width:0}
-.box,.ringrow,main>.grid4>.tile,main>.kpis,.ui-side>.kpis,.ui-side>.grid4>.tile,.modbar,.subtabs{
+.box,.ringrow,main>.grid4>.tile,main>.kpis,.ui-side>.kpis,.ui-side>.grid4>.tile,.modbar{
   background:var(--surface);border:1px solid color-mix(in srgb,var(--edge) 75%,transparent);border-radius:17px;box-shadow:var(--lift)
 }
 .box,.ringrow{padding:16px 18px}.box h3{font-size:16px;letter-spacing:-.35px}.hd{margin-bottom:12px}
@@ -616,11 +619,6 @@ main[data-view=planner]{--pl-low:#159c7a;--pl-normal:#a7b6c8}
 @container hub (width >= 810px){.us-layout{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}}
 [data-view=usages] .box{container:usage / inline-size;overflow-wrap:anywhere}
 [data-view=usages] .us-hero{background:radial-gradient(ellipse at 68% 48%,color-mix(in srgb,var(--sun) 9%,transparent),transparent 58%),var(--surface)}
-[data-view=usages] .us-nav{display:flex;padding:4px;box-sizing:border-box;margin:0;width:100%;border-radius:14px;background:var(--soft);gap:3px}
-[data-view=usages]>.us-nav{max-width:570px}
-[data-view=usages] .us-nav button{flex:1;background:transparent;min-height:36px;color:var(--muted)}
-[data-view=usages] .us-nav button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 6px #152d4921}
-.us-hero .us-nav+.ui-feature{margin-top:17px}
 .us-hero .ui-feature strong{font-size:clamp(21px,5.6cqw,29px);line-height:1.12;margin:7px 0}
 .us-hero .ui-feature .ui-art{width:39%;max-width:205px}
 .us-hero .lane{grid-template-columns:minmax(0,27%) minmax(0,1fr);gap:8px;margin:6px 0}
@@ -764,10 +762,10 @@ main[data-view=planner]{--pl-low:#159c7a;--pl-normal:#a7b6c8}
 :host(.contrast-dark) .fn-layout,.scroll:has(.banner.dark) .fn-layout{--gain-fill:#00836f}
 @container hub (width >= 810px){.fn-layout{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fn-layout .box.fn-hero{background:radial-gradient(ellipse at 74% 48%,color-mix(in srgb,var(--positive) 10%,transparent),transparent 61%),var(--surface)}
-.fn-nav .seg,.fn-period.seg{display:flex;padding:4px;background:var(--soft);border-radius:13px;width:100%;box-sizing:border-box;gap:3px;margin:0}
-.fn-nav .seg button,.fn-period.seg button{flex:1;padding:7px;min-height:34px;background:transparent;color:var(--muted)}
-.fn-nav .seg button.on,.fn-period.seg button.on{background:var(--surface);box-shadow:0 2px 6px #152d4921;color:var(--ink)}
-.fn-hero .ui-feature{padding:16px 0;margin:0;border-bottom:1px solid var(--edge)}
+.fn-period.seg{display:flex;padding:4px;background:var(--soft);border-radius:13px;width:100%;box-sizing:border-box;gap:3px;margin:0}
+.fn-period.seg button{flex:1;padding:7px;min-height:34px;background:transparent;color:var(--muted)}
+.fn-period.seg button.on{background:var(--surface);box-shadow:0 2px 6px #152d4921;color:var(--ink)}
+.fn-hero .ui-feature{padding:0 0 16px;margin:0;border-bottom:1px solid var(--edge)}
 .fn-hero .ui-feature strong{font-size:clamp(28px,3cqw,36px);color:var(--positive)}
 .fn-hero .ui-feature .ui-art{width:42%;max-width:200px}
 .fn-hero .kpis{margin:12px 0 0;gap:0}
@@ -893,10 +891,10 @@ details[data-ui-open] summary{font-size:13px;color:var(--action);cursor:pointer;
 .nights.mdays{height:60px;border-bottom-color:var(--edge);gap:4px}
 .nights.mdays i{border-radius:5px 5px 0 0;opacity:.56}.nights.mdays i:last-child{opacity:1}
 .stats .sbar{cursor:pointer}.sbar:focus-visible{outline:2px solid var(--action)}
-.seg{flex-wrap:wrap;gap:4px}.seg button,.copy,.subtabs button:not(.round){border-radius:10px;min-height:34px;padding:6px 10px;background:var(--soft);border:1px solid transparent;color:var(--muted);font-size:13px;font-weight:500}
-.seg button.on,.subtabs button.on:not(.round),.seg button[data-stat-sync],.copy.on{color:var(--action);background:color-mix(in srgb,var(--action) 11%,var(--surface));border-color:transparent;font-weight:650}
+.seg{flex-wrap:wrap;gap:4px}.seg button,.copy{border-radius:10px;min-height:34px;padding:6px 10px;background:var(--soft);border:1px solid transparent;color:var(--muted);font-size:13px;font-weight:500}
+.seg button.on,.seg button[data-stat-sync],.copy.on{color:var(--action);background:color-mix(in srgb,var(--action) 11%,var(--surface));border-color:transparent;font-weight:650}
 .seg button[data-stat-sync]{display:inline-flex;align-items:center;gap:6px}
-.modbar,.subtabs{padding:9px 12px;gap:6px}
+.modbar{padding:9px 12px;gap:6px}
 .readout{border-radius:12px;padding:10px}.legend{gap:7px 13px}.chip{line-height:1.4}.heat i{border-radius:4px}
 .scroll button:focus-visible,summary:focus-visible{outline:2px solid var(--action);outline-offset:-2px}
 @container hub (width >= 940px){
@@ -912,13 +910,13 @@ details[data-ui-open] summary{font-size:13px;color:var(--action);cursor:pointer;
   .ui-side>.kpis .k1{font-size:clamp(10px,2.95cqw,12px);gap:4px}
   .ui-side>.kpis>.kpi{padding:10px}
   .ui-side>.kpis .k1 .pa{width:21px;height:21px}
-  .tabs{gap:24px;scrollbar-width:none}.tab{font-size:13px;padding:13px 0}
+  .tabs{scrollbar-width:none}
   .box,.ringrow{padding:13px 14px}.box h3{font-size:15px}
   .grid4,.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.grid2,.meters{grid-template-columns:minmax(0,1fr)}
   .tile,.kpi,main>.kpis>.kpi,.ui-side>.kpis>.kpi{padding:10px}.tile{gap:7px}
   .tile .t2,.kpis.n3 .k2{font-size:17px}.tile .pa{width:29px;height:29px}.k2{font-size:21px}
   .ringrow .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .seg button,.subtabs button:not(.round){padding:6px 8px;font-size:12px}
+  .seg button{padding:6px 8px;font-size:12px}
   .instrument .mvals b{font-size:16px}.instrument .hd>.hint{margin-left:auto}
   .banner:not(.collapsed) .title{font-size:20px}
   .banner .titles{max-width:49%}
@@ -1040,13 +1038,11 @@ button.ov-active{cursor:pointer}
 .modgrid .mod .t3,.st-page .check .t3{font-size:12px;margin-top:3px;line-height:1.35}
 .modgrid .grip:not(.none):hover:not(:disabled){background:var(--soft);color:var(--action)}
 .mod.off .tt,.st-alerts .check.off .tt{opacity:1;color:var(--muted)}
-.st-summary .hd,.st-more .hd{margin-bottom:9px}
+.st-summary .hd{margin-bottom:9px}
 .st-count{font-size:12px;color:var(--muted);font-weight:550}
 .st-summary .hint{font-size:13px;line-height:1.5}
-.st-more .subtabs{padding:0;border:0;border-radius:0;box-shadow:none}
-.st-more [data-sub]:not(.round){color:var(--action)}
-.st-more button[data-modules=auto]{display:flex;justify-content:space-between;width:100%;margin-top:12px;border:0;border-top:1px solid var(--edge);background:none;border-radius:0;padding:12px 0 0;color:var(--action)}
-.st-more [role=status]{margin-top:8px}
+.st-more button[data-modules=auto]{display:flex;justify-content:space-between;width:100%;border:0;background:none;border-radius:0;padding:0;color:var(--action)}
+.st-more button+[role=status]{margin-top:8px}
 .box.modbar{position:sticky;bottom:8px;z-index:2;border-color:var(--st-blue);box-shadow:0 3px 18px #122e4b21}
 [data-view=settings] .switch{width:42px;height:24px;border-radius:16px;background:color-mix(in srgb,var(--muted) 40%,var(--surface))}
 [data-view=settings] .switch:before{content:'';position:absolute;inset:-9px 0}
@@ -1054,10 +1050,9 @@ button.ov-active{cursor:pointer}
 [data-view=settings] .switch[aria-checked=true]{background:var(--st-blue)}
 [data-view=settings] .switch[aria-checked=true]:after{inset-inline-start:20px}
 [data-view=settings] .switch:focus-visible{outline-offset:3px}
-[data-view=settings] .subtabs button:not(.round){white-space:normal;overflow-wrap:normal}
 [data-view=settings] .refresh-inline{color:var(--action)}
 [data-view=settings] .copy{color:var(--action);justify-content:center;min-height:36px}
-[data-view=settings] .copy:not(:disabled):hover,[data-view=settings] [data-sub]:hover{border-color:var(--action);background:var(--soft)}
+[data-view=settings] .copy:not(:disabled):hover,[data-view=settings] .copy[data-sub]:hover{border-color:var(--action);background:var(--soft)}
 [data-view=settings] :is(.copy.on,.hsgrid .copy,[data-action^=save-]){background:var(--action);color:var(--surface);font-weight:600}
 [data-view=settings] :is(.copy.on,.hsgrid .copy,[data-action^=save-]):not(:disabled):hover{background:color-mix(in srgb,var(--action) 85%,var(--ink))}
 .st-page .box,.st-page .qname,.st-page .qbar,.st-page .qaxis,.st-page .qval{min-width:0}
@@ -1134,21 +1129,12 @@ button.ov-active{cursor:pointer}
   .modhead{gap:6px}.modhead i{width:30px;height:30px}
   .modhead .grip{width:30px;height:30px}
   .modgrid .mod .grip{width:30px}
-  .st-more .subtabs{gap:4px}
-  .st-more .subtabs button:not(.round){padding-inline:6px;flex:auto;font-size:11.5px}
-  [data-view=settings]>nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;padding:7px;gap:4px}
-  [data-view=settings]>nav [data-sub]{padding-inline:2px;font-size:12px;overflow-wrap:anywhere}
-  [data-view=settings]>nav .refresh-inline{grid-column:4;grid-row:1/3}
   .st-alerts .check{grid-template-columns:auto minmax(0,1fr) auto;gap:5px 8px}
   .st-alerts .check .switch{grid-column:3}
   .st-alerts .check .status{grid-column:2;grid-row:2;justify-self:start}
   .st-page :is(.sugg,.ringrow .check){display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px}
   .st-page :is(.sugg,.ringrow .check) .copy{grid-column:2;justify-self:start}
   .st-yaml pre{padding:12px}.st-yaml pre code{font-size:12px}
-}
-@container hub (width < 360px){
-  [data-view=settings]>nav{gap:3px;padding:5px}
-  [data-view=settings]>nav [data-sub]{font-size:11px;padding-inline:0}
 }
 @media(max-width:600px){
   .st-sources .pgrid.ehead{display:grid;align-items:end}
@@ -1239,11 +1225,8 @@ button.ov-active{cursor:pointer}
   .bd-layout:not(:has(.bd-schedule))>.ui-side:has(> :nth-child(2)){align-content:stretch}
 }
 [data-view=budget] .box{min-width:0;container:budget / inline-size;overflow-wrap:anywhere}
-[data-view=budget]>.bd-nav{max-width:570px}
-.bd-nav .seg{flex-wrap:nowrap}
-.bd-nav .seg button{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .box.bd-hero{background:radial-gradient(ellipse at 68% 39%,color-mix(in srgb,var(--sun) 11%,transparent),transparent 57%),var(--surface)}
-.bd-hero .ui-feature{margin:18px 0 16px}
+.bd-hero .ui-feature{margin:0 0 16px}
 .bd-hero .ui-feature strong,.bd-amount strong,.bd-plan>strong,.bd-bill>strong{display:block;font-size:clamp(26px,7cqw,34px);line-height:1.15;letter-spacing:-.9px;margin:6px 0}
 .bd-hero .ui-feature .ui-art{width:39%;max-width:210px}
 .bd-hero .ui-feature h3{display:flex;align-items:center;gap:8px}
@@ -1311,7 +1294,6 @@ button.ov-active{cursor:pointer}
   .bd-overview,.bd-layout{gap:10px}.bd-electric.monthrow,[data-view=budget] .sim{grid-template-columns:minmax(0,1fr)}
 }
 @container budget (width < 365px){
-  .bd-nav .seg button{font-size:12px;padding-inline:3px}
   .bd-hero .ui-feature .ui-art{width:34%}.bd-hero .ui-feature h3{font-size:14px}
   .bd-energy{gap:6px 8px}.bd-bill .split{font-size:12px}
   .bd-volumes>div+div{padding-left:10px}.bd-count{font-size:11px}

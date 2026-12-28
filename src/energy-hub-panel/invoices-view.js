@@ -111,11 +111,11 @@ const ehBillYears = (p, b, hint, compact) => {
   return blocks ? p._box(p._t('iv.years'), hint, `<div class="byear">${blocks}</div>`) : '';
 };
 
-export const ehInvoices = (p, summary = '') => {
-  if (!p._hass?.user?.is_admin) return summary;
+export const ehInvoices = (p, summary = null) => {
+  if (!p._hass?.user?.is_admin) return summary ?? '';
   const { meters = [], error } = (p._invoices ??= {});
-  if (error) return `${summary}<div data-invoices>${p._box(p._t('iv.bill'), '', `<div class="hint">${ehEsc(error)}</div>`)}</div>`;
-  if (summary) {
+  if (error) return `${summary ?? ''}<div data-invoices>${p._box(p._t('iv.bill'), '', `<div class="hint">${ehEsc(error)}</div>`)}</div>`;
+  if (summary != null) {
     const cards = meters.map((b, i) => {
       const hint = meters.length > 1 ? b.name : '';
       return { plan: ehPlan(p, b, i, hint, true), bills: ehBill(p, b, hint, true) + ehBillYears(p, b, hint, true) };

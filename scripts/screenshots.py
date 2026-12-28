@@ -344,7 +344,7 @@ def main() -> None:
                     page.evaluate(
                         "() => { const p = document.querySelector('energy-hub-panel');"
                         " p._hass.user = {is_admin: true}; p._data = {...p._data, utility_meters: true};"
-                        " p._sub = 'modules'; p._render(); }"
+                        " p.shadowRoot.activeElement?.blur(); p._sub = 'modules'; p._render(); }"
                     )
                     page.set_viewport_size({"width": WIDTH, "height": 560})
                     page.wait_for_timeout(250)

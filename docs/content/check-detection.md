@@ -12,7 +12,7 @@ Energy Hub guesses your installation. Take three minutes to check its guesses: e
 
 ## Open the Settings tab
 
-Open **Energy → Settings**. It has five sub-tabs: **Sources**, **Installation**, **Tariffs**, **Alerts** and **YAML**.
+Open **Energy → Settings**. Its sub-tabs are the row of pills at the top of the page: **Modules** (administrators only), **Sources**, **Installation**, **Tariffs**, **Alerts** and **YAML**.
 
 ![Settings, Sources sub-tab](shot:settings|720)
 

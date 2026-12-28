@@ -1,7 +1,7 @@
 // ── A home without solar panels ──
 // Its tabs (Overview, Consumption, Budget, Meters), drawn from the `home` section of the snapshot (home_view.py). Costs
 // are shown only when a tariff is known; the tariff and EcoWatt bands, water and gas only when their entities exist.
-import { EH_AMBER, EH_BLUE, EH_OK, EH_RED, EH_SCARCE, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehTicks, ehTint } from "./colours-helpers.js";
+import { EH_AMBER, EH_BLUE, EH_OK, EH_RED, EH_SCARCE, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehSubtabs, ehTicks, ehTint } from "./colours-helpers.js";
 import { ehLookAt, ehMoment } from "./now-view.js";
 import { rcOn } from "./in-place-redraw.js";
 import { ehAppliances, ehConsumerBadge, ehDisplayName, ehMeasure, ehIllustration } from "./usages-view.js";
@@ -496,11 +496,14 @@ const ehSavingsBox = (p) => {
 export const ehHomeBudget = (p) => {
   const report = p._data.months?.report;
   const view = p._budgetView === 'simulator' || (report && p._budgetView === 'report') ? p._budgetView : 'month';
-  const button = (key, label) => `<button class="${view === key ? 'on' : ''}" data-budget="${key}">${ehEsc(p._t(label))}</button>`;
-  const nav = `<div class="fn-nav bd-nav"><div class="seg"><button class="${view === 'month' ? 'on' : ''}" data-budget="month">${ehEsc(ehThisMonth(p))}</button>${report ? button('report', 'mt.report') : ''}${ehSimTab(p, view)}</div></div>`;
+  const nav = ehSubtabs(p._t('tabs.budget'), [
+    ['budget', 'month', 'calendar-month', ehThisMonth(p), view === 'month'],
+    ...(report ? [['budget', 'report', 'file-document-outline', p._t('mt.report'), view === 'report']] : []),
+    ehSimTab(p, view),
+  ]);
   if (view === 'simulator') return `${nav}${ehSimulator(p)}`;
   if (view === 'report') return `${nav}${ehReport(p)}`;
-  return ehInvoices(p, ehAllEnergies(p, nav)) + ehElectricityBudget(p);
+  return nav + ehInvoices(p, ehAllEnergies(p)) + ehElectricityBudget(p);
 };
 
 const ehElectricityBudget = (p) => {

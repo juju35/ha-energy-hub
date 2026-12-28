@@ -150,9 +150,9 @@ export const ehBudgetStatus = (p, spent, projected, budget) => {
   return `<span class="bd-status${delta > 0 ? ' over' : ''}">${ehEsc(`${when} : ${label}`)}</span>`;
 };
 
-export const ehAllEnergies = (p, nav) => {
+export const ehAllEnergies = (p) => {
   const total = p._data.utilities?.total;
-  if (!total) return nav;
+  if (!total) return '';
   const rows = ehMonthRows(p).map(r => r.kind === 'electricity' ? { ...r, colour: 'var(--sun)' } : r);
   const name = ehCurrentMonth(p);
   const line = (r) => {
@@ -169,7 +169,7 @@ export const ehAllEnergies = (p, nav) => {
   const expected = total.projected_eur != null ? p._t('mt.expected_v', { v: p._eur(total.projected_eur, 0) }) : '';
   const title = p._t('mt.all', { m: name.charAt(0).toUpperCase() + name.slice(1) });
   const limit = total.budget ? p._t('hv.budget_line', { v: p._eur(total.budget, 0) }) : '';
-  return `<section class="box bd-hero">${nav}${ehFeature(p, 'budget', title, p._eur(total.eur, 0), [expected, limit].filter(Boolean).join(' · '))}
+  return `<section class="box bd-hero">${ehFeature(p, 'budget', title, p._eur(total.eur, 0), [expected, limit].filter(Boolean).join(' · '))}
     ${ehMonthBar(p, rows)}${ehBudgetStatus(p, total.eur, total.projected_eur, total.budget)}${rows.map(line).join('')}</section>`;
 };
 

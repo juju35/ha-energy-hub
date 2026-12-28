@@ -283,7 +283,7 @@ export const ehSimulator = (p) => {
 };
 
 /** The button of the simulator among the views of Budget or Finances. */
-export const ehSimTab = (p, view) => `<button class="${view === 'simulator' ? 'on' : ''}" data-budget="simulator">${ehEsc(p._t('si.title'))}</button>`;
+export const ehSimTab = (p, view) => ['budget', 'simulator', 'calculator-variant-outline', p._t('si.title'), view === 'simulator'];
 
 export const ehBindPlan = (p, root) => {
   const graph = root.querySelector('.pl-chart');
