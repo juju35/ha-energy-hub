@@ -964,6 +964,31 @@ test('today chart: a render during a drag ends it, so the next pushes are drawn 
   assert.ok(!p._renderLater);
 });
 
+test('Uses: a push is drawn once, with the uses read again, and still drawn when they cannot be read', async () => {
+  const p = panel('en');
+  p._render = () => {};
+  let push, answer;
+  p._hass = { ...p._hass, user: { is_admin: true }, connection: { subscribeMessage: (cb) => ((push = cb), Promise.resolve(() => {})) }, callWS: () => Promise.resolve(settings) };
+  await p._connect();
+  p._tab = 'usages';
+  p._usages = { events: [] };
+  let drawn = 0;
+  p._softRender = () => drawn++;
+  p._hass.callWS = () => answer();
+  const settle = () => new Promise((done) => setTimeout(done));
+  answer = () => Promise.resolve({ events: [] });
+  push(structuredClone(snapshot));
+  await settle();
+  assert.equal(drawn, 1);
+  answer = () => Promise.reject(new Error('gone'));
+  push(structuredClone(snapshot));
+  await settle();
+  assert.equal(drawn, 2);
+  p._tab = 'overview';
+  push(structuredClone(snapshot));
+  assert.equal(drawn, 3);
+});
+
 test('today chart: another tab whose chart has no hit area binds nothing (#132)', () => {
   const p = panel('en');
   p._period = 'today';

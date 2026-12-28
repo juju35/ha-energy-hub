@@ -486,7 +486,8 @@
     "attach_bms": "{bms} hozzárendelése a(z) {battery} akkumulátorhoz",
     "planes": "Add meg a panelek tájolását (kWp, dőlés, azimut)",
     "capacity": "Add meg a(z) {battery} kapacitását",
-    "forecast": "Adj hozzá termelési előrejelzést"
+    "forecast": "Adj hozzá termelési előrejelzést",
+    "grid_side": "A ház fogyasztása nem tartalmazza ezt: {name}. Használja a hálózat felőli mérőt"
   },
   "cap": {
     "strings": "stringek",

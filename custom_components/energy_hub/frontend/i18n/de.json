@@ -486,7 +486,8 @@
     "attach_bms": "{bms} der Batterie {battery} zuordnen",
     "planes": "Modulausrichtung angeben (kWp, Neigung, Azimut)",
     "capacity": "Kapazität von {battery} angeben",
-    "forecast": "Eine Erzeugungsprognose hinzufügen"
+    "forecast": "Eine Erzeugungsprognose hinzufügen",
+    "grid_side": "Der Hausverbrauch enthält {name} nicht: den netzseitigen Zähler verwenden"
   },
   "cap": {
     "strings": "Strings",

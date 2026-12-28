@@ -486,7 +486,8 @@
     "attach_bms": "{bms} koppelen aan batterij {battery}",
     "planes": "Paneeloriëntatie opgeven (kWp, helling, azimut)",
     "capacity": "Capaciteit van {battery} opgeven",
-    "forecast": "Een productieverwachting toevoegen"
+    "forecast": "Een productieverwachting toevoegen",
+    "grid_side": "Het verbruik van het huis bevat {name} niet: gebruik de meter aan de netzijde"
   },
   "cap": {
     "strings": "strings",

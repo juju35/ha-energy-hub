@@ -173,6 +173,25 @@ def test_a_price_known_late_gives_the_same_day(own: float | None, kind: dict) ->
     assert late["consumers"]["hp"] == pytest.approx(known["consumers"]["hp"])
 
 
+def test_a_consumer_the_grid_meter_does_not_see_is_suggested() -> None:
+    from custom_components.energy_hub import views
+
+    inst = Installation()
+    hp = {"name": "Heat pump", "power": "sensor.hp_power", "solar_after_home": True}
+    _apply_yaml(parse({"consumers": {"hp": hp, "oven": {"power": "sensor.oven"}}}), inst, [])
+
+    def told(over: int, load: float = 0.4) -> list[str]:
+        buckets = [{"t": i * 300, "load": 3.0, "c:hp": 2.0, "c:oven": 1.0} for i in range(300)]
+        buckets += [{"t": i * 300, "load": load, "c:hp": 2.0} for i in range(300, 300 + over)]
+        return [s["name"] for s in views.suggestions(inst, False, [], buckets, False) if s["kind"] == "grid_side"]
+
+    assert told(6) == ["Heat pump"]
+    assert told(5) == []  # a few minutes: two sensors read at different moments
+    assert told(20, load=2.0) == []  # the heat pump alone is running
+    inst.consumers[0].solar_after_home = False
+    assert told(20) == []
+
+
 def test_solar_after_home_in_the_yaml() -> None:
     consumer = {"power": "sensor.hp_power", "import_price": 0.24, "solar_after_home": True}
     inst = Installation()

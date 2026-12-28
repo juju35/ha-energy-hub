@@ -486,7 +486,8 @@
     "attach_bms": "Associar {bms} à bateria {battery}",
     "planes": "Indicar a orientação dos painéis (kWp, inclinação, azimute)",
     "capacity": "Indicar a capacidade de {battery}",
-    "forecast": "Adicionar uma previsão de produção"
+    "forecast": "Adicionar uma previsão de produção",
+    "grid_side": "O consumo da casa não inclui {name}: use o contador do lado da rede"
   },
   "cap": {
     "strings": "strings",

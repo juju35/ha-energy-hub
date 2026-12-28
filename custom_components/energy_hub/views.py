@@ -410,6 +410,25 @@ def correlation(buckets: list[dict[str, Any]], a: str, b: str) -> float | None:
     return _r(sxy / (sxx * syy) ** 0.5, 2) if sxx > 0 and syy > 0 else None
 
 
+# Half an hour of the last day: beyond what two sensors read at different moments explain.
+UNSEEN_BUCKETS = 6
+DAY_BUCKETS = 288
+
+
+def _unseen_after_home(inst: Installation, buckets: list[dict[str, Any]]) -> list[str]:
+    """The consumers said to come after the home that the home's consumption does not include: they draw more than
+    all of it. The grid entity is then the meter of the home, not the one on the grid side (#154)."""
+    names = {f"c:{c.key}": c.name for c in inst.consumers if c.solar_after_home}
+    over = [
+        b
+        for b in (buckets[-DAY_BUCKETS:] if names else [])
+        if b.get("load") is not None and sum(b.get(k) or 0.0 for k in names) > b["load"] + 0.1
+    ]
+    if len(over) < UNSEEN_BUCKETS:
+        return []
+    return [name for key, name in names.items() if any((b.get(key) or 0.0) > 0.1 for b in over)]
+
+
 def suggestions(
     inst: Installation,
     kwp_estimated: bool,
@@ -424,6 +443,14 @@ def suggestions(
         else s
         for s in inst.suggestions
     ]
+    if unseen := _unseen_after_home(inst, buckets):
+        out.append(
+            {
+                "kind": "grid_side",
+                "name": ", ".join(unseen),
+                "yaml": "energy_hub:\n  entities:\n    grid_power: sensor.grid_side_meter_power\n",
+            }
+        )
     if solar and kwp_estimated:
         out.append(
             {"kind": "planes", "yaml": "energy_hub:\n  planes:\n    - kwp: 3.0\n      tilt: 30\n      azimuth: 180\n"}

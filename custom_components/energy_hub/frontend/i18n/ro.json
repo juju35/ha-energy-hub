@@ -486,7 +486,8 @@
     "attach_bms": "Asociază {bms} bateriei {battery}",
     "planes": "Indică orientarea panourilor (kWp, înclinare, azimut)",
     "capacity": "Indică capacitatea pentru {battery}",
-    "forecast": "Adaugă o prognoză de producție"
+    "forecast": "Adaugă o prognoză de producție",
+    "grid_side": "Consumul casei nu include {name}: folosiți contorul dinspre rețea"
   },
   "cap": {
     "strings": "stringuri",

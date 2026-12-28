@@ -486,7 +486,8 @@
     "attach_bms": "Poveži {bms} sa baterijom {battery}",
     "planes": "Unesite orijentaciju panela (kWp, nagib, azimut)",
     "capacity": "Unesite kapacitet za {battery}",
-    "forecast": "Dodajte prognozu proizvodnje"
+    "forecast": "Dodajte prognozu proizvodnje",
+    "grid_side": "Potrošnja kuće ne obuhvata {name}: koristite brojilo na strani mreže"
   },
   "cap": {
     "strings": "stringovi",

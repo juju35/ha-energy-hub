@@ -486,7 +486,8 @@
     "attach_bms": "Přiřadit {bms} k baterii {battery}",
     "planes": "Zadat orientaci panelů (kWp, sklon, azimut)",
     "capacity": "Zadat kapacitu {battery}",
-    "forecast": "Přidat předpověď výroby"
+    "forecast": "Přidat předpověď výroby",
+    "grid_side": "Spotřeba domu nezahrnuje {name}: použijte elektroměr na straně sítě"
   },
   "cap": {
     "strings": "stringy",

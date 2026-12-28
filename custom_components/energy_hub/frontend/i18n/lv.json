@@ -486,7 +486,8 @@
     "attach_bms": "Piesaistīt {bms} akumulatoram {battery}",
     "planes": "Norādiet paneļu orientāciju (kWp, slīpums, azimuts)",
     "capacity": "Norādiet ietilpību: {battery}",
-    "forecast": "Pievienojiet ražošanas prognozi"
+    "forecast": "Pievienojiet ražošanas prognozi",
+    "grid_side": "Mājas patēriņš neietver {name}: izmantojiet skaitītāju tīkla pusē"
   },
   "cap": {
     "strings": "virknes",

@@ -486,7 +486,8 @@
     "attach_bms": "Knyt {bms} til batteriet {battery}",
     "planes": "Angiv panelernes orientering (kWp, hældning, azimut)",
     "capacity": "Angiv kapaciteten for {battery}",
-    "forecast": "Tilføj en produktionsprognose"
+    "forecast": "Tilføj en produktionsprognose",
+    "grid_side": "Hjemmets forbrug omfatter ikke {name}: brug måleren på netsiden"
   },
   "cap": {
     "strings": "strenge",

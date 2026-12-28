@@ -139,8 +139,12 @@ export class EnergyHubPanel extends HTMLElement {
         (data) => {
           if (this.isConnected === false) return;
           this._data = data;
-          this._softRender();
-          if (this._tab === 'usages') ehLoadUsages(this);
+          // The uses are read again with each snapshot: drawn once, when both are there.
+          if (this._tab === 'usages' && this._usages && this._hass?.user?.is_admin) ehLoadUsages(this);
+          else {
+            this._softRender();
+            if (this._tab === 'usages') ehLoadUsages(this);
+          }
         },
         { type: 'energy_hub/subscribe' },
       );
@@ -1740,7 +1744,7 @@ export class EnergyHubPanel extends HTMLElement {
     let o = this._hass?.user?.is_admin ? forms : `<fieldset class="st-readonly" disabled>${forms}</fieldset>`;
     const sugg = d.suggestions || [];
     if (sugg.length) {
-      o += this._box(this._t('suggestions'), `${sugg.length}`, sugg.map((s) => `<div class="sugg"><span class="pa sm" style="${ehTint(EH_VIOLET)}">${ehIcon('lightbulb-on-outline', 14)}</span><div class="tt"><div class="a1">${ehEsc(this._t(`suggest.${s.kind}`, { bms: s.bms || '', battery: s.battery || '' }))}</div><div class="t3">${s.correlation != null ? ehEsc(this._t('correlation', { v: this._num(s.correlation, 2) })) : ''}</div></div>${this._snip(s.yaml)}</div>`).join(''));
+      o += this._box(this._t('suggestions'), `${sugg.length}`, sugg.map((s) => `<div class="sugg"><span class="pa sm" style="${ehTint(EH_VIOLET)}">${ehIcon('lightbulb-on-outline', 14)}</span><div class="tt"><div class="a1">${ehEsc(this._t(`suggest.${s.kind}`, { bms: s.bms || '', battery: s.battery || '', name: s.name || '' }))}</div><div class="t3">${s.correlation != null ? ehEsc(this._t('correlation', { v: this._num(s.correlation, 2) })) : ''}</div></div>${this._snip(s.yaml)}</div>`).join(''));
     }
     const capIcon = { provided: 'check', estimated: 'function-variant', absent: 'minus' };
     const roleOrder = ['pv', 'storage', 'meter', 'forecast', 'weather', 'tariff', 'prefs'];

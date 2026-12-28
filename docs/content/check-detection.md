@@ -45,7 +45,7 @@ A **beta** tag means the detection profile has not yet been confirmed on a real 
 
 ## Follow the suggestions
 
-The **Suggestions** box, when it shows, tells you what would improve the results the most: give the panels' orientation, give a battery's capacity, add a forecast, attach a battery management system (BMS) to a battery to see its cells…
+The **Suggestions** box, when it shows, tells you what would improve the results the most: give the panels' orientation, give a battery's capacity, add a forecast, attach a battery management system (BMS) to a battery to see its cells, use the meter on the grid side when the consumption leaves a heat pump out…
 
 ## Check data quality
 

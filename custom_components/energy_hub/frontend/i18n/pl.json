@@ -486,7 +486,8 @@
     "attach_bms": "Przypisz {bms} do baterii {battery}",
     "planes": "Podaj orientację paneli (kWp, nachylenie, azymut)",
     "capacity": "Podaj pojemność {battery}",
-    "forecast": "Dodaj prognozę produkcji"
+    "forecast": "Dodaj prognozę produkcji",
+    "grid_side": "Zużycie domu nie obejmuje {name}: użyj licznika po stronie sieci"
   },
   "cap": {
     "strings": "stringi",
