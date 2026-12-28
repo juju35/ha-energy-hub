@@ -999,7 +999,7 @@ test('what uses electricity: the solar share, and the devices inside a consumer 
   assert.equal((closed.match(/data-co-inside="/g) || []).length, 1, 'only a consumer with devices opens');
   assert.match(closed, /data-co-inside="kitchen" aria-expanded="false" aria-label="Devices inside Kitchen"/);
   assert.doesNotMatch(closed, /class="co-inside"/);
-  p._coInside = 'kitchen';
+  p._coInside = new Set(['kitchen']);
   const open = render(p, 'consumption');
   assert.match(open, /aria-expanded="true"/);
   assert.match(open, /class="co-inside".*&lt;b&gt;Oven&lt;\/b&gt;.*1\.5 kWh/s);

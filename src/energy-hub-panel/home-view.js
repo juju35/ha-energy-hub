@@ -333,7 +333,10 @@ const ehHeatmap = (p) => {
 export const ehBindConsumption = (p,root) => {
   for (const el of root.querySelectorAll('[data-co-inside]')) {
     rcOn(el, 'click', () => {
-      p._coInside = p._coInside === el.dataset.coInside ? null : el.dataset.coInside;
+      // Each line on its own: closing another one above would move the page under the finger in Safari.
+      const key = el.dataset.coInside;
+      p._coInside ??= new Set();
+      if (!p._coInside.delete(key)) p._coInside.add(key);
       p._render();
     });
   }
@@ -421,7 +424,7 @@ const ehConsumptionRanking = p=>{
     const amount = `${p._num(r.kwh,r.kwh<1?2:1)} kWh`;
     const cost = r.eur==null?'':`<span>${ehEsc(p._eur(r.eur))}</span>`;
     const inside = r.inside || [];
-    const open = p._coInside === r.key;
+    const open = !!p._coInside?.has(r.key);
     const button = inside.length ? `<button class="co-open${open ? ' on' : ''}" data-co-inside="${ehEsc(r.key)}" aria-expanded="${open}" aria-label="${ehEsc(p._t('inside', { name }))}">${ehIcon('chevron-right',18)}</button>` : '';
     const sun = (v, before = '') => v == null ? '' : `${before}<span class="csun" title="${ehEsc(p._t('solar_share', { v: p._pct(v) }))}">${ehIcon('white-balance-sunny',11)}${ehEsc(p._pct(v))}</span>`;
     const bar = (kwh, faint = '') => `<div class="co-line"><i style="width:${Math.min(100,100*kwh/max)}%;background:${color}${faint}"></i></div>`;
