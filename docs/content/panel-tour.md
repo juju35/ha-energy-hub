@@ -206,7 +206,7 @@ When no solar source is found, the panel keeps **Settings** and replaces the sol
 ![Consumption tab](shot:home-consumption|760)
 
 - **Hour by hour**: the last 7 days, darker when you use more. Press an hour for its kWh. A dark column at the same hour every day is a habit, or a timer.
-- **What uses electricity**: each appliance, over today, 7 days, 30 days or 12 months. With solar panels, the sun beside its share tells how much of its energy did not come from the grid. The arrow beside a name opens the devices counted inside it, such as the dishwasher behind a kitchen meter; their days are kept since version 2.4.0. A cost only counts the energy bought from the grid.
+- **What uses electricity**: each appliance, over today, 7 days, 30 days or 12 months. With solar panels, the sun beside its share tells how much of its energy did not come from the grid. The arrow beside a name opens the devices counted inside it, such as the dishwasher behind a kitchen meter; their past days come from the statistics of their energy meter, with the solar share of the consumer they are in. A cost only counts the energy bought from the grid.
 - **Standby**: the lowest power between 1:00 and 5:00, and what each measured appliance drew at that moment.
 - **Standby over 30 nights**: when it goes up and stays up for three nights, the box says since when, and which appliance to check if one explains it.
 

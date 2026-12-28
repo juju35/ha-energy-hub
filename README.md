@@ -528,7 +528,7 @@ Every 30 seconds, Energy Hub reads your sensors, stores the readings locally (mo
 | **Soiling** | Slow drop of the performance index, reset by rain or cleaning (RdTools method). Needs 90 days. |
 | **Degradation** | Year-on-year comparison (Jordan et al.). Needs two years. |
 | **Shading** | A panel that produces less than the others at the same time on clear days, again and again. Needs 10 clear days. |
-| **Mismatch** | A string or panel below 90 % of its peers for 3 days. |
+| **Mismatch** | A string or panel below 90 % of its peers for 3 days. Its peers are those of the same orientation (`tilt` and `azimuth`, within about 15°). |
 | **Batteries** | Charge and autonomy of the whole fleet, health measured over large charges, cycles, efficiency, and how far the cells drift apart. |
 | **Standby** | The lowest five minutes between 1:00 and 5:00 each night, and what each measured device drew then. |
 | **Month forecast** | Spent so far, plus the average of the last 14 days for the days left and those without readings. |

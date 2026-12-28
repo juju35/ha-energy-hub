@@ -334,7 +334,6 @@
   "inverter_replacement": "Замена инвертора",
   "last_seen": "последнее значение {v} назад",
   "learning_short": "Пока недостаточно данных.",
-  "limit_kw": "лимит {v}",
   "low": "низкое",
   "measured_short": "измерено",
   "modules": "Модули",

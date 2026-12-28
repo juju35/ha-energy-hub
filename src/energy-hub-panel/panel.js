@@ -2065,8 +2065,8 @@ export class EnergyHubPanel extends HTMLElement {
     if (L.forecast) o += '<path d="M470 49 H420" fill="none" stroke="var(--secondary-text-color)" stroke-dasharray="3 3"/>';
     // AC side below: AC-coupled batteries, the home and the meter on one bus
     const acRow = ac.map((b) => [`battery:${b.key}`, b.name, `AC · ${this._num(b.capacity_kwh, 1)} kWh`, EH_TEAL, 'battery-charging']);
-    acRow.push(['home', this._t(after.length ? 'home_meter' : 'home'), d.roles?.load_power && !after.length ? this._t('measured_short') : this._t('computed'), EH_GREEN, 'home-lightning-bolt-outline']);
-    acRow.push(['meter', after.length ? this._t('grid_meter') : L.meter || this._t('grid'), d.export_limit_kw ? this._t('limit_kw', { v: this._kw(d.export_limit_kw) }) : (after.length && L.meter) || this._t('grid'), EH_BLUE, 'transmission-tower']);
+    acRow.push(['home', this._t(after.length ? 'home_meter' : 'home'), d.roles?.load_power ? this._t('measured_short') : this._t('computed'), EH_GREEN, 'home-lightning-bolt-outline']);
+    acRow.push(['meter', after.length ? this._t('grid_meter') : L.meter || this._t('grid'), (after.length && L.meter) || this._t('grid'), EH_BLUE, 'transmission-tower']);
     if (after.length) acRow.splice(-1, 0, ['after_meter', this._t('after_meter'), this._t('computed'), EH_TEAL, 'meter-electric-outline']);
     // Room for the wire between the three meters, the last ones of the row.
     const wires = after.length ? 40 : 0;
@@ -2131,11 +2131,11 @@ export class EnergyHubPanel extends HTMLElement {
       body = `<div>${capsOf('forecast')}</div>${ents([['forecast_power', roles.forecast_power], ['forecast_energy_today', roles.forecast_energy_today]])}`;
     } else if (key === 'meter') {
       title = d.layout?.meter || this._t('grid');
-      body = `<div>${capsOf('meter')}</div>${ents([['grid_power', roles.grid_power], ['grid_import_energy', roles.grid_import_energy], ['grid_export_energy', roles.grid_export_energy]])}`;
+      body = `<div>${capsOf('meter')}</div>${ents([['grid_power', roles.grid_power], ['grid_import_energy', roles.grid_import_energy], ['grid_export_energy', roles.grid_export_energy]])}${d.export_limit_kw ? `<div class="t3">${ehEsc(this._t('export_limit'))} · ${ehEsc(this._kw(d.export_limit_kw))}</div>` : ''}`;
     } else if (key === 'home') {
       const cascade = (d.consumers || []).some((c) => c.solar_after_home);
       title = this._t(cascade ? 'home_meter' : 'home');
-      body = (cascade ? `<div class="hint">${ehEsc(this._t('home_meter_hint'))}</div>` : '') + (roles.load_power ? ents([['load_power', roles.load_power]]) : `<div class="hint">${ehEsc(this._t('home_computed'))}</div>`);
+      body = (cascade && !roles.load_power ? `<div class="hint">${ehEsc(this._t('home_meter_hint'))}</div>` : '') + (roles.load_power ? ents([['load_power', roles.load_power]]) : `<div class="hint">${ehEsc(this._t('home_computed'))}</div>`);
     } else if (key === 'after_meter') {
       title = this._t('after_meter');
       body = `<div class="hint">${ehEsc(this._t('after_meter_hint'))}</div>`;

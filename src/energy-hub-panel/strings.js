@@ -211,7 +211,6 @@ export const EH_I18N = {
     inverter_replacement: 'Inverter replacement',
     last_seen: 'last value {v} ago',
     learning_short: 'Not enough data yet.',
-    limit_kw: 'limit {v}',
     low: 'low',
     measured_short: 'measured',
     modules: 'Modules',

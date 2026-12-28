@@ -303,7 +303,20 @@ test('DC / AC layout: two meters in a row, and between them the consumers that c
   p._node = 'consumer:c1';
   assert.match(p._nodeDetail(), /Wallbox.*sensor\.c1.*solar after the home/s);
   p._node = 'home';
+  const home = () => { const svg = p._schematic(); return svg.slice(svg.indexOf('>Home meter<')).match(/>(computed|measured)</)[1]; };
+  p._data.roles = { ...p._data.roles, load_power: undefined };
   assert.match(p._nodeDetail(), /Home meter.*not read/s);
+  assert.equal(home(), 'computed');
+  // A sensor gives the consumption: measured, and not said unread (#165)
+  p._data.roles.load_power = 'sensor.load';
+  assert.equal(home(), 'measured');
+  assert.match(p._nodeDetail(), /sensor\.load/);
+  assert.doesNotMatch(p._nodeDetail(), /not read/);
+  // The export limit is no limit of the connection: in the details of the grid, not on its box
+  p._data.export_limit_kw = 10;
+  assert.doesNotMatch(p._schematic(), /10(\.0)? kW</);
+  p._node = 'meter';
+  assert.match(p._nodeDetail(), /Export limit · 10(\.0)? kW/);
   p._node = 'after_meter';
   assert.match(p._nodeDetail(), /Controllable loads.*less what the home bought/s);
 });

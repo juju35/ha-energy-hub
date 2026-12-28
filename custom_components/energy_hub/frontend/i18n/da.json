@@ -334,7 +334,6 @@
   "inverter_replacement": "Udskiftning af inverter",
   "last_seen": "sidste værdi for {v} siden",
   "learning_short": "Endnu ikke nok data.",
-  "limit_kw": "grænse {v}",
   "low": "lav",
   "measured_short": "målt",
   "modules": "Moduler",

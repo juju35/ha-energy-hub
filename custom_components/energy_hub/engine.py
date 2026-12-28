@@ -38,7 +38,7 @@ from .analytics.kpis import (
     self_sufficiency,
     specific_yield,
 )
-from .analytics.mismatch import score_units
+from .analytics.mismatch import UnitScore, score_units
 from .analytics.shading import MIN_CLEAR_DAYS, clear_bin_days, recurring_shading
 from .analytics.soiling import MIN_DAYS as SOILING_DAYS
 from .analytics.soiling import soiling_srr
@@ -308,8 +308,19 @@ def build_snapshot(
                 )
         return days[-count:]
 
-    string_scores = {s.name: s for s in score_units(unit_days("strings", 7))}
-    unit_scores = {s.name: s for s in score_units(unit_days("units", 7))}
+    def peer_scores(kind: str) -> dict[str, UnitScore]:
+        """Each unit against those of its own orientation: one facing west is not lagging behind the south roof (#164).
+        Alone in its orientation, it has no peer and no score."""
+        buckets = {u.name: u.bucket for u in declared if u.kind == kind}
+        days = unit_days(kind, 7)
+        scores = {}
+        for bucket in {buckets.get(n) for day in days for n in day}:
+            for score in score_units([{n: v for n, v in day.items() if buckets.get(n) == bucket} for day in days]):
+                scores[score.name] = score
+        return scores
+
+    string_scores = peer_scores("strings")
+    unit_scores = peer_scores("units")
     strings = [
         {
             "name": u.name,

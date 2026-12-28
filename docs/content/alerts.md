@@ -15,7 +15,7 @@ Energy Hub watches your home and raises an alert when:
 | Alert | When | Example |
 |---|---|---|
 | **Clipping** | more than 0.3 kWh clipped by the inverter in the day | A sunny May day: the production stays flat at the inverter maximum from 12:00 to 14:00 |
-| **String or panel lagging** | a string or panel under 90 % of its peers for 3 days | A panel always paler than its neighbours: a dead leaf, a loose connector |
+| **String or panel lagging** | a string or panel under 90 % of its peers of the same orientation for 3 days | A panel always paler than its neighbours: a dead leaf, a loose connector |
 | **Recurring shading** | the same dip on 10 clear days or more | Every morning at 9:00, the tree in the garden shades two panels |
 | **Soiling** | more than 3 % of the production lost to dirt: a cleaning may pay | After a dry spring with pollen, the production slowly drifts down |
 | **Cell drift** | a battery cell will reach a 50 mV spread within 14 days | One cell of the garage battery lags behind the others |

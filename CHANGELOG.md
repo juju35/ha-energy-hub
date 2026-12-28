@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.1 - 2026-12-29
+
+### Fixes
+- **String or panel lagging**: strings and panels are compared with those of the same orientation only. A string facing west is no longer told lagging behind a south roof, and one alone in its orientation raises no alert (#164).
+- **DC / AC layout**: the **Home meter** is *measured* when a sensor gives the consumption, no longer *computed*. The export limit leaves the box of the grid, where it read as the limit of the connection: a click on the box still tells it (#165).
+- **Consumption**: the devices counted inside a consumer get their past from the statistics of their energy meter, for the days their consumer is known. Over 7 days, 30 days and 12 months, they no longer count from version 2.4.0 only. The solar share of those days is their consumer's (#166).
+- **Meters**: the days of water and gas missing in the middle of the history are read from the recorder as well, not only those before its first day (#167).
+
 ## 2.5.0 - 2026-12-28
 
 ### Features

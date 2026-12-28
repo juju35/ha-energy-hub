@@ -564,8 +564,8 @@ async def test_the_days_before_the_history_are_read_when_asked(hass: HomeAssista
             }
 
     with patch("homeassistant.components.recorder.get_instance", return_value=_Recorder()):
-        older = await recorder_history.async_read_older_days(hass, inst, first)
-        assert await recorder_history.async_read_older_days(hass, inst, {}) == recorder_history.OlderDays()
+        older = await recorder_history.async_read_older_days(hass, history, inst, first)
+        assert await recorder_history.async_read_older_days(hass, history, inst, {}) == recorder_history.OlderDays()
     assert asked == [(2000, {"supplier:meter", "supplier:cost", "sensor.gas"})]
     # What the history knows is not read again, and the gas keeps the unit it is read in.
     assert older.used == {"water": {"2019-03-01": 0.2, "2019-03-03": 0.4}, "gas": {_day(3): pytest.approx(35.3147)}}
@@ -574,6 +574,32 @@ async def test_the_days_before_the_history_are_read_when_asked(hass: HomeAssista
     assert (water["first"], water["used"][:3], water["eur"][:3]) == ("2019-03-01", [0.2, None, 0.4], [1.1, None, None])
     assert (water["used"][-3:], len(water["used"])) == ([0.3, None, None], (NOW.date() - date(2019, 3, 1)).days + 1)
     assert (gas["first"], gas["used"]) == (_day(3), [pytest.approx(35.3147), None, 2.0, 2.0])
+
+
+async def test_the_holes_of_the_history_are_read_as_well(hass: HomeAssistant):
+    """A first day months ago, then nothing until the meter was added again (#167)."""
+    await hass.config.async_set_time_zone("Europe/Paris")
+    inst = Installation(roles={"water_meter": "sensor.water"})
+    history = _history(1, water=0.5)
+    history.day(date.fromisoformat(_day(6)))["water"] = 0.0
+
+    class _Recorder:
+        async def async_add_executor_job(self, func, hass, start, end, *args):
+            assert end == dt_util.start_of_local_day()
+            return {
+                "sensor.water": [
+                    {"start": dt_util.start_of_local_day(date.fromisoformat(_day(n))).timestamp(), "change": n / 10}
+                    for n in range(8, 0, -1)
+                ]
+            }
+
+    with patch("homeassistant.components.recorder.get_instance", return_value=_Recorder()):
+        older = await recorder_history.async_read_older_days(
+            hass, history, inst, recorder_history.first_days(history, inst)
+        )
+    (water,) = meter_days.payload(history, inst, parse({}), None, NOW, older)["kinds"]
+    # The day at 0 is completed too; yesterday and today stay as the history has them.
+    assert water["used"] == [0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.5, 0.5]
 
 
 async def test_a_synchronisation_is_read_at_once_and_the_past_once_a_day(hass: HomeAssistant):

@@ -367,8 +367,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.warning("Energy Hub: the water or gas statistics could not be read", exc_info=True)
 
     async def async_older_meter_days(self) -> recorder_history.OlderDays | None:
-        """The days of the meters before the history's, for the statistics. The readings a supplier's integration just
-        synchronised are read first, without waiting for the next hour."""
+        """The days of the meters the history does not know, for the statistics. The readings a supplier's integration
+        just synchronised are read first, without waiting for the next hour."""
         if self.demo or "recorder" not in self.hass.config.components:
             return None
         async with self._older_lock:
@@ -395,7 +395,10 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         key = (dt_util.now().date(), first, inst.meter_statistics, inst.meter_costs, live_meters)
         if self._older_days is None or self._older_days[0] != key:
             try:
-                self._older_days = (key, await recorder_history.async_read_older_days(self.hass, inst, first))
+                self._older_days = (
+                    key,
+                    await recorder_history.async_read_older_days(self.hass, self.history, inst, first),
+                )
             except Exception:  # noqa: BLE001
                 _LOGGER.warning("Energy Hub: the older water or gas statistics could not be read", exc_info=True)
                 return None
@@ -428,12 +431,13 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         reload or an unload cancels it."""
         if self.demo or "recorder" not in self.hass.config.components:
             return
-        if not recorder_history.needs_rebuild(self.history, self.cfg, dt_util.now().date(), self.installation):
+        rebuilds = recorder_history.needs_rebuild(self.history, self.cfg, dt_util.now().date(), self.installation)
+        if not rebuilds and not recorder_history.missing_sub_consumers(self.history, self.installation):
             return
 
         async def rebuild() -> None:
             try:
-                await self.async_rebuild_history()
+                await self.async_rebuild_history(rebuilds)
             except Exception:  # noqa: BLE001
                 return  # logged; the Settings tab's button can try again
 
@@ -452,13 +456,17 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def rebuilding(self) -> bool:
         return self._rebuild_lock.locked()
 
-    async def async_rebuild_history(self) -> int:
-        """Write the days missing from the history from the recorder's statistics (#71); returns how many."""
+    async def async_rebuild_history(self, missing_days: bool = True) -> int:
+        """Write the days missing from the history from the recorder's statistics (#71); returns how many. The past of
+        the devices counted inside a consumer is completed as well, or alone without ``missing_days`` (#166)."""
         if self.demo:
             return 0
         async with self._rebuild_lock:
             try:
-                written = await recorder_history.async_rebuild(self.hass, self.history, self.installation, self.cfg)
+                written = 0
+                if missing_days:
+                    written = await recorder_history.async_rebuild(self.hass, self.history, self.installation, self.cfg)
+                await recorder_history.async_fill_sub_consumers(self.hass, self.history, self.installation)
             except Exception:
                 _LOGGER.exception("Energy Hub: rebuilding the history from the recorder failed")
                 raise

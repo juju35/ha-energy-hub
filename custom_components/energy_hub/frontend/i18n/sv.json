@@ -334,7 +334,6 @@
   "inverter_replacement": "Byte av växelriktare",
   "last_seen": "senaste värde för {v} sedan",
   "learning_short": "Inte tillräckligt med data ännu.",
-  "limit_kw": "gräns {v}",
   "low": "låg",
   "measured_short": "uppmätt",
   "modules": "Moduler",

@@ -257,3 +257,28 @@ def test_the_per_unit_fields_do_not_break_the_existing_payload_keys() -> None:
         assert key in snap["losses"]["today"]
     for key in ("today", "month", "year", "since", "yearly", "years_to_break_even", "gain_at_horizon"):
         assert key in snap["finances"]
+
+
+def test_strings_of_different_orientations_are_not_compared() -> None:
+    """A balcony facing west in December makes less than the south roof: no fault (#164). Two strings of the same roof
+    are still compared."""
+
+    def lagging(**strings: tuple[float, float, float]) -> dict[str, tuple[int, float | None]]:
+        cfg = _hub(
+            strings=[
+                DeclaredUnit(n, power=f"sensor.{n}", kwp=1.0, tilt=t, azimuth=a) for n, (_, t, a) in strings.items()
+            ]
+        )
+        inst = Installation(strings=[UnitSource(n, power=f"sensor.{n}", kwp=1.0) for n in strings])
+        day = {"pv": 5.0, "clearsky": 6.0, "expected": 6.0}
+        history = _history(dict.fromkeys(range(8), day), strings={n: kwh for n, (kwh, _, _) in strings.items()})
+        snap = engine.build_snapshot(history, inst, cfg, Reading(t=NOW.timestamp()), NOW)
+        told = {a["name"] for a in snap["alerts"] if a["kind"] == "string_lagging"}
+        rows = {s["name"]: (s["lagging_days"], s["relative"]) for s in snap["production"]["strings"]}
+        assert told == {n for n, (days, _) in rows.items() if days >= 3}
+        return rows
+
+    assert lagging(balcony=(1.4, 90, 282), roof=(2.0, 25, 180)) == {"balcony": (0, None), "roof": (0, None)}
+    rows = lagging(balcony=(1.4, 90, 282), roof=(2.0, 25, 180), weak=(1.4, 25, 180))
+    assert rows["balcony"] == (0, None)
+    assert rows["weak"] == (7, 0.7)

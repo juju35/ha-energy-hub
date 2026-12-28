@@ -23,7 +23,7 @@ from homeassistant.util.unit_conversion import EnergyConverter, VolumeConverter
 from .analytics.planning import unit_factor
 from .config import HubConfig
 from .const import DAYS_KEPT
-from .history import METERS, History, HourTotals, recorder_days
+from .history import METERS, History, HourTotals, meter_used, recorder_days
 from .sources import Installation, has_solar, role_entities
 from .views import contract_offer
 
@@ -286,7 +286,7 @@ async def async_read_meter_statistics(hass: HomeAssistant, history: History, ins
 
 @dataclass(slots=True)
 class OlderDays:
-    """What the recorder knows of the meters before the history: the use and the cost of each day, by kind."""
+    """What the recorder knows of the meters and the history does not: the use and the cost of each day, by kind."""
 
     used: dict[str, dict[str, float]] = field(default_factory=dict)
     costs: dict[str, dict[str, float]] = field(default_factory=dict)
@@ -302,9 +302,11 @@ def first_days(history: History, inst: Installation) -> dict[str, str]:
     return out
 
 
-async def async_read_older_days(hass: HomeAssistant, inst: Installation, first: dict[str, str]) -> OlderDays:
-    """The days before ``first``, back to the first statistic of each meter. The history only keeps so many days: these
-    are read when the statistics of the Meters tab are asked, and not stored."""
+async def async_read_older_days(
+    hass: HomeAssistant, history: History, inst: Installation, first: dict[str, str]
+) -> OlderDays:
+    """The days the history has nothing of, back to the first statistic of each meter: those before its ``first`` one,
+    and the holes after it (#167). They are read when the statistics of the Meters tab are asked, and not stored."""
     from homeassistant.components.recorder import get_instance  # noqa: PLC0415
     from homeassistant.components.recorder.statistics import statistics_during_period  # noqa: PLC0415
 
@@ -324,7 +326,7 @@ async def async_read_older_days(hass: HomeAssistant, inst: Installation, first: 
         statistics_during_period,
         hass,
         dt_util.start_of_local_day(date(2000, 1, 1)),
-        dt_util.start_of_local_day(date.fromisoformat(max(first.values()))),
+        dt_util.start_of_local_day(),
         wanted,
         "day",
         UNITS,
@@ -334,5 +336,51 @@ async def async_read_older_days(hass: HomeAssistant, inst: Installation, first: 
         days: dict[str, float] = {}
         for statistic_id, factor in factors.items():
             _add_days(days, stats.get(statistic_id, []), factor)
-        into[kind] = {day: value for day, value in days.items() if day < first[kind]}
+        # A day known at 0 counts as a hole: the meter may have been silent, and the statistic says the same otherwise.
+        known = history.meter_costs.get(kind, {}) if into is older.costs else None
+        into[kind] = {
+            day: value
+            for day, value in days.items()
+            if (day not in known if known is not None else not meter_used(history, kind, day))
+        }
     return older
+
+
+def missing_sub_consumers(history: History, inst: Installation) -> dict[str, str]:
+    """The energy meter of each device counted inside a consumer whose past was not read yet, by key."""
+    return {c.key: c.energy for c in inst.sub_consumers if c.energy and c.key not in history.sub_filled}
+
+
+async def async_fill_sub_consumers(hass: HomeAssistant, history: History, inst: Installation) -> int:
+    """The past of the devices counted inside a consumer, kept since 2.4.0 only, from the statistics of their meter
+    (#166); returns how many days were completed.
+
+    Only the days their consumer is known, so that both cover the same time, and never more than it drew. The solar
+    share of what is added is the consumer's that day: the statistics do not tell when the device ran."""
+    if not (ids := missing_sub_consumers(history, inst)):
+        return 0
+    from homeassistant.components.recorder import get_instance  # noqa: PLC0415
+    from homeassistant.components.recorder.statistics import statistics_during_period  # noqa: PLC0415
+
+    start = dt_util.start_of_local_day(dt_util.now().date() - timedelta(days=DAYS_KEPT - 1))
+    stats = await get_instance(hass).async_add_executor_job(
+        statistics_during_period, hass, start, None, set(ids.values()), "day", UNITS, {"change"}
+    )
+    filled = set()
+    for c in inst.sub_consumers:
+        if c.key not in ids:
+            continue
+        days: dict[str, float] = {}
+        _add_days(days, stats.get(ids[c.key], []))
+        for day, kwh in days.items():
+            record = history.days.get(day) or {}
+            total, solar, *_ = (record.get("consumers") or {}).get(c.parent) or (0.0, 0.0)
+            row = (record.get("sub_consumers") or {}).get(c.key) or [0.0, 0.0]
+            added = min(kwh, total) - row[0]
+            if added <= 0:
+                continue
+            record.setdefault("sub_consumers", {})[c.key] = [row[0] + added, row[1] + added * solar / total]
+            filled.add(day)
+        history.sub_filled.append(c.key)
+    history.cache.clear()
+    return len(filled)

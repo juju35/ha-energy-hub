@@ -285,6 +285,8 @@ class History:
     prices: dict[str, float] = field(default_factory=dict)
     # The alerts told: {alert: [when it was told, when it was last there]}.
     told: dict[str, list[float]] = field(default_factory=dict)
+    # The devices counted inside a consumer whose past was read from the recorder (#166).
+    sub_filled: list[str] = field(default_factory=list)
     _open: dict[str, Any] | None = None
     _last: Reading | None = None
     # Results computed from the history and kept until it changes (not stored).
@@ -308,6 +310,7 @@ class History:
                 "meter_gaps": self.meter_gaps,
                 "prices": self.prices,
                 "told": self.told,
+                "sub_filled": self.sub_filled,
             }
         )
 
@@ -330,6 +333,7 @@ class History:
             meter_gaps=data.get("meter_gaps", {}),
             prices=data.get("prices", {}),
             told=data.get("told", {}),
+            sub_filled=data.get("sub_filled", []),
         )
 
     def merge_recorder_days(self, records: dict[str, dict[str, Any]], before: str) -> int:

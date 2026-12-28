@@ -334,7 +334,6 @@
   "inverter_replacement": "Austausch des Wechselrichters",
   "last_seen": "letzter Wert vor {v}",
   "learning_short": "Noch nicht genug Daten.",
-  "limit_kw": "Grenze {v}",
   "low": "niedrig",
   "measured_short": "gemessen",
   "modules": "Module",

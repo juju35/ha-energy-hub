@@ -334,7 +334,6 @@
   "inverter_replacement": "Sustitución del inversor",
   "last_seen": "último valor hace {v}",
   "learning_short": "Aún no hay datos suficientes.",
-  "limit_kw": "límite {v}",
   "low": "baja",
   "measured_short": "medido",
   "modules": "Módulos",

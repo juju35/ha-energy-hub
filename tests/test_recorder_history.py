@@ -14,7 +14,7 @@ from custom_components.energy_hub import recorder_history
 from custom_components.energy_hub.config import parse
 from custom_components.energy_hub.engine import build_snapshot
 from custom_components.energy_hub.history import RECORDER_SOURCE, History, HourTotals, recorder_days
-from custom_components.energy_hub.sources import BatterySource, Installation
+from custom_components.energy_hub.sources import BatterySource, ConsumerSource, Installation
 
 TZ = dt_util.get_time_zone("Europe/Paris")
 
@@ -323,3 +323,45 @@ async def test_unloaded_coordinator_does_not_save(hass: HomeAssistant, hass_ws_c
             await client.send_json_auto_id({"type": "energy_hub/rebuild_history"})
             msg = await client.receive_json()
     assert not msg["success"] and msg["error"]["code"] == "in_progress"
+
+
+async def test_the_past_of_the_devices_inside_a_consumer(hass: HomeAssistant) -> None:
+    """Their days before 2.4.0 come from the statistics of their meter, where their consumer is known (#166)."""
+    today = dt_util.now().date()
+    keys = [(today - timedelta(days=n)).isoformat() for n in range(5)]
+    inst = Installation(
+        consumers=[ConsumerSource("panel", "Panel", "energy", energy="sensor.panel")],
+        sub_consumers=[
+            ConsumerSource("dw", "Dishwasher", "energy", energy="sensor.dw", parent="panel"),
+            ConsumerSource("tv", "TV", "energy", power="sensor.tv_power", parent="panel"),
+        ],
+    )
+    h = History()
+    for key, row in zip(keys[:4], ([2.0, 0.5, 0.3], [4.0, 1.0, 0.6], [1.0, 1.0, 0.0], [0.0, 0.0, 0.0]), strict=True):
+        h.day(date.fromisoformat(key))["consumers"] = {"panel": row}
+    h.days[keys[0]]["sub_consumers"] = {"dw": [0.4, 0.4], "tv": [0.1, 0.0]}
+    asked = []
+
+    class _Recorder:
+        async def async_add_executor_job(self, func, hass, start, end, ids, *args):
+            asked.append(ids)
+            return {
+                "sensor.dw": [
+                    {"start": dt_util.start_of_local_day(date.fromisoformat(k)).timestamp(), "change": kwh}
+                    for k, kwh in zip(keys, (0.8, 2.0, 3.0, 1.0, 1.0), strict=True)
+                ]
+            }
+
+    with patch("homeassistant.components.recorder.get_instance", return_value=_Recorder()):
+        assert await recorder_history.async_fill_sub_consumers(hass, h, inst) == 3
+        # Read once: the next start asks nothing.
+        restored = History.from_json(h.to_json())
+        assert recorder_history.missing_sub_consumers(restored, inst) == {}
+        assert await recorder_history.async_fill_sub_consumers(hass, restored, inst) == 0
+    assert asked == [{"sensor.dw"}]
+    days = [h.days[k].get("sub_consumers", {}).get("dw") for k in keys[:4]]
+    # Today: what was recorded, and the rest at the solar share of the panel; then never more than the panel drew,
+    # and nothing for a day it drew nothing or that the history does not have.
+    assert days == [pytest.approx([0.8, 0.5]), pytest.approx([2.0, 0.5]), pytest.approx([1.0, 1.0]), None]
+    assert h.days[keys[0]]["sub_consumers"]["tv"] == [0.1, 0.0]
+    assert keys[4] not in h.days

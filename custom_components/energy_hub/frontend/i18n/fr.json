@@ -333,7 +333,6 @@
   "inverter_replacement": "Remplacement de l'onduleur",
   "last_seen": "dernière valeur il y a {v}",
   "learning_short": "Pas encore assez de données.",
-  "limit_kw": "limite {v}",
   "low": "basse",
   "measured_short": "mesurée",
   "modules": "Modules",
