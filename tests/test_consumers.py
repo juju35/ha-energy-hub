@@ -145,6 +145,34 @@ def test_a_consumer_between_two_meters_comes_after_the_home(
     assert day["import_eur"] == pytest.approx((bought - (2.0 - hp_solar)) * 0.20 + (2.0 - hp_solar) * 0.10)
 
 
+@pytest.mark.parametrize("own", [None, 0.10])
+@pytest.mark.parametrize("kind", [{}, {"after_home": True}, {"separate_meter": True}])
+def test_a_price_known_late_gives_the_same_day(own: float | None, kind: dict) -> None:
+    """What was counted before the first price costs what it would have with it, own prices included (#151)."""
+    days = []
+    for first in (0, 3):
+        history = History()
+        for i in range(6):
+            t = NOW.replace(minute=0).timestamp() + i * 600
+            history.add(
+                Reading(
+                    t=t,
+                    pv_kw=2.0,
+                    load_kw=4.0,
+                    grid_kw=1.0 if "separate_meter" in kind else 2.0,
+                    import_price=0.3 if i >= first else None,
+                    consumers={"hp": ConsumerReading(1.0, own, **kind)},
+                ),
+                datetime.fromtimestamp(t),
+            )
+        days.append(history.day(NOW.date()))
+    known, late = days
+    assert "unpriced" not in late
+    for name in ("import", "import_eur", "load_eur", "self_eur"):
+        assert late[name] == pytest.approx(known[name]), name
+    assert late["consumers"]["hp"] == pytest.approx(known["consumers"]["hp"])
+
+
 def test_solar_after_home_in_the_yaml() -> None:
     consumer = {"power": "sensor.hp_power", "import_price": 0.24, "solar_after_home": True}
     inst = Installation()

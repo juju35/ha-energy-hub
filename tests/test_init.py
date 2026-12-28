@@ -789,6 +789,11 @@ async def test_fronius_split_battery_power(hass: HomeAssistant) -> None:
     hass.states.async_set("sensor.ladeleistung", "0", {"unit_of_measurement": "W"})
     hass.states.async_set("sensor.entladeleistung", "400", {"unit_of_measurement": "W"})
     assert entry.runtime_data._read(dt_util.now())[0].batteries[0].power_kw == -0.4
+    # One of the two does not answer: the other is enough while it is not zero, else the power is unknown.
+    hass.states.async_set("sensor.ladeleistung", "unavailable")
+    assert entry.runtime_data._read(dt_util.now())[0].batteries[0].power_kw == -0.4
+    hass.states.async_set("sensor.entladeleistung", "0", {"unit_of_measurement": "W"})
+    assert entry.runtime_data._read(dt_util.now())[0].batteries[0].power_kw is None
 
 
 @pytest.mark.parametrize(

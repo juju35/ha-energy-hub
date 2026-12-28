@@ -748,6 +748,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             charge, discharge = power_kw(get(b.charge_power)), power_kw(get(b.discharge_power))
             if charge is not None and discharge is not None:
                 return abs(charge) - abs(discharge)
+            # One direction at a time: the one that answers is enough while it is not zero.
+            if charge or discharge:
+                return abs(charge) if charge else -abs(discharge or 0.0)
         return None
 
     def power_of(self, entity_id: str | None) -> float | None:

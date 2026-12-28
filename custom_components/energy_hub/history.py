@@ -623,23 +623,40 @@ class History:
                 row[2] += drawn * own
             if c.separate_meter:
                 record["import"] += drawn
-            if own is None:
+            if price is None:
+                # The home's price is not known yet: what the first one will value, and what already has its own.
+                waiting = record["unpriced"]
+                if own is None:
+                    mine = waiting.setdefault("consumers", {})
+                    mine[key] = mine.get(key, 0.0) + drawn
+                    if c.separate_meter:
+                        waiting["import_eur"] += drawn
+                    continue
+                for name, kwh in (("import_eur", drawn), ("load_eur", kw * h), ("self_eur", solar * h)):
+                    if not (c.separate_meter and name == "import_eur"):
+                        waiting[name] -= kwh
+                    known = waiting.setdefault("known", {})
+                    known[name] = known.get(name, 0.0) + kwh * own
                 continue
-            base = price if price is not None else own
             if c.separate_meter:
                 record["import_eur"] = record.get("import_eur", 0.0) + drawn * own
-                record["load_eur"] = record.get("load_eur", 0.0) + kw * h * (own - base)
-            elif c.price is not None and price is not None:
+                record["load_eur"] = record.get("load_eur", 0.0) + kw * h * (own - price)
+            elif c.price is not None:
                 # Same meter, own price: its kWh from the grid, and those the sun spared it, at its price.
-                record["import_eur"] = record.get("import_eur", 0.0) + drawn * (own - base)
-                record["load_eur"] = record.get("load_eur", 0.0) + kw * h * (own - base)
-                record["self_eur"] = record.get("self_eur", 0.0) + solar * h * (own - base)
+                record["import_eur"] = record.get("import_eur", 0.0) + drawn * (own - price)
+                record["load_eur"] = record.get("load_eur", 0.0) + kw * h * (own - price)
+                record["self_eur"] = record.get("self_eur", 0.0) + solar * h * (own - price)
 
     def _value_unpriced(self, price: float) -> None:
         """The energy counted while the price was unknown, valued now that there is one."""
         for record in list(self.days.values()):
-            for name, kwh in record.pop("unpriced", {}).items():
-                record[name] = record.get(name, 0.0) + kwh * price
+            if not (waiting := record.pop("unpriced", None)):
+                continue
+            known = waiting.get("known", {})
+            for name in ("import_eur", "load_eur", "self_eur"):
+                record[name] = record.get(name, 0.0) + waiting[name] * price + known.get(name, 0.0)
+            for key, kwh in waiting.get("consumers", {}).items():
+                record["consumers"][key][2] += kwh * price
 
     @staticmethod
     def _sub_consumers(
