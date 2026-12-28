@@ -8,6 +8,7 @@ on:
       - "custom_components/**/frontend/**"
       - "src/**"
       - "scripts/**"
+      - "screenshots/**"
       - ".github/workflows/screenshots.yml"
 
 # Protected main is never pushed to: the job commits the refreshed screenshots
