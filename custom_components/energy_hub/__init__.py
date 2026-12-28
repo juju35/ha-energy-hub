@@ -781,6 +781,8 @@ def settings_yaml(cfg, inst) -> str:
                 lines.append(f"      import_price: {c.price_entity or format(c.import_price, 'g')}")
             if c.separate_meter:
                 lines.append("      separate_meter: true")
+            if c.solar_after_home:
+                lines.append("      solar_after_home: true")
     if cfg.surplus:
         lines.append("  surplus:")
         for d in cfg.surplus:

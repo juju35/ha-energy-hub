@@ -59,6 +59,7 @@ def consumers(inst: Installation, record: dict[str, Any], reading: Reading | Non
                 "import_price": c.import_price,
                 **({"price_entity": c.price_entity} if c.price_entity else {}),
                 "separate_meter": c.separate_meter,
+                **({"solar_after_home": True} if c.solar_after_home else {}),
                 "power": c.power,
                 "energy": c.energy,
             }

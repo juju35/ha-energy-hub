@@ -292,6 +292,7 @@ export const EH_I18N = {
     contract_price: 'contract price',
     own_meter: 'own meter',
     main_meter: 'main meter',
+    after_home: 'solar after the home',
     threshold: 'threshold',
     tilt: 'Tilt',
     today: 'today',

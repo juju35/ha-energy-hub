@@ -231,6 +231,8 @@ class ConsumerSource:
     # The entity that holds that price: the coordinator copies its value above.
     price_entity: str | None = None
     separate_meter: bool = False
+    # Behind the grid's meter but before the home's: only the solar the home leaves reaches it (#154).
+    solar_after_home: bool = False
     # The key of the consumer it is counted in, for one of ``Installation.sub_consumers``.
     parent: str | None = None
 
@@ -756,6 +758,7 @@ def _settle_sub_consumers(inst: Installation) -> None:
         if c.parent in parents and not {c.power, c.energy} & shown:
             parent = parents[c.parent]
             c.parent, c.separate_meter = parent.key, parent.separate_meter
+            c.solar_after_home = parent.solar_after_home
             kept.append(c)
     inst.sub_consumers = kept
 
@@ -777,6 +780,7 @@ def _merge_consumer(cfg: ConsumerConfig, inst: Installation) -> None:
     same.import_price = cfg.import_price
     same.price_entity = cfg.price_entity
     same.separate_meter = cfg.separate_meter
+    same.solar_after_home = cfg.solar_after_home
 
 
 def role_entities(inst: Installation, role: str) -> list[str]:

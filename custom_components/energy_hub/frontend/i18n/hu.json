@@ -414,6 +414,7 @@
   "contract_price": "szerződéses ár",
   "own_meter": "saját mérő",
   "main_meter": "fő mérő",
+  "after_home": "napenergia a ház után",
   "threshold": "küszöb",
   "tilt": "Dőlésszög",
   "today": "ma",

@@ -60,6 +60,8 @@ class ConsumerReading:
     kw: float | None
     price: float | None = None
     separate_meter: bool = False
+    # Served by the sun and the battery once the home is.
+    after_home: bool = False
 
 
 @dataclass(slots=True)
@@ -600,17 +602,18 @@ class History:
         """Each consumer's energy, its solar part and its cost: [kWh, solar kWh, EUR] per day.
 
         On the main meter a consumer gets the solar share of the home at that moment (what the grid did not
-        supply); on a separate meter it gets none, and its energy is bought apart: added to the day's import.
+        supply), or what is left of it once the home is served (two meters in a row, #154); on a separate meter it
+        gets none, and its energy is bought apart: added to the day's import.
         A consumer's own price replaces the contract's for the kWh it draws, in the bill and the savings.
         """
         if not reading.consumers:
             return
         powers = _powers(last.consumers, reading.consumers)
-        share = _solar_share(powers, reading, load, grid)
+        shares = _solar_shares(powers, reading, load, grid)
         days = record.setdefault("consumers", {})
         for key, kw in powers.items():
             c = reading.consumers[key]
-            solar = 0.0 if c.separate_meter else kw * share
+            solar = 0.0 if c.separate_meter else kw * shares[c.after_home]
             drawn = (kw - solar) * h
             own = c.price if c.price is not None else price
             row = days.setdefault(key, [0.0, 0.0, 0.0])
@@ -646,12 +649,13 @@ class History:
         total nor bill: their parent's row has them already."""
         if not reading.sub_consumers:
             return
-        share = _solar_share(_powers(last.consumers, reading.consumers), reading, load, grid)
+        shares = _solar_shares(_powers(last.consumers, reading.consumers), reading, load, grid)
         days = record.setdefault("sub_consumers", {})
         for key, kw in _powers(last.sub_consumers, reading.sub_consumers).items():
             row = days.setdefault(key, [0.0, 0.0])
             row[0] += kw * h
-            row[1] += 0.0 if reading.sub_consumers[key].separate_meter else kw * share * h
+            c = reading.sub_consumers[key]
+            row[1] += 0.0 if c.separate_meter else kw * shares[c.after_home] * h
 
     def _bucket(self, reading: Reading) -> bool:
         start = reading.t // BUCKET_SECONDS * BUCKET_SECONDS
@@ -723,10 +727,18 @@ def _powers(before: dict[str, ConsumerReading], now: dict[str, ConsumerReading])
     return out
 
 
-def _solar_share(powers: dict[str, float], reading: Reading, load: float | None, grid: float | None) -> float:
-    """What the grid did not supply to the home behind the main meter, from 0 to 1."""
+def _solar_shares(
+    powers: dict[str, float], reading: Reading, load: float | None, grid: float | None
+) -> tuple[float, float]:
+    """What the grid did not supply behind the main meter, from 0 to 1: to the home, and to the consumers the home
+    comes before (two meters in a row: the sun and the battery serve the home first, then these, #154)."""
     main = (load or 0.0) - sum(kw for key, kw in powers.items() if reading.consumers[key].separate_meter)
-    return min(max((main - max(grid or 0.0, 0.0)) / main, 0.0), 1.0) if main > 0.01 else 0.0
+    if main <= 0.01:
+        return 0.0, 0.0
+    after = min(sum(kw for key, kw in powers.items() if reading.consumers[key].after_home), main)
+    own = min(max(main - max(grid or 0.0, 0.0), 0.0), main)
+    home = main - after
+    return min(own / home, 1.0) if home > 0.01 else 0.0, max(own - home, 0.0) / after if after > 0.01 else 0.0
 
 
 def _avg(a: float | None, b: float | None) -> float | None:

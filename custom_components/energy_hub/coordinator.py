@@ -951,7 +951,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             kw = power_kw(get(c.power)) if c.power else None
             if kw is None and c.energy and (state := get(c.energy)) and (kwh := energy_kwh(state)) is not None:
                 kw = self._energy_slope(c.key, kwh, state.last_changed.timestamp(), t)
-            out[c.key] = ConsumerReading(kw, c.import_price, c.separate_meter)
+            out[c.key] = ConsumerReading(kw, c.import_price, c.separate_meter, c.solar_after_home)
         return out
 
     def _energy_slope(self, key: str, kwh: float, changed: float, now: float) -> float | None:

@@ -414,6 +414,7 @@
   "contract_price": "precio del contrato",
   "own_meter": "contador propio",
   "main_meter": "contador principal",
+  "after_home": "solar después de la casa",
   "threshold": "umbral",
   "tilt": "Inclinación",
   "today": "hoy",

@@ -331,6 +331,26 @@ energy_hub:
 
 If it has **its own meter and contract**, add `separate_meter: true` and its price with `import_price:`, a number or an entity such as `input_number.wallbox_price`.
 
+If it sits **between two meters in a row** (the German *Messkonzept 8*, for a heat pump or a wallbox with a cheaper tariff), add `solar_after_home: true` instead. The sun and the battery then serve the home first, and the consumer gets only what is left:
+
+```yaml
+energy_hub:
+  consumers:
+    heat_pump:
+      power: sensor.heat_pump_power
+      kind: heat_pump
+      import_price: 0.24        # the cheaper tariff
+      solar_after_home: true
+  tariff:
+    import: 0.32                # the tariff of the home
+```
+
+> [!NOTE]
+> The grid entity must be the meter on the **grid side**, the one that also sees the heat pump, and the consumption must include it. The second meter does not need to be declared: Energy Hub works out what the home bought.
+
+> [!EXAMPLE]
+> The panels give 3 kW, the home uses 2 kW and the heat pump 2 kW. The home is all solar. The heat pump gets the last 1 kW of sun and buys 1 kW at its own price.
+
 To see the devices behind a meter that measures several of them (a sub-panel, a room), add the meter and each device to the Energy dashboard as individual devices, and choose the meter as the **Upstream device** of the others. Energy Hub draws the four largest under it in the **Energy flow**. They count in no total, since the meter already has their energy.
 
 > [!EXAMPLE]

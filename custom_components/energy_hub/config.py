@@ -36,6 +36,7 @@ energy_hub:
       energy: sensor.heat_pump_energy   # power derived from the energy when no power sensor is given
       import_price: 0.24          # its own price per kWh drawn from the grid, or an entity that holds it
       separate_meter: true        # on its own meter: no solar reaches it, outside the main contract
+      # solar_after_home: true    # instead: two meters in a row, only the solar the home leaves reaches it
   tariff:
     import: 0.2016              # flat price when no contract is known, or an entity that holds it (export too)
     export: 0.04
@@ -331,6 +332,12 @@ def _power_or_energy(value: dict[str, Any]) -> dict[str, Any]:
     return value
 
 
+def _one_meter(value: dict[str, Any]) -> dict[str, Any]:
+    if value.get("separate_meter") and value.get("solar_after_home"):
+        raise vol.Invalid("separate_meter (no solar) and solar_after_home exclude each other")
+    return value
+
+
 CONSUMER_SCHEMA = vol.All(
     vol.Schema(
         {
@@ -340,9 +347,12 @@ CONSUMER_SCHEMA = vol.All(
             vol.Optional("kind", default="other"): vol.In(CONSUMER_KINDS),
             vol.Optional("import_price"): _price,
             vol.Optional("separate_meter", default=False): cv.boolean,
+            # Between the grid's meter and the home's (two meters in a row): served once the home is (#154).
+            vol.Optional("solar_after_home", default=False): cv.boolean,
         }
     ),
     _power_or_energy,
+    _one_meter,
 )
 
 
@@ -523,6 +533,7 @@ class ConsumerConfig:
     # The entity that holds that price, when it is not a number.
     price_entity: str | None = None
     separate_meter: bool = False
+    solar_after_home: bool = False
 
 
 @dataclass(slots=True)
@@ -795,6 +806,7 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
                 import_price=_number_or_entity(c.get("import_price"))[0],
                 price_entity=_number_or_entity(c.get("import_price"))[1],
                 separate_meter=c.get("separate_meter", False),
+                solar_after_home=c.get("solar_after_home", False),
             )
             for key, c in data[CONF_CONSUMERS].items()
         ],
