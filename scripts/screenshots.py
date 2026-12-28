@@ -37,6 +37,7 @@ SIMULATION_FIXTURE = ROOT / "test/fixtures/demo-simulation.json"
 # (tab, capture, button pressed first, width)
 HOME_SHOTS = (
     ("overview", "home-overview", None, 1100),
+    ("overview", "home-overview-compact", "[data-ui-mode]", 1100),
     ("consumption", "home-consumption", None, 1100),
     ("budget", "home-budget", None, 1100),
     ("budget", "home-simulator", "[data-budget=simulator]", 1100),

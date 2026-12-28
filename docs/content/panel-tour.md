@@ -187,6 +187,8 @@ When no solar source is found, the panel keeps **Settings** and replaces the sol
 
 ![Overview without solar panels](shot:home-overview|760)
 
+![Overview without solar panels, compact flow](shot:home-overview-compact|760)
+
 - **Energy flow**: from the grid to the home, then to what draws the most right now. The grid gives the price of the kWh and when it changes; the home, the kWh of the day and what this moment costs per hour.
 - **A good moment to run an appliance**: whether the price is at its lowest or the sun gives more than you use; otherwise, when the next low price comes. **Machines at work**, on metering plugs, show with the time left once a few of their cycles were seen.
 - **Today**: the cost of the day and its share used off-peak. **Expected at month end**: the forecast, compared with your budget. **Standby**: what the home draws when it sleeps. **Tempo tomorrow**: the colour, as soon as it is announced (around 11:00). With EJP, **Tomorrow**: an EJP day or a normal one.
