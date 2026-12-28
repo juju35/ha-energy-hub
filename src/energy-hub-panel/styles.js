@@ -67,6 +67,8 @@ main{padding:12px 16px 32px;max-width:1100px;margin:0 auto;display:flex;flex-dir
 .fp-value{font-size:18px;font-weight:500;line-height:1.2;white-space:nowrap}
 .fp-meta{font-size:11px;line-height:1.25;color:var(--secondary-text-color)}
 .fp-io{white-space:nowrap;margin-right:6px}
+.fp-in::before{content:"↳ "}
+.csun{margin-left:4px;white-space:nowrap;color:color-mix(in srgb,var(--success-color,#43a047) 75%,var(--primary-text-color))}.csun svg{display:inline-block;vertical-align:-1px;margin-right:2px}
 .fp-badge{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;white-space:nowrap;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;padding:1px 7px;font-size:12px;line-height:1.4;color:var(--secondary-text-color)}
 @media (max-width:600px){.flow{display:none}.flow-portrait{display:block}}
 @media (prefers-reduced-motion:reduce){.flow-portrait .fp-dot{display:none}}

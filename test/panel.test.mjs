@@ -224,8 +224,8 @@ test('large consumers: nodes under the home, stacked in the curves, their tariff
   const flow = p._flow();
   assert.match(flow, /viewBox="0 0 680 312"/);
   // Each node: its power, and on a smaller line the energy drawn today (#54)
-  assert.match(flow, /class="node cnode" title="EV charger · 7\.4 kWh today">.*?<div class="t3 ckwh">7\.4 kWh today<\/div>/);
-  assert.match(flow, /class="node cnode" title="Heat pump · 0\.9 kWh today">.*?<div class="t3 ckwh">0\.9 kWh today<\/div>/);
+  assert.match(flow, /class="node cnode" title="EV charger · 7\.4 kWh today · 0 % solar">.*?<div class="t3 ckwh">7\.4 kWh <span class="csun" title="0 % solar"><svg.*?<\/svg>0 %<\/span><\/div>/);
+  assert.match(flow, /class="node cnode" title="Heat pump · 0\.9 kWh today · \d+ % solar">.*?<div class="t3 ckwh">0\.9 kWh <span class="csun"/);
   p._period = 'today';
   const today = p._curve();
   assert.match(today, /<path d="M[^"]+Z" fill="#D4537E" fill-opacity="\.45"\/>/, 'the EV charger is stacked in the day');
@@ -727,6 +727,25 @@ test('today chart: grid export and battery charging below zero, battery power in
   // Narrow screen: a narrower canvas, so the labels keep their size
   p._isNarrow = () => true;
   assert.match(p._curve(), /<svg class="curve narrow" viewBox="0 0 360 214"/);
+});
+
+test('the devices inside a large consumer: under it, the four largest (#136)', () => {
+  const inside = (key, kw, parent = 'heat_pump', name = key) => ({ key, name, kind: 'other', parent, kw, kwh: 1.5, solar_share: null });
+  const list = [inside('a', 0.1), inside('b', 0.5), inside('c', 0.3, 'wallbox', '<b>Plug</b>'), inside('d', 0.2), inside('e', null), inside('f', 9, 'not_shown')];
+  const p = panel('en', { ...snapshot, sub_consumers: list });
+  const flow = p._flow();
+  assert.match(flow, /viewBox="0 0 680 398"/);
+  const wide = flow.slice(0, flow.indexOf('<section'));
+  const second = [...wide.matchAll(/<foreignObject x="[\d.]+" y="334".*?title="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(second, ['Heat pump › b · 1.5 kWh today', 'EV charger › &lt;b&gt;Plug&lt;/b&gt; · 1.5 kWh today', 'Heat pump › d · 1.5 kWh today', 'Heat pump › a · 1.5 kWh today']);
+  assert.match(wide, /ckwh">1\.5 kWh today</, 'no share known: the energy alone');
+  assert.doesNotMatch(flow, /<b>Plug/);
+  // On a phone: below the consumers, each naming its parent.
+  const portrait = flow.slice(flow.indexOf('<section'));
+  assert.equal((portrait.match(/class="fp-in">/g) || []).length, 4);
+  assert.match(portrait, /style="height:731px"/);
+  // In no list of consumers.
+  assert.equal(p._consumers().length, snapshot.consumers.length);
 });
 
 test('energy flow: a portrait layout for narrow screens, same links and colours (#81)', () => {

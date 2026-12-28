@@ -43,11 +43,15 @@ export const ehStretchedLink = (path, kw, color, reverse, fit) =>
 export const ehPortraitCard = (width, r, icon, color, name, value, extra) =>
   `<div class="fp-card" style="left:${(r.x / width) * 100}%;top:${r.y}px;width:${(r.w / width) * 100}%;height:${r.h}px"><div class="fp-head"><span class="pa" style="background:color-mix(in srgb, ${color} 18%, transparent);color:${color}">${ehIcon(icon, 16)}</span><span class="fp-name" title="${ehEsc(name)}">${ehEsc(name)}</span></div><div class="fp-value">${ehEsc(value)}</div>${extra}</div>`;
 
+// The day of a large consumer: its energy and the share of it the sun gave (#136); the energy alone without a share.
+export const ehConsumerDay = (p, c) =>
+  c.solar_share == null ? ehEsc(`${p._kwh(c.kwh || 0)} ${p._t('today')}`) : `${ehEsc(p._kwh(c.kwh || 0))} <span class="csun" title="${ehEsc(p._t('solar_share', { v: p._pct(c.solar_share) }))}">${ehIcon('white-balance-sunny', 11)}${ehEsc(p._pct(c.solar_share))}</span>`;
+
 // The flow on a narrow screen (≤ 600 px, #81): solar above the home, battery and grid below it, then the large
 // consumers two per row. The SVG draws only the links, stretched to the width; the cards and the power badges are HTML
 // laid over it, so their text keeps its size whatever the width. Same links, colours and estimates as the wide drawing.
 export function ehFlowPortrait(p, f) {
-  const { L, T, fleet, cons, pvHome, pvBattery, homeBattery, grid, battName, battState, full } = f;
+  const { L, T, fleet, cons, subs, pvHome, pvBattery, homeBattery, grid, battName, battState, full } = f;
   const width = 360;
   // The x scale of the last width measured (none yet: drawn at 360 px).
   const fit = p._portraitWidth ? width / p._portraitWidth : 1;
@@ -60,7 +64,10 @@ export function ehFlowPortrait(p, f) {
   const consSize = { w: 171, h: 98 };
   const nextRow = 121;
   const bottom = (r) => r.y + r.h;
-  const height = cons.length ? consY + (cons.length > 2 ? nextRow : 0) + consSize.h + 4 : bottom(network) + 4;
+  // The devices inside a consumer: a shorter card each, two per row, under all the consumers.
+  const subY = consY + (cons.length > 2 ? nextRow : 0) + consSize.h + 12;
+  const subRow = 98;
+  const height = subs.length ? subY + Math.ceil(subs.length / 2) * subRow - 2 : cons.length ? consY + (cons.length > 2 ? nextRow : 0) + consSize.h + 4 : bottom(network) + 4;
   const pc = (n) => `${(n / width) * 100}%`;
   const link = (path, kw, color, reverse) => ehStretchedLink(path, kw, color, reverse, fit);
   const line = (content) => (content ? `<div class="fp-meta">${content}</div>` : '');
@@ -114,7 +121,12 @@ export function ehFlowPortrait(p, f) {
       const r = { ...consSize, x: single ? (width - consSize.w) / 2 : i % 2 ? width - consSize.w : 0, y: consY + row * nextRow };
       const endX = r.x + r.w / 2;
       paths += link(`M${cx} ${branchY(row)} C${cx} ${r.y - 7} ${endX} ${r.y - 17} ${endX} ${r.y}`, c.kw || 0, c.color);
-      cards += card(r, c.icon, c.color, c.name, p._kw(c.kw || 0), line(ehEsc(`${p._kwh(c.kwh || 0)} ${p._t('today')}`)));
+      cards += card(r, c.icon, c.color, c.name, p._kw(c.kw || 0), line(ehConsumerDay(p, c)));
+    });
+    // Without a link, which would cross the cards: each names the consumer it is part of.
+    subs.forEach((c, i) => {
+      const r = { x: i % 2 ? width - consSize.w : 0, y: subY + Math.floor(i / 2) * subRow, w: consSize.w, h: subRow - 6 };
+      cards += card(r, c.icon, c.color, c.name, p._kw(c.kw || 0), line(ehConsumerDay(p, c)) + line(`<span class="fp-in">${ehEsc(cons.find((x) => x.key === c.parent).name)}</span>`));
     });
   }
   return `<section class="flow-portrait" aria-label="${ehEsc(p._t('energy_flow'))}" style="height:${height}px"><svg class="fp-lines" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>${cards}${badges}</section>`;

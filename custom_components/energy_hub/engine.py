@@ -673,6 +673,7 @@ def build_snapshot(
         },
         "curve": curve,
         "consumers": views.consumers(inst, rec, reading),
+        "sub_consumers": views.sub_consumers(inst, rec, reading),
         "periods": views.periods(history, today),
         "production": {
             "strings": strings,
