@@ -88,13 +88,16 @@ def _entry(row: Any) -> tuple[datetime, float, bool] | None:
         return None
 
 
+def unit_factor(unit: str | None) -> float:
+    """What a price in this unit is multiplied by to be in the currency per kWh (cents, per MWh)."""
+    head, _, per = (unit or "").strip().lower().partition("/")
+    factor = 0.01 if head.strip() in ("ct", "cent", "cents", "c", "c€", "¢", "p", "øre", "öre") else 1.0
+    return factor / 1000 if per.strip() == "mwh" else factor
+
+
 def price_series(attributes: Mapping[str, Any], unit: str | None = None) -> dict[datetime, float]:
     """The prices ahead an entity lists in its attributes, by start, per kWh (converted from cents or MWh)."""
-    head, _, per = (unit or "").strip().lower().partition("/")
-    head = head.strip()
-    factor = 0.01 if head in ("ct", "cent", "cents", "c", "c€", "p", "øre", "öre") else 1.0
-    if per.strip() == "mwh":
-        factor /= 1000
+    factor = unit_factor(unit)
     rows: list[Any] = []
     for name in PRICE_LISTS:
         if isinstance(found := attributes.get(name), list | tuple):

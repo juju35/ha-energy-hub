@@ -2111,8 +2111,7 @@ export class EnergyHubPanel extends HTMLElement {
     const offerName = (C.offers || []).find((r) => r.key === C.contract)?.name || C.contract;
     const assumed = (flag) => (flag ? ` <span class="pill small">${ehEsc(this._t('assumed'))}</span>` : '');
     const ent = (role) => (d.roles?.[role] ? `<code>${ehEsc(d.roles[role])}</code>` : '–');
-    // The entity a price comes from, when it is not a number (#151).
-    // Its value comes with each snapshot: the settings are only read once.
+    // A price held by an entity comes with each snapshot: the settings are only read once (#151).
     const live = F.flat_prices || { import: t.import ?? F.import_price, export: t.export ?? F.export_price };
     const from = (entity) => (entity ? ` <code>${ehEsc(entity)}</code>` : '');
     let o = ehHouseholdSettings(this);

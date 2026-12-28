@@ -126,6 +126,11 @@ def test_statistic_ids_and_hours():
     assert (b.grid_import, b.grid_export) == (0.5, 0.0)
     assert a.batt_in == {"b": 0.3} and b.batt_out == {"b": 0.2}
     assert a.import_price == 0.25 and b.import_price == 0.1  # the entity's mean, else the contract's price
+    # An entity in cents: its hours are converted, not those the contract fills.
+    cents = recorder_history.hours_from_statistics(
+        ids, stats, price_at=lambda _t: 0.1, price_factors={"import_price": 0.01}
+    )
+    assert (cents[t0.timestamp()].import_price, cents[t1.timestamp()].import_price) == (0.0025, 0.1)
 
 
 def test_pv_power_mean_fallback():

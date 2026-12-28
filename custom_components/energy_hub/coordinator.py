@@ -35,7 +35,7 @@ from .analytics.clearsky import (
     measured_factor,
 )
 from .analytics.heating import Weather
-from .analytics.planning import price_at, price_series
+from .analytics.planning import price_at, price_series, unit_factor
 from .analytics.tariffs import normalize_color
 from .analytics.usages import MAX_CYCLE_GAP
 from .config import ANNOUNCED_ROLES, HOME_ROLES, MULTI_ROLES, TANK_FUELS, HubConfig, follow_gas_unit
@@ -110,8 +110,9 @@ def _number(state: State | None) -> float | None:
 
 def price_per_kwh(state: State | None) -> float | None:
     """The price an entity holds, in the currency per kWh; a tariff that follows the market can be negative."""
-    price = _number(state)
-    return None if price is None else round(price * recorder_history.price_factor(state), 6)
+    if state is None or (price := _number(state)) is None:
+        return None
+    return round(price * unit_factor(state.attributes.get("unit_of_measurement")), 6)
 
 
 def _finite(value: Any) -> float | None:
@@ -681,7 +682,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         color = normalize_color(st.state) if (st := self._role_state("tariff_color")) else None
         ejp = (offer := contract_offer(self.cfg, self.installation)) is not None and offer.kind == "ejp"
         ahead = self._price_ahead()
-        priced = _number(self._role_state("tariff_price")) is not None or price_at(ahead, now) is not None
+        priced = price_per_kwh(self._role_state("tariff_price")) is not None or price_at(ahead, now) is not None
 
         def role_offline(role: str) -> bool:
             """Stale for too long: any entity of an added-up role (the sum is incomplete), every entity otherwise
@@ -764,7 +765,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def cycle_price(self, t: float, previous: float | None) -> tuple[float | None, float | None]:
         """Use the live tariff; after a restart last_changed may just be the sensor's startup time."""
         state = self._role_state("tariff_price")
-        price = _finite(_number(state))
+        price = price_per_kwh(state)
         changed = state.last_changed.timestamp() if price is not None else None
         if price is None and self.reading:
             price = self.reading.import_price
@@ -990,7 +991,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _price(self, now, color: str | None, ahead: dict[datetime, float] | None = None) -> float | None:
         """Price of the kWh drawn now: the price entity (Tarif EDF), else the hourly prices, else the contract's grid,
         else the flat price (None until the entity that holds it has given one)."""
-        if (price := _number(self._role_state("tariff_price"))) is not None:
+        if (price := price_per_kwh(self._role_state("tariff_price"))) is not None:
             return price
         if (price := price_at(ahead or {}, now)) is not None:
             return price

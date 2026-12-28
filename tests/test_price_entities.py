@@ -14,6 +14,7 @@ from custom_components.energy_hub import settings_payload, settings_yaml
 from custom_components.energy_hub.config import parse
 from custom_components.energy_hub.const import DOMAIN
 from custom_components.energy_hub.coordinator import EnergyHubCoordinator
+from custom_components.energy_hub.engine import build_snapshot
 from custom_components.energy_hub.history import ConsumerReading, History, Reading
 from custom_components.energy_hub.sources import Installation, _apply_yaml
 
@@ -121,6 +122,26 @@ async def test_a_negative_price_and_a_price_in_cents(hass: HomeAssistant) -> Non
         hass.states.async_set(entity_id, price, {"unit_of_measurement": unit})
     reading, _ = coordinator._read(dt_util.now())
     assert (reading.import_price, reading.export_price, reading.consumers["heat_pump"].price) == (0.325, 0.08, 0.24)
+
+
+async def test_the_price_entity_in_cents(hass: HomeAssistant) -> None:
+    coordinator = _coordinator(hass, {"tariff": {"price": "sensor.spot"}})
+    hass.states.async_set("sensor.spot", "18.5", {"unit_of_measurement": "ct/kWh"})
+    assert coordinator._read(dt_util.now())[0].import_price == 0.185
+    assert coordinator.cycle_price(dt_util.utcnow().timestamp(), None)[0] == 0.185
+
+
+async def test_the_price_shown_when_free_or_not_known_yet(hass: HomeAssistant) -> None:
+    def shown(raw: dict) -> float | None:
+        coordinator = _coordinator(hass, raw)
+        now = dt_util.now()
+        reading, _ = coordinator._read(now)
+        snapshot = build_snapshot(coordinator.history, coordinator.installation, coordinator.cfg, reading, now)
+        return snapshot["finances"]["import_price"]
+
+    assert shown({"tariff": {"import": HOUSE}}) is None
+    hass.states.async_set("sensor.spot", "0")
+    assert shown({"tariff": {"price": "sensor.spot", "import": 0.3}}) == 0
 
 
 async def test_the_last_price_survives_a_restart(hass: HomeAssistant) -> None:

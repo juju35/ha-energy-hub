@@ -21,6 +21,7 @@
 - A sensor that answers is preferred to one restored as unavailable by another integration.
 - **Security**: names of cells, batteries and invoices are escaped, a user who is not an administrator no longer receives the configuration, the budgets and the contracts with the settings, and `notify:` accepts only a `notify.*` target or `persistent_notification.create`.
 - **Overview**: the values under the chart of the day keep the height of two lines, so the bottom of the page no longer moves by a line.
+- **Prices**: the price entity (`price:` of the tariff) and the export price are converted when their unit is in cents or per MWh, and a price of zero is shown as such.
 
 ### Performance
 - The trends (soiling, degradation, shading) are computed once a day, and the integration loads its stored data at once when it starts.

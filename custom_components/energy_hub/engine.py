@@ -451,6 +451,9 @@ def build_snapshot(
     load_now = reading.load_kw if reading and reading.load_kw else None
 
     # ---- finances
+    # Unknown until the entity that holds it has given one, rather than the default price.
+    flat_import = _r(cfg.import_price, 4) if cfg.import_price_set or not cfg.import_entity else None
+
     def export_eur(d: dict[str, Any]) -> float:
         """Exported energy at its recorded price, or the flat price on older days."""
         return views.export_value(d, cfg.export_price)
@@ -775,7 +778,9 @@ def build_snapshot(
             "monthly": [{"m": k, "eur": _r(v, 2)} for k, v in sorted(monthly_gains.items())[-12:]],
             "calendar": views.gains_calendar(gains_by_day, today),
             "bill": views.bill(history, month_since, cfg.import_price, cfg.export_price),
-            "import_price": _r(reading.import_price, 4) if reading and reading.import_price else cfg.import_price,
+            "import_price": (
+                _r(reading.import_price, 4) if reading and reading.import_price is not None else flat_import
+            ),
             "export_price": (
                 _r(reading.export_price, 4) if reading and reading.export_price is not None else cfg.export_price
             ),
@@ -783,7 +788,7 @@ def build_snapshot(
             **(
                 {
                     "flat_prices": {
-                        "import": _r(cfg.import_price, 4) if cfg.import_price_set or not cfg.import_entity else None,
+                        "import": flat_import,
                         "export": _r(cfg.export_price, 4),
                     }
                 }
