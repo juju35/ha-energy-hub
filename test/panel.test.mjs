@@ -748,6 +748,18 @@ test('the devices inside a large consumer: under it, the four largest (#136)', (
   assert.equal(p._consumers().length, snapshot.consumers.length);
 });
 
+test('the consumer with devices inside it stays in the flow, whatever it draws: the page does not move (#136)', () => {
+  const one = (key, kw, kwh) => ({ key, name: key, kind: 'other', kw, kwh, solar_share: null });
+  const consumers = [one('kitchen', 0.1, 4), one('a', 1, 1), one('b', 2, 1), one('c', 3, 1), one('d', 4, 1)];
+  const sub_consumers = [{ ...one('oven', 0, 1), parent: 'kitchen' }];
+  const flow = (list) => panel('en', { ...snapshot, consumers: list, sub_consumers })._flow();
+  const idle = flow(consumers);
+  assert.match(idle, /viewBox="0 0 680 398"/);
+  assert.match(idle, /kitchen › oven/);
+  assert.doesNotMatch(idle, /title="a ·/, 'in place of the smallest of the four');
+  assert.match(flow([one('kitchen', 9, 4), ...consumers.slice(1)]), /viewBox="0 0 680 398"/);
+});
+
 test('energy flow: a portrait layout for narrow screens, same links and colours (#81)', () => {
   const p = panel('en');
   const flow = p._flow();

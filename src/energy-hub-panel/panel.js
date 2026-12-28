@@ -422,9 +422,15 @@ export class EnergyHubPanel extends HTMLElement {
     // Large consumers under the home: the four drawing the most now (then today), each fed from the home, with the
     // power drawn and, on a smaller line, the energy drawn today (#54).
     const byPower = (a, b) => (b.kw || 0) - (a.kw || 0) || (b.kwh || 0) - (a.kwh || 0);
-    const cons = this._consumers().sort(byPower).slice(0, 4);
+    const inside = this._consumers(d.sub_consumers);
+    const all = this._consumers().sort(byPower);
+    const cons = all.slice(0, 4);
+    // The one with devices inside it that used the most today always stays: its row would come and go with its power,
+    // and move the page under it.
+    const kept = all.filter((c) => inside.some((x) => x.parent === c.key)).sort((a, b) => (b.kwh || 0) - (a.kwh || 0))[0];
+    if (kept && !cons.includes(kept)) cons[3] = kept;
     // Under them, the four largest devices counted inside one of those (#136), each fed from its own parent.
-    const subs = this._consumers(d.sub_consumers).filter((c) => cons.some((x) => x.key === c.parent)).sort(byPower).slice(0, 4);
+    const subs = inside.filter((c) => cons.some((x) => x.key === c.parent)).sort(byPower).slice(0, 4);
     if (compact) return ehCompactFlow(this, { L, fleet, pvHome, pvBattery, homeBattery, grid, battName, battState, full, socBar, cons, canOpen });
     let o = `<svg class="flow" viewBox="0 0 680 ${subs.length ? 398 : cons.length ? 312 : 228}" role="img" aria-label="${ehEsc(this._t('energy_flow'))}">`;
     const mw = 150;
