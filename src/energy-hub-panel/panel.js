@@ -105,7 +105,7 @@ export class EnergyHubPanel extends HTMLElement {
     if (typeof matchMedia === 'function' && !this._narrowQuery) {
       this._narrowQuery = matchMedia('(max-width: 600px)');
       this._wideQuery = matchMedia('(min-width: 1360px)');
-      this._onNarrow = () => this._data && this._tab === 'overview' && this._render();
+      this._onNarrow = () => this._data && this._tab === 'overview' && this._render(true);
       for (const query of [this._narrowQuery, this._wideQuery]) query.addEventListener?.('change', this._onNarrow);
     }
     if (this._hass && !this._unsub) this._connect();

@@ -1004,6 +1004,8 @@ test('what uses electricity: the solar share, and the devices inside a consumer 
   assert.match(open, /aria-expanded="true"/);
   assert.match(open, /class="co-inside".*&lt;b&gt;Oven&lt;\/b&gt;.*1\.5 kWh/s);
   assert.doesNotMatch(open, /<b>Oven/);
+  // Keyed: opening a line leaves the ones below as they are.
+  assert.deepEqual([...open.matchAll(/class="co-(?:item|inside)" data-key="([^"]+)"/g)].map((m) => m[1]), ['kitchen', 'in:kitchen', 'pump']);
   // Everything from the grid: no share of 0 % on each line.
   for (const r of rows) r.solar_share = 0;
   assert.doesNotMatch(render(p, 'consumption'), /class="csun"/);

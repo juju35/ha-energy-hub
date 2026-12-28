@@ -428,10 +428,10 @@ const ehConsumptionRanking = p=>{
     const devices = inside.map(x=>`<div class="co-item"><div class="co-name"><b>${ehEsc(ehDisplayName(p,x.name))}</b></div>
       <div class="co-value"><b>${ehEsc(p._kwh(x.kwh))}</b>${x.eur==null?'':`<span>${ehEsc(p._eur(x.eur))}</span>`}</div>
       ${bar(x.kwh,';opacity:.55')}<span class="co-share">${solar ? sun(x.solar_share) : ''}</span></div>`).join('');
-    return `<div class="co-item"><div class="co-name"><span class="pa" style="${ehTint(color)}">${ehIcon(icon,16)}</span><b>${ehEsc(name)}</b>${button}</div>
+    return `<div class="co-item" data-key="${ehEsc(r.key)}"><div class="co-name"><span class="pa" style="${ehTint(color)}">${ehIcon(icon,16)}</span><b>${ehEsc(name)}</b>${button}</div>
       <div class="co-value"><b>${ehEsc(amount)}</b>${cost}</div>
       ${bar(r.kwh)}
-      <span class="co-share">${ehEsc(p._pct(r.share,1))}${solar ? sun(r.solar_share,' · ') : ''}</span></div>${open && devices ? `<div class="co-inside" style="border-color:${color}">${devices}</div>` : ''}`;
+      <span class="co-share">${ehEsc(p._pct(r.share,1))}${solar ? sun(r.solar_share,' · ') : ''}</span></div>${open && devices ? `<div class="co-inside" data-key="in:${ehEsc(r.key)}" style="border-color:${color}">${devices}</div>` : ''}`;
   }).join('');
   const top = rows.filter(r=>r.key!=='rest' && Number.isFinite(r.share)).slice(0,2);
   const insight = top.length===2 ? `<div class="co-insight">${ehIcon('chart-bar',18)}<span>${ehEsc(top.map(r=>style(r).name).join(' + '))} · <b>${p._pct(top[0].share+top[1].share,1)}</b></span></div>`:'';

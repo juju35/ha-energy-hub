@@ -131,7 +131,7 @@ export function ehFlowPortrait(p, f) {
       // From the consumer down between the cards, and to the side of each device.
       const at = cons.length - 1;
       const lone = at % 2 === 0;
-      const from = [lone ? cx : at % 2 ? width - consSize.w / 2 : consSize.w / 2, consY + Math.floor(at / 2) * nextRow + consSize.h];
+      const from = [lone ? cx : width - consSize.w / 2, consY + Math.floor(at / 2) * nextRow + consSize.h];
       const left = (row) => subs.slice(row * 2).reduce((sum, c) => sum + Math.max(0, c.kw || 0), 0);
       const tap = (row) => subY + row * subRow + 20;
       paths += trunk(lone ? `M${cx} ${from[1]} L${cx} ${tap(0)}` : `M${from[0]} ${from[1]} C${from[0]} ${from[1] + 14} ${cx} ${from[1] + 8} ${cx} ${tap(0)}`, left(0));
