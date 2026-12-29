@@ -15,7 +15,7 @@ import { ehBindInvoices, ehInvoices } from "./invoices-view.js";
 import { ehBindStats, ehDayOf, ehSpell } from "./stats-view.js";
 import { ehAppliances, ehBindUsages, ehLoadUsages, ehUsages, ehCompactFlow, ehConsumerBadge, ehDisplayName, ehMeasure, ehDeviceList, ehSolarNumber, ehSolarProfile, ehFeature, ehSolarEnergy, ehBindSolar } from "./usages-view.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
-import { rcMorph, rcOn } from "./in-place-redraw.js";
+import { rcMorph, rcOn, ehHoldScroll } from "./in-place-redraw.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
 // light theme (deeper soft shadow, rows tinted from the text colour) as in a dark one (cards raised a step with a thin
@@ -2267,9 +2267,12 @@ export class EnergyHubPanel extends HTMLElement {
     this._drawn = html;
     const scroll = this.shadowRoot.querySelector('.scroll');
     const top = scroll?.scrollTop || 0;
+    // Safari scrolls past the end for a moment, on its elastic edge.
+    const end = scroll ? scroll.scrollHeight - scroll.clientHeight : 0;
     const sameTab = soft && this.shadowRoot.querySelector('.tab.on')?.dataset?.tab === this._tab;
     const subtab = () => JSON.stringify(this.shadowRoot.querySelector('.subtab.on')?.dataset ?? null);
     const subBefore = subtab();
+    const tabBefore = this.shadowRoot.querySelector('.tab.on')?.dataset?.tab;
     // Keyboard on today's chart: keep the focus on it through the 30-second refresh (#81).
     const chartFocus = this.shadowRoot.activeElement?.classList?.contains('hit');
     const solarFocus = this.shadowRoot.activeElement?.classList?.contains('pv-profile');
@@ -2279,9 +2282,12 @@ export class EnergyHubPanel extends HTMLElement {
     const hourFocus = this.shadowRoot.activeElement?.dataset?.uiHour;
     rcMorph(this.shadowRoot, html);
     const sc = this.shadowRoot.querySelector('.scroll');
+    const stays = tabBefore === this._tab && subtab() === subBefore;
+    ehHoldScroll(sc, stays ? Math.min(top, end) : 0);
     // Written only when it moved: Safari ends a flick of the finger at any write, even of the same value.
     if (sc.scrollTop !== top) sc.scrollTop = top;
     rcOn(sc, 'scroll', () => {
+      ehHoldScroll(sc, sc.scrollTop, true);
       // Folded, the banner leaves below it the height it lost (its margin-bottom), so the page never moves nor changes
       // length: otherwise the browser corrects the scroll, crosses the threshold again, and the banner folds and unfolds
       // without end. It folds once that height is scrolled past, which leaves no gap under it.

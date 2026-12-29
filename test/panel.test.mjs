@@ -30,7 +30,7 @@ const context = {
   setTimeout,
 };
 vm.createContext(context);
-vm.runInContext(`${source}\nthis.e = { ehEsc, ehIcon, EH_I18N, EH_ICONS, EH_LANGS, EH_TABS, EnergyHubPanel, ENERGY_HUB_PANEL_VERSION };`, context);
+vm.runInContext(`${source}\nthis.e = { ehEsc, ehIcon, EH_I18N, EH_ICONS, EH_LANGS, EH_TABS, EnergyHubPanel, ENERGY_HUB_PANEL_VERSION, ehHoldScroll };`, context);
 const E = context.e;
 // The language files the panel fetches, loaded up front
 const I18N_DIR = new URL('../custom_components/energy_hub/frontend/i18n/', import.meta.url);
@@ -1221,4 +1221,22 @@ test('compact flow: the button of the whole list, past eight devices', () => {
   p._showAllLoads = true;
   assert.equal(tiles(p._flow(true)), 12);
   assert.match(p._flow(true), /data-loads-toggle aria-expanded="true">Fewer devices</);
+});
+
+test('a page made shorter at its end keeps its length until it is scrolled up', () => {
+  let room = null;
+  const node = { style: {}, setAttribute() {}, get offsetHeight() { return parseInt(this.style.height, 10) || 0; }, remove() { room = null; } };
+  context.document = { ...context.document, createElement: () => node };
+  let page = 1000;
+  const sc = { clientHeight: 400, get scrollHeight() { return Math.max(400, page + (room?.offsetHeight ?? 0)); }, querySelector: () => room, append: (n) => { room = n; } };
+  const held = (...a) => { E.ehHoldScroll(sc, ...a); return room?.offsetHeight ?? 0; };
+  assert.equal(held(600), 0, 'the end of the page: nothing is missing');
+  assert.equal(held(620, true), 0, 'the elastic edge of Safari adds nothing');
+  page = 900;
+  assert.equal(held(600), 100);
+  assert.equal(held(600), 100, 'the same at the next redraw');
+  assert.equal(held(630, true), 100, 'a scroll never makes it larger');
+  assert.equal(held(560, true), 60);
+  assert.equal(held(500, true), 0);
+  assert.equal(room, null);
 });

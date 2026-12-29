@@ -102,3 +102,25 @@ export const rcMorph = (el, html) => {
   next.innerHTML = html;
   rcMorphChildren(el, next.content);
 };
+
+// A page that gets shorter while it is scrolled to its end (a chart lower than the one before, an alert gone) would be
+// pulled down by the browser, away from what was pressed. The missing height is left empty under it instead, and goes
+// as soon as the page is scrolled up past it.
+// `release`: while scrolling, it only gets smaller.
+export const ehHoldScroll = (sc, top, release = false) => {
+  if (!sc?.append) return;
+  const room = sc.querySelector('.scroll > .held');
+  if (release && !room) return;
+  const height = room?.offsetHeight ?? 0;
+  const lacks = Math.ceil(top - (sc.scrollHeight - height - sc.clientHeight));
+  const missing = release ? Math.min(lacks, height) : lacks;
+  if (missing <= 0) {
+    room?.remove();
+    return;
+  }
+  const held = room ?? document.createElement('div');
+  held.className = 'held';
+  held.setAttribute('data-rc-own', '');
+  if (height !== missing) held.style.height = `${missing}px`;
+  if (!room) sc.append(held);
+};
