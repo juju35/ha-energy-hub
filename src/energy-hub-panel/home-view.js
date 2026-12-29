@@ -40,6 +40,9 @@ const ehDate = (p, iso, opts) => new Date(`${iso}T12:00`).toLocaleDateString(p._
 export const ehHour = (p, h) => (p._lang === 'fr' ? `${h} h` : `${h}:00`);
 const ehDelay = (p, minutes) => (minutes < 60 ? `${minutes} min` : `${p._num(Math.round(minutes / 6) / 10, minutes % 60 && minutes < 600 ? 1 : 0)} h`);
 export const ehStat = (label, value, sub = '', colour = '') => `<div class="kpi"><div class="k1">${ehEsc(label)}</div><div class="k2">${ehEsc(value)}</div><div class="k3"${colour ? ` style="color:color-mix(in srgb, ${colour} 75%, var(--primary-text-color))"` : ''}>${ehEsc(sub)}</div></div>`;
+// A price of one's own and no contract: the power assumed for the EDF offers says nothing of this home (#174).
+const ehNoContract = (H) => !!H.own_price && H.kva_assumed;
+const ehOfKva = (p, H) => (ehNoContract(H) ? '' : p._t('hv.of_kva', { v: H.kva }));
 const ehBar = (name, value, share, colour, extra = '') => `<div class="barrow hbar"><span>${ehEsc(name)}</span><div class="meter"><div style="width:${Math.max(Math.min(share, 1) * 100, 0.5).toFixed(1)}%;background:${colour}"></div></div><span><b>${ehEsc(value)}</b>${extra ? ` <i>${ehEsc(extra)}</i>` : ''}</span></div>`;
 
 // ---------- live flow: grid → home → what draws the most (and the battery there is)
@@ -69,7 +72,7 @@ const ehHomeFlow = (p) => {
   const gridName = `${p._t('grid')}${t.price != null ? ` · ${p._eur(t.price, 4)}/kWh` : ''}`;
   const turn = t.next ? p._t(t.next.off ? 'hv.offpeak_in' : 'hv.peak_in', { v: ehDelay(p, t.next.minutes) }) : '';
   const gridValue = `${p._num(Math.abs(grid) * 1000, 0)} ${H.unit}`;
-  const gridSub = turn || p._t('hv.of_kva', { v: H.kva });
+  const gridSub = turn || ehOfKva(p, H);
   const homeSub = [`${p._kwh(H.today.kwh)} ${p._t('today')}`, H.eur_per_hour != null ? p._t('hv.per_hour', { v: p._eur(H.eur_per_hour) }) : ''].filter(Boolean).join(' · ');
   const gridColour = t.off == null ? EH_BLUE : t.off ? EH_OFFPEAK : EH_PEAK;
   const level = p._pct(fleet?.soc != null ? fleet.soc / 100 : null);
@@ -144,7 +147,7 @@ const ehHomeTiles = (p) => {
     const { color, price } = tariff.tomorrow;
     tiles.push(ehStat(p._t(offer.kind === 'tempo' ? 'hv.tempo_tomorrow' : 'hv.tomorrow'), color ? p._t(`hv.colour.${color}`) : '–', color ? p._t('hv.at_peak', { v: p._eur(price, 4) }) : p._t('hv.not_announced'), EH_SCARCE.includes(color) || color === 'sobriety' ? EH_RED : ''));
   } else if (today.peak_kw != null) {
-    tiles.push(ehStat(p._t('hv.max_power'), `${p._num(today.peak_kw, 1)} k${H.unit}`, p._t('hv.of_kva', { v: H.kva })));
+    tiles.push(ehStat(p._t('hv.max_power'), `${p._num(today.peak_kw, 1)} k${H.unit}`, ehOfKva(p, H)));
   }
   return `<div class="kpis n${tiles.length}">${tiles.join('')}</div>`;
 };
@@ -449,7 +452,7 @@ export const ehHomeConsumption = (p) => {
   const peak = today.peak_at?p._time(Date.parse(today.peak_at)/1000):'';
   const average = ehStat(p._t('hv.average_30'),p._kwh(H.avg_day_kwh),p._t('hv.a_day'));
   const power = ehStat(p._t('hv.max_power'),today.peak_kw!=null?`${p._num(today.peak_kw,1)} k${H.unit}`:'–',peak);
-  const contract = ehStat(p._t('contract'),H.kva!=null?`${p._num(H.kva,H.kva%1?1:0)} kVA`:'–',H.kva_assumed?p._t('assumed'):'');
+  const contract = ehNoContract(H) ? ehStat(p._t('contract'),'–',p._t('own_price')) : ehStat(p._t('contract'),H.kva!=null?`${p._num(H.kva,H.kva%1?1:0)} kVA`:'–',H.kva_assumed?p._t('assumed'):'');
   return `<div class="co-layout"><div class="ui-side"><section class="box co-hero">
     <div class="ui-feature"><div><h3><span class="pa" style="${ehTint(EH_BLUE)}">${ehIcon('transmission-tower',17)}</span>${ehEsc(title)}</h3>
     <strong>${ehMeasure(p._kwh(today.kwh))}</strong><div class="hint">${today.eur!=null?ehEsc(p._eur(today.eur)):''}</div></div>${ehIllustration(p,'consumption')}</div>
@@ -744,11 +747,11 @@ export const ehHomeMeters = (p) => {
   const power = ehStat(
     p._t(out ? 'exporting' : H.unit === 'VA' ? 'hv.apparent' : 'power'),
     grid != null ? `${p._num(Math.abs(grid) * 1000, 0)} ${H.unit}` : '–',
-    out ? '' : p._t('hv.of_kva', { v: H.kva }),
+    out ? '' : ehOfKva(p, H),
   );
-  const tiles = `<div class="kpis">${power}${ehStat(p._t('hv.max_power'), today.peak_kw != null ? `${p._num(today.peak_kw, 1)} k${H.unit}` : '–', today.peak_at ? p._time(Date.parse(today.peak_at) / 1000) : '')}${ehStat(p._t('hv.period'), period, t.next ? p._t('hv.until', { v: p._time(Date.parse(t.next.at) / 1000) }) : '')}${ehStat(p._t('contract'), H.offer ? H.offer.name.split(' · ').pop() : '–', `${H.kva} kVA${H.kva_assumed ? ` · ${p._t('assumed')}` : ''}`)}</div>`;
+  const tiles = `<div class="kpis">${power}${ehStat(p._t('hv.max_power'), today.peak_kw != null ? `${p._num(today.peak_kw, 1)} k${H.unit}` : '–', today.peak_at ? p._time(Date.parse(today.peak_at) / 1000) : '')}${ehStat(p._t('hv.period'), period, t.next ? p._t('hv.until', { v: p._time(Date.parse(t.next.at) / 1000) }) : '')}${ehStat(p._t('contract'), H.offer ? H.offer.name.split(' · ').pop() : '–', ehNoContract(H) ? p._t('own_price') : `${H.kva} kVA${H.kva_assumed ? ` · ${p._t('assumed')}` : ''}`)}</div>`;
   const name = d.layout.meter || p._t('grid');
-  const ratio = !out && grid != null && H.kva > 0 ? grid / H.kva : null;
+  const ratio = !out && grid != null && H.kva > 0 && !ehNoContract(H) ? grid / H.kva : null;
   const gauge = ratio == null ? '' : `<div class="mc-gauge">${ehStrip(ratio,ratio >= 1 ? EH_RED : ratio >= .8 ? EH_AMBER : EH_OK)}<b>${H.unit === 'VA' ? '' : '≈ '}${ehEsc(p._pct(ratio))}</b></div>`;
   const age = H.meter_age != null ? p._t('last_seen', { v: H.meter_age < 60 ? `${Math.round(H.meter_age)} s` : ehDelay(p, Math.round(H.meter_age / 60)) }) : '';
   const gridBox = `<section class="box mc-grid"><div><div class="hd"><h3 class="mname"><span class="pa" style="${ehTint(EH_BLUE)}">${ehIcon('transmission-tower',18)}</span>${ehEsc(name)}</h3><span class="hint">${ehEsc(age)}</span></div>${tiles}${gauge}</div>${ehTariffStrip(p,H)}</section>`;

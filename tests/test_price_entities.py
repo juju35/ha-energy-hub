@@ -196,3 +196,16 @@ async def test_the_settings_say_when_the_flat_price_applies(hass: HomeAssistant)
     assert tariff({"price": HOUSE})["own_price"] is True
     assert "own_price" not in tariff({})
     assert "own_price" not in tariff({"import": 0.3, "contract": "base", "kva": 6})
+
+
+@pytest.mark.parametrize(
+    ("tariff", "own"),
+    [({"import": 0.3}, True), ({}, None), ({"import": 0.3, "contract": "base", "kva": 6}, None)],
+)
+def test_the_snapshot_says_when_the_price_is_one_s_own(tariff: dict, own: bool | None) -> None:
+    """The Consumption and Meters tabs then show no subscribed power (#174)."""
+    now = datetime(2026, 12, 29, 9, 0, tzinfo=UTC)
+    reading = Reading(t=now.timestamp(), load_kw=1.0, grid_kw=1.0, import_price=0.3)
+    inst = Installation(roles={"grid_power": "sensor.grid"})
+    snapshot = build_snapshot(History(), inst, parse({"tariff": tariff}), reading, now)
+    assert snapshot["home"].get("own_price") is own
