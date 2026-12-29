@@ -1304,6 +1304,15 @@ test('a page made shorter at its end keeps its length until it is scrolled up', 
   assert.equal(held(560, true), 60);
   assert.equal(held(500, true), 0);
   assert.equal(room, null);
+  // Now shorter than the screen, which its own height does not tell: the page scrolled by 100 stays where it was
+  page = 300;
+  assert.equal(held(100), 200);
+  assert.equal(sc.scrollHeight - sc.clientHeight, 100);
+  assert.equal(held(100), 200, 'the same at the next redraw');
+  assert.equal(held(40, true), 140);
+  assert.equal(held(0, true), 0);
+  assert.equal(room, null);
+  assert.equal(held(0), 0, 'at the top, nothing is added');
 });
 
 test('opening every offer leaves its line in place: the first ones are under it, not above', () => {

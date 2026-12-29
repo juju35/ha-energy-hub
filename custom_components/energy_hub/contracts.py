@@ -10,6 +10,7 @@ Pure functions over the History, the Installation and the configuration; nothing
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date, timedelta
 from statistics import mean
 from typing import Any, NamedTuple
@@ -59,24 +60,32 @@ def _bought(record: dict[str, Any], key: str) -> Used:
     return Used(max(kwh - solar, 0.0), eur)
 
 
-def _day(record: dict[str, Any] | None, kind: str, inst: Installation, cfg: HubConfig) -> Used | None:
-    """What a day used on that contract; None when it is not known."""
-    if record is None:
-        return None
-    if kind == "export":
-        return Used(record.get("export", 0.0), views.export_value(record, cfg.export_price))
-    apart = consumers_of(inst, "after_home") + consumers_of(inst, "separate")
-    if apart and "consumers" not in record:
-        # Rebuilt from the statistics of the grid's meter: nothing tells which contract its kWh are of.
-        return None
-    if kind == "home":
-        others = [_bought(record, c.key) for c in apart]
-        return Used(
-            max(record.get("import", 0.0) - sum(o.kwh for o in others), 0.0),
-            max((day_eur(record, cfg, True) or 0.0) - sum(o.eur for o in others), 0.0),
-        )
-    mine = [_bought(record, c.key) for c in consumers_of(inst, kind)]
-    return Used(sum(m.kwh for m in mine), sum(m.eur for m in mine))
+def _reader(history: History, kind: str, inst: Installation, cfg: HubConfig) -> Callable[[date], Used | None]:
+    """What a day used on that contract; None when it is not known. A day of the home may be below zero, its meter
+    being the grid's less the other contracts': only a month is held at zero, as in the Meters tab."""
+    apart = [c.key for c in inst.consumers if c.solar_after_home or c.separate_meter]
+    keys = apart if kind == "home" else [c.key for c in consumers_of(inst, kind)]
+
+    def used_on(day: date) -> Used | None:
+        record = history.days.get(day.isoformat())
+        if record is None:
+            return None
+        if kind == "export":
+            return Used(record.get("export", 0.0), views.export_value(record, cfg.export_price))
+        if apart and "consumers" not in record:
+            # Rebuilt from the statistics of the grid's meter: nothing tells which contract its kWh are of.
+            return None
+        rows = [_bought(record, key) for key in keys]
+        kwh, eur = sum(r.kwh for r in rows), sum(r.eur for r in rows)
+        if kind == "home":
+            return Used(record.get("import", 0.0) - kwh, (day_eur(record, cfg, True) or 0.0) - eur)
+        return Used(kwh, eur)
+
+    return used_on
+
+
+def _added(days: list[Used]) -> Used:
+    return Used(max(sum(u.kwh for u in days), 0.0), max(sum(u.eur for u in days), 0.0))
 
 
 def _uses(
@@ -123,8 +132,7 @@ def _contract(
     # The subscription of what is bought adds to its cost; the one of what is sold comes off its value.
     sign = -1 if sold else 1
 
-    def used_on(day: date) -> Used | None:
-        return _day(history.days.get(day.isoformat()), kind, inst, cfg)
+    used_on = _reader(history, kind, inst, cfg)
 
     def balance(eur: float, share: float) -> float | None:
         """What comes back (or is still to pay, below zero) once ``share`` months of instalments are paid."""
@@ -133,14 +141,14 @@ def _contract(
     year = billing.months_of_year(today, *cfg.contract_year_start)
     months = []
     records: list[dict[str, Any]] = []
-    total, shares, elapsed, missing, first = Used(0.0, 0.0), 0.0, 0.0, 0, None
+    total, shares, elapsed, missing = Used(0.0, 0.0), 0.0, 0.0, 0
     current: dict[str, Any] = {}
     for start, end in year:
         length = (end - start).days
         begun = [start + timedelta(days=n) for n in range(min(max((today - start).days + 1, 0), length))]
         known = [(day, used) for day in begun if (used := used_on(day)) is not None]
         share = len(known) / length
-        spent = Used(sum(u.kwh for _, u in known), sum(u.eur for _, u in known))
+        spent = _added([used for _, used in known])
         eur = spent.eur + sign * fixed * share
         rows = [history.days[day.isoformat()] for day, _ in known]
         months.append([start.isoformat(), _r(eur) if known else None])
@@ -149,8 +157,6 @@ def _contract(
         shares += share
         elapsed += len(begun) / length
         missing += len(begun) - len(known)
-        if known and first is None:
-            first = known[0][0].isoformat()
         if start <= today < end:
             past = [
                 u.eur for n in range(PROJECTION_DAYS, 0, -1) if (u := used_on(today - timedelta(days=n))) is not None
@@ -159,12 +165,11 @@ def _contract(
             expected = None
             if len(past) >= PROJECTION_MIN_DAYS:
                 now = used_on(today)
-                daily, gone = mean(past), now.eur if now else 0.0
+                daily, gone = max(mean(past), 0.0), now.eur if now else 0.0
                 waiting = length - len(known) - (now is None)
                 expected = whole + max(daily - gone, 0.0) + daily * waiting
             current = {
                 "kwh": _r(spent.kwh),
-                "usage": _r(spent.eur),
                 "eur": _r(whole),
                 "expected": _r(expected),
                 "uses": _uses(rows, kind, inst, spent, fixed, standby_kw),
@@ -173,16 +178,16 @@ def _contract(
     end = year[-1][1]
     ahead = [today + timedelta(days=n) for n in range(1, (end - today).days)]
     before = [used.eur for day in ahead if (used := used_on(_year_before(day))) is not None]
-    so_far = balance(eur, shares)
+    # Nothing known yet: no balance rather than a balance of zero.
+    so_far = balance(eur, shares) if shares else None
     at_the_end = None
     if so_far is not None and (not ahead or len(before) >= FORECAST_SHARE * len(ahead)):
-        to_come = mean(before) * len(ahead) if ahead else 0.0
+        to_come = max(mean(before), 0.0) * len(ahead) if ahead else 0.0
         rest = len(year) - elapsed
         at_the_end = so_far + (balance(to_come + sign * fixed * rest, rest) or 0.0)
     return {
         "kind": kind,
         "instalment": instalment,
-        "subscription": _r(fixed) if fixed else None,
         "month": current,
         "year": {
             "kwh": _r(total.kwh),
@@ -192,7 +197,6 @@ def _contract(
             "expected": _r(at_the_end),
             # Days begun without a reading of this contract: neither their cost nor their instalments are counted.
             "missing": missing,
-            "since": first,
             "uses": _uses(records, kind, inst, total, fixed * shares, standby_kw),
         },
         "months": months,

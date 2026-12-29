@@ -114,12 +114,19 @@ export const rcMorph = (el, html) => {
 // `release`: while scrolling, it only gets smaller.
 export const ehHoldScroll = (sc, top, release = false) => {
   if (!sc?.append) return;
-  const room = sc.querySelector('.scroll > .held');
+  let room = sc.querySelector('.scroll > .held');
   if (release && !room) return;
+  // A page now shorter than the screen does not say by how much: a screen's height is left under it to measure it.
+  if (!release && !room && top > 0 && sc.scrollHeight <= sc.clientHeight) {
+    room = Object.assign(document.createElement('div'), { className: 'held' });
+    room.setAttribute('data-rc-own', '');
+    room.style.height = `${sc.clientHeight}px`;
+    sc.append(room);
+  }
   const height = room?.offsetHeight ?? 0;
   const lacks = Math.ceil(top - (sc.scrollHeight - height - sc.clientHeight));
   const missing = release ? Math.min(lacks, height) : lacks;
-  if (missing <= 0) {
+  if (missing <= 0 || top <= 0) {
     room?.remove();
     return;
   }

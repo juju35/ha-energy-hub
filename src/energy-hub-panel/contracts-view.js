@@ -27,8 +27,9 @@ const ehSettled = (p, balance) => {
 const ehAgainst = (p, item) => {
   const m = item.month;
   const eur = m.expected ?? m.eur;
-  if (item.instalment == null || eur == null) return '';
-  const more = Math.round(eur - item.instalment) > 0;
+  // On the instalment, to the euro: neither above nor below.
+  if (item.instalment == null || eur == null || !Math.round(eur - item.instalment)) return '';
+  const more = eur > item.instalment;
   const good = more === (item.kind === 'export');
   return `<span class="status" style="${ehPill(good ? EH_OK : EH_AMBER)}">${ehEsc(p._t(more ? 'ct.above' : 'ct.below', { v: p._eur(Math.abs(eur - item.instalment), 0) }))}</span>`;
 };
@@ -41,15 +42,14 @@ const ehPaidStrip = (used, paid, colour) => {
 };
 
 /** The twelve months of the contract, and the line of the instalment. */
-const ehContractYear = (p, item, colour) => {
+const ehContractYear = (p, item, colour, names) => {
   const { instalment, months } = item;
   const now = p._data.contracts.month[0];
   const top = Math.max(...months.map(([, eur]) => eur || 0), instalment || 0, 1) * 1.05;
-  const name = (day, month) => new Date(`${day}T12:00`).toLocaleDateString(p._locale, { month });
   const bars = months.map(([day, eur], i) => {
     const h = (Math.max(eur || 0, 0) / top) * 92;
-    const bar = eur == null ? '' : `<rect x="${i * 25 + 4}" y="${(94 - Math.max(h, 1)).toFixed(1)}" width="17" height="${Math.max(h, 1).toFixed(1)}" rx="3" fill="${colour}"${day === now ? '' : ' opacity=".6"'}><title>${ehEsc(`${name(day, 'long')} · ${p._eur(eur)}`)}</title></rect>`;
-    return `${bar}<text class="svgt" x="${i * 25 + 12.5}" y="108" text-anchor="middle">${ehEsc(name(day, 'narrow'))}</text>`;
+    const bar = eur == null ? '' : `<rect x="${i * 25 + 4}" y="${(94 - Math.max(h, 1)).toFixed(1)}" width="17" height="${Math.max(h, 1).toFixed(1)}" rx="3" fill="${colour}"${day === now ? '' : ' opacity=".6"'}><title>${ehEsc(`${names[i][0]} · ${p._eur(eur)}`)}</title></rect>`;
+    return `${bar}<text class="svgt" x="${i * 25 + 12.5}" y="108" text-anchor="middle">${ehEsc(names[i][1])}</text>`;
   }).join('');
   const y = instalment != null ? (94 - (instalment / top) * 92).toFixed(1) : null;
   const line = y == null ? '' : `<path d="M0 ${y}H300" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="5 4"/>`;
@@ -65,7 +65,7 @@ const ehContractUses = (p, uses, colour) => {
   return `<div class="ct-uses"><div class="hint">${ehEsc(p._t('hv.where_goes'))}</div>${rows}</div>`;
 };
 
-const ehContract = (p, item, yearly) => {
+const ehContract = (p, item, yearly, names) => {
   const [, colour, icon] = EH_CONTRACTS[item.kind];
   const sold = item.kind === 'export';
   const part = yearly ? item.year : item.month;
@@ -77,7 +77,7 @@ const ehContract = (p, item, yearly) => {
   const missing = yearly && part.missing ? `<div class="hint">${ehEsc(p._t('ct.missing', { n: part.missing }))}</div>` : '';
   const hint = paid == null ? `<div class="hint">${ehEsc(p._t('ct.none'))}</div>` : '';
   return `<section class="box ct-card"><div class="ct-head"><span class="pa" style="${ehTint(colour)}">${ehIcon(icon)}</span><h3>${ehEsc(ehContractName(p, item.kind))}</h3>${yearly ? ehSettled(p, part.balance) : ehAgainst(p, item)}</div>
-    <div class="ct-figures">${figures}</div>${ehPaidStrip(part.eur, paid, colour)}${yearly ? ehContractYear(p, item, colour) : ''}${end}${missing}${hint}${ehContractUses(p, part.uses, ehInk(colour))}</section>`;
+    <div class="ct-figures">${figures}</div>${ehPaidStrip(part.eur, paid, colour)}${yearly ? ehContractYear(p, item, colour, names) : ''}${end}${missing}${hint}${ehContractUses(p, part.uses, ehInk(colour))}</section>`;
 };
 
 export const ehContracts = (p) => {
@@ -86,11 +86,14 @@ export const ehContracts = (p) => {
   const day = (iso, opts) => new Date(`${iso}T12:00`).toLocaleDateString(p._locale, opts);
   const [first, last] = yearly ? [C.first, C.last] : C.month;
   const opts = { day: 'numeric', month: 'short', ...(yearly ? { year: 'numeric' } : {}) };
+  // The same twelve months on every card: named once.
+  const months = yearly ? ['long', 'narrow'].map((month) => new Intl.DateTimeFormat(p._locale, { month })) : [];
+  const names = yearly ? C.items[0].months.map(([iso]) => months.map((f) => f.format(new Date(`${iso}T12:00`)))) : [];
   const seg = ['month', 'year'].map((k) => `<button class="${(k === 'year') === yearly ? 'on' : ''}" data-contracts="${k}" aria-pressed="${(k === 'year') === yearly}">${ehEsc(p._t(`ct.${k}`))}</button>`).join('');
   const sum = (key, value) => (value == null ? '' : `<span>${ehEsc(p._t(key))} ${ehSettled(p, value)}</span>`);
   const total = yearly && C.items.length > 1 ? `<div class="ct-total">${sum('ct.so_far', C.balance)}${sum('ct.at_end', C.expected)}</div>` : '';
   return `<div class="ct-bar"><div class="seg">${seg}</div><b>${ehEsc(`${day(first, opts)} – ${day(last, opts)}`)}</b>${total}</div>
-    <div class="ct-grid">${C.items.map((item) => ehContract(p, item, yearly)).join('')}</div>`;
+    <div class="ct-grid">${C.items.map((item) => ehContract(p, item, yearly, names)).join('')}</div>`;
 };
 
 export const ehBindContracts = (p, root) => {

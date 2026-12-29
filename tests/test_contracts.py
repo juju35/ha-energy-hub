@@ -100,14 +100,36 @@ def test_an_unknown_day_counts_on_neither_side() -> None:
     record.update({"import": 16.0, "import_eur": 3.8, "export": 5.0, "source": RECORDER_SOURCE})
     items = _items(history)
     home = items["home"]["year"]
-    assert (home["missing"], home["since"]) == (181, "2026-07-01")
+    assert home["missing"] == 181
     assert home["paid"] == 300
     assert home["eur"] == pytest.approx(184 * 1.8 + 60)
     assert items["home"]["months"][5][1] is None
-    assert items["export"]["year"]["since"] == "2026-06-30"
+    assert items["export"]["year"]["missing"] == 180
     # With a single contract, everything drawn is the home's
     alone = _items(history, inst=Installation())
-    assert alone["home"]["year"]["since"] == "2026-06-30"
+    assert alone["home"]["year"]["missing"] == 180
+
+
+def test_nothing_known_is_not_a_balance_of_zero() -> None:
+    history = History()
+    history.day(NOW.date()).update({"import": 4.0, "import_eur": 1.2, "source": RECORDER_SOURCE})
+    year = _items(history)["after_home"]["year"]
+    assert (year["balance"], year["expected"], year["missing"]) == (None, None, 365)
+
+
+def test_the_same_month_as_the_meters() -> None:
+    """The sensors of the grid and of the heat pump disagree on some days: the month is held at zero, not each day."""
+    history = _history(date(2026, 12, 1))
+    for day in range(1, 11):
+        history.day(date(2026, 12, day)).update({"import": 8.0, "import_eur": 1.6})
+    inst = _installation()
+    inst.roles = {"grid_power": "sensor.grid"}
+    snap = build_snapshot(history, inst, parse({**YAML, "view": "home"}), None, NOW)
+    meters = next(m for m in snap["home"]["meters"] if m["kind"] == "electricity")
+    parts = {part["key"]: part["month"] for part in meters["parts"]}
+    months = {item["kind"]: item["month"]["kwh"] for item in snap["contracts"]["items"]}
+    assert months["home"] == pytest.approx(21 * 6 - 10 * 2)
+    assert (parts["home"], parts["after"]) == (months["home"], months["after_home"])
 
 
 def test_the_end_of_the_year_follows_the_year_before() -> None:
