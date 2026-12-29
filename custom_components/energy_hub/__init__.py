@@ -645,12 +645,7 @@ def settings_payload(
             # A contract without a price in the grid (a power it is not sold at): the flat price applies.
             **({"flat": True} if views.contract(cfg, inst)["contract"] and not views.contract_offer(cfg, inst) else {}),
             # No contract, but a price given by the user (a number, or an entity).
-            **(
-                {"own_price": True}
-                if not views.contract(cfg, inst)["contract"]
-                and (cfg.import_price_set or cfg.import_entity or inst.roles.get("tariff_price"))
-                else {}
-            ),
+            **({"own_price": True} if views.own_price(cfg, inst) else {}),
             # The entities that hold these prices, when they are not numbers.
             **({"import_entity": cfg.import_entity} if cfg.import_entity else {}),
             **({"export_entity": cfg.export_entity} if cfg.export_entity else {}),

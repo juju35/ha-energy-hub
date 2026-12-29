@@ -427,6 +427,28 @@ test('machines at work and the laundry waiting, on the overview', () => {
   assert.doesNotMatch(render(panel('home'), 'overview'), /Running now/);
 });
 
+test('a price of one\'s own shows no subscribed power nobody gave (#174)', () => {
+  const own = (more = {}) => (d) => {
+    Object.assign(d.home, { offer: null, kva: 6, kva_assumed: true, own_price: true, ...more });
+    Object.assign(d.home.tariff, { off: null, next: null, tomorrow: null });
+    d.utilities.power = null; // worked out for a known power only
+  };
+  // With solar panels, the same section comes as `household`
+  const solar = (d) => { d.panel_modules = ['meters', 'consumption']; d.household = structuredClone(fixtures.home.snapshot.home); own()({ home: d.household, utilities: (d.utilities = structuredClone(fixtures.home.snapshot.utilities)) }); };
+  const body = (html) => html.replace(/<style>.*?<\/style>/gs, '');
+  for (const [p, tabs] of [[panel('home', own()), ['overview', 'consumption', 'meters']], [panel('solar', solar), ['consumption', 'meters']]]) {
+    for (const tab of tabs) {
+      const html = body(render(p, tab));
+      clean(html, tab);
+      assert.doesNotMatch(html, /6 kVA/, tab);
+      if (tab !== 'overview') assert.match(html, /Contract<\/div><div class="k2">–<\/div><div class="k3">Own price, no contract to follow/, tab);
+    }
+  }
+  // A power the user gave stays, and the one by default too as long as no price is given
+  assert.match(body(render(panel('home', own({ kva: 9, kva_assumed: false })), 'consumption')), /9 kVA/);
+  assert.match(body(render(panel('home', own({ own_price: undefined })), 'consumption')), /6 kVA<\/div><div class="k3">by default/);
+});
+
 test('Meters: the hours of the water, the gas by temperature, each meter and the subscribed power', () => {
   const html = render(panel('home'), 'meters');
   for (const text of ['Last 24 hours', 'Heating ', '126 L/day', 'House', 'Garden', '6 kVA would be enough', 'over 2 weeks at the same weather']) assert.ok(html.includes(text), text);

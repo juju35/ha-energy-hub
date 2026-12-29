@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Consumption**, **Meters** and **Overview**: with a price of your own and no contract, the subscribed power of 6 kVA nobody gave is no longer shown, as in **Settings → Tariffs** (#174).
+
 ## 2.6.0 - 2026-12-29
 
 ### Features

@@ -490,6 +490,13 @@ def contract(cfg: HubConfig, inst: Installation) -> dict[str, Any]:
     }
 
 
+def own_price(cfg: HubConfig, inst: Installation) -> bool:
+    """No contract, but a price given by the user: a number, or an entity."""
+    return not contract(cfg, inst)["contract"] and bool(
+        cfg.import_price_set or cfg.import_entity or inst.roles.get("tariff_price")
+    )
+
+
 def offer_list(cfg: HubConfig, inst: Installation) -> list[tariffs.Offer]:
     c = contract(cfg, inst)
     return tariffs.offers(c["kva"], tariffs.parse_ranges(c["offpeak"]), cfg.offers, c["contract"])

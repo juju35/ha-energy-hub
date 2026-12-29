@@ -635,6 +635,8 @@ def build(
         "offer": {"key": offer.key, "name": offer.name, "kind": offer.kind} if offer else None,
         "kva": views.contract(cfg, inst)["kva"],
         "kva_assumed": views.contract(cfg, inst)["kva_assumed"],
+        # A price of one's own and no contract: the power assumed for the EDF offers says nothing of this home (#174).
+        **({"own_price": True} if views.own_price(cfg, inst) else {}),
         "unit": reading.grid_unit if reading else "W",
         "tariff": tariff,
         "ecowatt": ecowatt,
