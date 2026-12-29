@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.2 - 2026-12-29
 
 ### Fixes
 - **Meters**: with two meters in a row, each meter tells its price of now, as the **DC / AC layout** does. The average of the month's kWh, which was shown instead, comes under the cost when it is another one: after a price set or changed during the month, or with several prices (#172).
