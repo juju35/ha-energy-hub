@@ -295,6 +295,7 @@ def build_snapshot(
         tz=now.tzinfo,
         shading=shading,
         today_clipping=rec.get("clipped", 0.0),
+        cache=history.cache.setdefault("unit_trends", {}),
     )
 
     # ---- strings, panels

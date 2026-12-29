@@ -222,15 +222,21 @@ def unit_losses(
     shading: list[tuple[str | None, Any]] | None = None,
     today_clipping: float = 0.0,
     soiling_days: int = SOILING_DAYS,
+    cache: dict[str, Any] | None = None,
 ) -> dict[str, UnitLoss]:
     """Each declared unit's own losses, from its own clear-sky expectation.
 
     Soiling, degradation and performance index come from the unit's own series; mismatch from its peers of the same
     orientation; shading from the windows found on its own line; clipping from its share of what the array lost.
     Everything that needs more history than available stays ``None`` so the panel shows "learning".
+    ``cache``: kept by the caller from one call to the next. The soiling and the degradation of a unit are worked out
+    again only when its series changes, once a day, not at each refresh.
     """
     if not units:
         return {}
+    kept = {} if cache is None else cache
+    for gone in kept.keys() - {u.name for u in units}:
+        del kept[gone]
     shares = shares or capacity_shares(units, installed)
     series: dict[str, list[tuple[date, float, float, float]]] = {}
     for unit in units:
@@ -261,12 +267,15 @@ def unit_losses(
         kwp = shares.get(unit.name, 0.0)
         produced = (_num((record or {}).get(unit.kind, {}).get(unit.name)) or 0.0) if record else 0.0
         modelled = sum(r[2] for r in rows)
-        soiling = (
-            soiling_srr([r[1] / r[2] for r in rows], rain=[r[3] for r in rows])
-            if len(rows) >= soiling_days and modelled > 0
-            else None
-        )
-        degr = degradation_yoy({r[0].toordinal(): r[1] / r[2] for r in rows}) if rows else None
+        if unit.name not in kept or kept[unit.name][0] != (soiling_days, rows):
+            kept[unit.name] = (
+                (soiling_days, rows),
+                soiling_srr([r[1] / r[2] for r in rows], rain=[r[3] for r in rows])
+                if len(rows) >= soiling_days and modelled > 0
+                else None,
+                degradation_yoy({r[0].toordinal(): r[1] / r[2] for r in rows}) if rows else None,
+            )
+        _, soiling, degr = kept[unit.name]
         shaded = sum(w.kwh_per_day for name, w in shading or [] if name == unit.name)
         out[unit.name] = UnitLoss(
             name=unit.name,

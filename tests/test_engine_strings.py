@@ -8,7 +8,7 @@ the declared units added to a meter (or the units' sum without one), so the engi
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from typing import Any
 
@@ -282,3 +282,41 @@ def test_strings_of_different_orientations_are_not_compared() -> None:
     rows = lagging(balcony=(1.4, 90, 282), roof=(2.0, 25, 180), weak=(1.4, 25, 180))
     assert rows["balcony"] == (0, None)
     assert rows["weak"] == (7, 0.7)
+
+
+def test_the_trends_of_a_unit_are_worked_out_once_a_day(monkeypatch) -> None:
+    from custom_components.energy_hub import demo
+    from custom_components.energy_hub.analytics import strings
+
+    asked = []
+    real = strings.soiling_srr
+    monkeypatch.setattr(strings, "soiling_srr", lambda *a, **k: asked.append(1) or real(*a, **k))
+    now = datetime(2026, 7, 17, 15, 2, tzinfo=UTC)
+    history = History()
+    plant = demo.backfill(history, now, 48.1, -1.7)
+    reading, inst, cfg = plant.step(now, 30), demo.installation(), parse({"demo": True})
+
+    def losses(at: datetime) -> Any:
+        return engine.build_snapshot(history, inst, cfg, reading, at, demo=True)["losses"]["strings"]
+
+    first = losses(now)
+    count = len(asked)
+    assert count > 1
+    assert losses(now + timedelta(seconds=30)) == first
+    assert len(asked) == count, "the same days: nothing to work out again"
+    kept = dict(history.cache["unit_trends"])
+    history.cache.clear()
+    assert losses(now) == first, "the same figures, kept or not"
+    # A past day changed (a rebuild from the recorder): its unit is worked out again, not the others
+    history.cache["unit_trends"] = kept
+    count = len(asked)
+    name = next(iter(kept))
+    day = kept[name][0][1][5][0].isoformat()
+    kind = "strings" if name in history.days[day]["strings"] else "units"
+    history.days[day][kind][name] *= 1.5
+    losses(now)
+    assert len(asked) == count + 1
+    # A unit that is gone is not kept
+    history.cache["unit_trends"]["gone"] = (None, None, None)
+    losses(now)
+    assert "gone" not in history.cache["unit_trends"]

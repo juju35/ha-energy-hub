@@ -6,6 +6,12 @@
 - **Budget** and **Finances**: a **Contracts** view for electricity paid by instalments. A card for the home, the controllable loads, the separate meter and the feed-in, each with its base price: the month against the instalment, the contract year against what was paid, what is to pay or to receive, and the consumers that cost the most. In **Settings → Tariffs** or in YAML with `contracts:` (#186).
 - **Budget**: with a price of your own, the subscription given in the contracts counts in the month, the forecast and the report.
 
+### Fixes
+- Every tab: a page that becomes shorter than the screen, from a year to a month for example, no longer jumps back to the top.
+
+### Performance
+- The soiling and the degradation of each panel and string are worked out when their days change, not every 30 seconds. On the demo installation (18 panels and strings, 14 months), a refresh takes about four times less.
+
 ## 2.6.2 - 2026-12-29
 
 ### Fixes
