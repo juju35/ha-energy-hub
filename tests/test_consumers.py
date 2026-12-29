@@ -316,6 +316,36 @@ def test_a_sub_consumer_counts_in_no_total() -> None:
     assert day == plain.day(NOW.date())
 
 
+def test_the_counters_of_a_machine_have_no_live_power() -> None:
+    """The heating energy of a heat pump: a power worked out from its steps is not one of a device (#171)."""
+    from custom_components.energy_hub import views
+    from custom_components.energy_hub.sources import ConsumerSource
+
+    def rows(kind: str, parent_kw: float | None, power: str | None = None) -> dict:
+        inst = Installation(
+            consumers=[ConsumerSource("top", "Top", "energy", kind=kind)],
+            sub_consumers=[ConsumerSource("in", "In", "energy", power=power, energy="sensor.in", parent="top")],
+        )
+        reading = Reading(
+            t=NOW.timestamp(),
+            consumers={"top": ConsumerReading(parent_kw)},
+            sub_consumers={"in": ConsumerReading(3.1)},
+        )
+        return views.sub_consumers(inst, {"sub_consumers": {"in": [2.9, 0.0]}}, reading)[0]
+
+    heating = rows("heat_pump", 0.577)
+    assert heating["counter"] is True
+    assert heating["kwh"] == 2.9
+    # A sub-panel measures several devices: shown, but not above it
+    assert "counter" not in rows("other", 0.577)
+    assert rows("other", 0.577)["kw"] == 0.577
+    assert rows("other", None)["kw"] == 3.1
+    # A power that is measured is told as it is
+    measured = rows("heat_pump", 0.577, power="sensor.in_power")
+    assert "counter" not in measured
+    assert measured["kw"] == 3.1
+
+
 def test_sub_consumers_in_the_snapshot() -> None:
     from custom_components.energy_hub import views
 

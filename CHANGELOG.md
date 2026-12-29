@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Energy flow**: the energy counters inside a heat pump, a water heater or an EV charger (heating, hot water, the car that charges…) no longer show a power worked out from their energy. They stay in **Consumption**. Any other device without a power sensor is never told above the consumer it is counted in (#171).
+
 ## 2.6.0 - 2026-12-29
 
 ### Features

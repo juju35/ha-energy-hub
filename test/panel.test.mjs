@@ -950,6 +950,13 @@ test('six consumers and six devices to a row on a wide screen, four elsewhere (#
   assert.match(drawn(), /class="flow" viewBox="0 0 680/);
 });
 
+test('the energy counters of a machine are not in the flow (#171)', () => {
+  const inside = (key, more) => ({ key, name: key, kind: 'other', parent: 'heat_pump', kw: 0.5, kwh: 2.9, solar_share: null, ...more });
+  const flow = panel('en', { ...snapshot, sub_consumers: [inside('heating-counter', { counter: true }), inside('circulator')] })._flow();
+  assert.doesNotMatch(flow, /heating-counter/);
+  assert.match(flow, /circulator/);
+});
+
 test('the consumer with devices inside it stays in the flow, whatever it draws: the page does not move (#136)', () => {
   const one = (key, kw, kwh) => ({ key, name: key, kind: 'other', kw, kwh, solar_share: null });
   const consumers = [one('kitchen', 0.1, 4), one('a', 1, 1), one('b', 2, 1), one('c', 3, 1), one('d', 4, 1)];

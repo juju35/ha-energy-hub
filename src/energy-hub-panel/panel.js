@@ -438,7 +438,8 @@ export class EnergyHubPanel extends HTMLElement {
     const byPower = (a, b) => (b.kw || 0) - (a.kw || 0) || (b.kwh || 0) - (a.kwh || 0);
     const all = this._consumers();
     if (compact) return ehCompactFlow(this, { L, fleet, pvHome, pvBattery, homeBattery, grid, battName, battState, full, socBar, cons: all, canOpen });
-    const inside = this._consumers(d.sub_consumers);
+    // The part of a machine known by its energy only (the heating of a heat pump) has no power of its own (#171).
+    const inside = this._consumers(d.sub_consumers).filter((c) => !c.counter);
     all.sort(byPower);
     // Six to a row on a wide screen (#161), four elsewhere.
     const wide = this._isWide() && (all.length > 4 || inside.length > 4);
