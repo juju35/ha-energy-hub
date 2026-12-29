@@ -1063,6 +1063,7 @@
   "colors_estimated": "{n} Tage mit dem saisonalen Mix der Tempo- bzw. Zen-Flex-Tage bewertet (Farbe nicht erfasst).",
   "grid_info": "EDF-Preisliste vom {d}, inkl. MwSt. Marktangebote sind Richtwerte: prüfen Sie sie mit Ihrem Vertrag.",
   "grid_stale": "Die eingebaute Preisliste ist älter als 7 Monate: inzwischen gab es vielleicht eine Anpassung.",
+  "own_price": "Eigener Preis, ohne hinterlegten Vertrag",
   "contract_box": "Vertrag",
   "contract": "Vertrag",
   "subscribed_power": "Anschlussleistung",

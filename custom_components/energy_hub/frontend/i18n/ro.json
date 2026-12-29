@@ -1063,6 +1063,7 @@
   "colors_estimated": "{n} zile evaluate după mixul sezonier de zile Tempo sau Zen Flex (culoare neînregistrată).",
   "grid_info": "Grila EDF din {d}, cu TVA. Ofertele de piață sunt orientative: verificați-le în contractul dvs.",
   "grid_stale": "Grila inclusă are peste 7 luni: între timp poate fi survenit o revizuire.",
+  "own_price": "Preț propriu, fără contract de urmat",
   "contract_box": "Contract",
   "contract": "Contract",
   "subscribed_power": "Putere contractată",

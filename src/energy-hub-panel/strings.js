@@ -872,6 +872,7 @@ export const EH_I18N = {
     colors_estimated: '{n} days priced at the season’s mix of Tempo or Zen Flex days (colour not recorded).',
     grid_info: 'EDF grid of {d}, VAT included. Market offers are references: check them against your contract.',
     grid_stale: 'The embedded grid is more than 7 months old: a revision may have come since.',
+    own_price: 'Own price, no contract to follow',
     contract_box: 'Contract',
     contract: 'Contract',
     subscribed_power: 'Subscribed power',

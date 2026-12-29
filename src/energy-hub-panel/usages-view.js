@@ -322,7 +322,7 @@ export function ehCompactFlow(p, { L, fleet, pvHome, pvBattery, homeBattery, gri
   const wire = (path, kw, colour) => {
     const active = Math.abs(kw) >= .02;
     const paint = active ? colour : 'var(--divider-color)';
-    return `<g><title>${ehEsc(p._kw2(kw))}</title><path d="${path}" stroke="${paint}" opacity="${active ? .34 : .8}" stroke-width="4" vector-effect="non-scaling-stroke"/>
+    return `<g><title>${ehEsc(p._kw(kw))}</title><path d="${path}" stroke="${paint}" opacity="${active ? .34 : .8}" stroke-width="4" vector-effect="non-scaling-stroke"/>
       ${active ? `<path class="ui-pulse" d="${path}" stroke="${paint}" stroke-width="4" vector-effect="non-scaling-stroke" style="animation-direction:${kw < 0 ? 'reverse' : 'normal'};animation-duration:${Math.max(.7, 2.4 - Math.abs(kw) * .3)}s"/>` : ''}</g>`;
   };
   const gridState = grid < -.02 ? 'exporting' : grid > .02 ? 'importing' : 'idle';
@@ -370,7 +370,7 @@ export function ehDeviceList(p) {
   const max = Math.max(.001, ...list.map(c => c.kwh || 0));
   const lines = list.map(c => {
     const [colour, icon] = ehOverviewBadge(c);
-    return `<div class="ui-load"><span class="pa" style="${ehTint(colour)}">${ehIcon(icon, 19)}</span><div><b>${ehEsc(c.name)}</b>${ehStrip((c.kwh || 0) / max, colour)}</div><div class="ui-reading"><b>${ehEsc(p._kwh(c.kwh))}</b><div class="hint">${ehEsc(p._kw2(c.kw))}</div></div></div>`;
+    return `<div class="ui-load"><span class="pa" style="${ehTint(colour)}">${ehIcon(icon, 19)}</span><div><b>${ehEsc(c.name)}</b>${ehStrip((c.kwh || 0) / max, colour)}</div><div class="ui-reading"><b>${ehEsc(p._kwh(c.kwh))}</b><div class="hint">${ehEsc(p._kw(c.kw))}</div></div></div>`;
   });
   return p._box(p._t('ui.day_box'), p._t('periods.today'), lines.join(''));
 }
@@ -381,8 +381,8 @@ export const ehSolarNumber = (p,v,digits) => p._num(Math.abs(v) < .5 * 10 ** -di
 export const ehSolarEnergy = (p,v) => v == null ? '–' : v < 1 ? `${ehSolarNumber(p,v*1000,0)} Wh` : `${p._num(v,2)} kWh`;
 
 const ehSolarReadout = (p, r, forecast) => {
-  const parts = [p._time(r.t),`${p._t('production')} ${p._kw2(r.pv)}`];
-  if (forecast) parts.push(`${p._t('forecast')} ${p._kw2(r.exp)}`);
+  const parts = [p._time(r.t),`${p._t('production')} ${p._kw(r.pv)}`];
+  if (forecast) parts.push(`${p._t('forecast')} ${p._kw(r.exp)}`);
   return parts;
 };
 

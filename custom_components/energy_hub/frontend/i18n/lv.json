@@ -1063,6 +1063,7 @@
   "colors_estimated": "{n} dienas novērtētas pēc sezonas Tempo vai Zen Flex dienu sajaukuma (krāsa nav reģistrēta).",
   "grid_info": "EDF cenrādis no {d}, ar PVN. Tirgus piedāvājumi ir orientējoši: pārbaudiet tos savā līgumā.",
   "grid_stale": "Iebūvētais cenrādis ir vecāks par 7 mēnešiem: pa to laiku varēja būt izmaiņas.",
+  "own_price": "Sava cena, bez izsekojama līguma",
   "contract_box": "Līgums",
   "contract": "Līgums",
   "subscribed_power": "Pieslēguma jauda",

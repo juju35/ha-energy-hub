@@ -1063,6 +1063,7 @@
   "colors_estimated": "{n} dagar prissatta efter säsongens blandning av Tempo- eller Zen Flex-dagar (färg ej registrerad).",
   "grid_info": "EDF-prislista från {d}, inkl. moms. Marknadserbjudanden är riktvärden: kontrollera dem mot ditt avtal.",
   "grid_stale": "Den inbyggda prislistan är över 7 månader gammal: en revidering kan ha skett sedan dess.",
+  "own_price": "Eget pris, utan avtal att följa",
   "contract_box": "Avtal",
   "contract": "Avtal",
   "subscribed_power": "Abonnerad effekt",

@@ -321,6 +321,52 @@ test('DC / AC layout: two meters in a row, and between them the consumers that c
   assert.match(p._nodeDetail(), /Controllable loads.*less what the home bought/s);
 });
 
+test('a power under 1 kW is told in W, on every view alike (#162)', () => {
+  const p = panel('en');
+  for (const [kw, text] of [[0, '0 W'], [0.0004, '0 W'], [0.096, '96 W'], [-0.42, '420 W'], [0.9994, '999 W'], [0.9996, '1.0 kW'], [1.26, '1.3 kW'], [9.96, '10.0 kW'], [12.4, '12 kW'], [null, '–'], [undefined, '–'], [Number.NaN, '–']]) assert.equal(p._kw(kw), text, String(kw));
+  assert.equal(panel('de')._kw(1.26), '1,3 kW');
+  Object.assign(p._data.live, { load_kw: 0.4, grid_kw: 0.13, pv_kw: 0, battery_kw: 0 });
+  assert.match(p._flow(), />400 W</);
+  assert.doesNotMatch(p._flow(), />0\.\d kW(?!h)/);
+});
+
+test('DC / AC layout: the price of the home on its meter, when it is known (#165)', () => {
+  const data = structuredClone(snapshot);
+  data.consumers = [{ ...data.consumers[0], key: 'hp', import_price: 0.2181, solar_after_home: true }];
+  data.finances.import_price = 0.2845;
+  data.finances.comparator.contract = null;
+  const p = panel('en', data);
+  p._settings = { ...settings, tariff: { ...settings.tariff, own_price: true } };
+  const svg = p._schematic();
+  const home = svg.slice(svg.indexOf('data-node="home"'), svg.indexOf('data-node="after_meter"'));
+  assert.match(home, />Home meter<.*>(measured|computed)<.*>€0\.2845\/kWh</);
+  assert.equal(svg.match(/0\.2845/g).length, 1, 'not on the other meters');
+  // The default price is not the user's
+  p._settings = settings;
+  assert.doesNotMatch(p._schematic(), /0\.2845/);
+  // One meter: as before
+  assert.doesNotMatch(panel('en')._schematic(), /\/kWh/);
+});
+
+test('Tariffs: a price of one\'s own shows no contract to set, no assumed power nor hours (#168)', () => {
+  const data = structuredClone(snapshot);
+  Object.assign(data.finances.comparator, { contract: null, contract_source: null, kva: 6, kva_assumed: true, offpeak_assumed: true });
+  data.roles.tariff_price = 'input_number.house_price';
+  data.roles.tariff_color = null;
+  const p = panel('en', data);
+  p._settings = { ...settings, tariff: { ...settings.tariff, own_price: true } };
+  const box = () => { const html = p._setTariffs(); return html.slice(html.indexOf('>Contract</h3>'), html.indexOf('>Tariff</h3>')); };
+  assert.ok(box().length > 50, 'the box is found');
+  assert.match(box(), /Own price, no contract to follow.*input_number\.house_price/s);
+  assert.doesNotMatch(box(), /kVA|22:00|by default|Contract unknown|contract: hphc/);
+  // A power the user gave stays
+  Object.assign(p._data.finances.comparator, { kva: 35, kva_assumed: false });
+  assert.match(box(), /35 kVA/);
+  // Without any price, what to do is still said
+  p._settings = settings;
+  assert.match(box(), /Contract unknown.*22:00-06:00/s);
+});
+
 test('the production tab lists every declared string, with its friendly name', () => {
   const names = ['Toit sud', 'Toit nord', 'Garage', 'Balcon', 'Pergola', 'Abri bois'];
   const data = structuredClone(snapshot);
@@ -616,7 +662,7 @@ test('the battery and the grid trade with the home, not with the solar node (#76
 test('the flow gives the energy of the day beside the live power (#54)', () => {
   const flow = panel('en')._flow();
   assert.match(flow, /<div class="t1">Solar<\/div><div class="t2">[^<]*kW<span class="tday" title="20 kWh today">20 kWh<\/span>/);
-  assert.match(flow, /<div class="t1">Home<\/div><div class="t2">[^<]*kW<span class="tday" title="15 kWh today">15 kWh<\/span>/);
+  assert.match(flow, /<div class="t1">Home<\/div><div class="t2">[^<]*W<span class="tday" title="15 kWh today">15 kWh<\/span>/);
   // Bought and sold, each with its unit and named in a tooltip; arrows follow the drawing (#57)
   assert.match(flow, /<span title="Grid import · 7\.4 kWh today">← 7\.4 kWh<\/span> · <span title="Grid export · 9\.8 kWh today">→ 9\.8 kWh<\/span>/);
 });
@@ -849,7 +895,7 @@ test('today chart: grid export and battery charging below zero, battery power in
   assert.match(html, /fill="#D4537E" fill-opacity="\.45"/);
   assert.match(html, /stroke="#7F77DD" stroke-width="1\.8"/);
   const charging = p._curveMeta.rows.find((r) => r.batt > 0.1);
-  assert.match(p._readout(charging.t).html, /Charging <strong>[\d.]+ kW<\/strong>/);
+  assert.match(p._readout(charging.t).html, /Charging <strong>[\d.]+ k?W<\/strong>/);
   const night = p._curveMeta.rows.find((r) => r.batt < -0.1);
   assert.match(p._readout(night.t).html, /Discharging <strong>/);
   // Narrow screen: a narrower canvas, so the labels keep their size

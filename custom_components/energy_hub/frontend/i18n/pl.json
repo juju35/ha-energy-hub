@@ -1063,6 +1063,7 @@
   "colors_estimated": "{n} dni wyceniono według sezonowej mieszanki dni Tempo lub Zen Flex (kolor nieodczytany).",
   "grid_info": "Cennik EDF z {d}, z VAT. Oferty rynkowe są orientacyjne: sprawdź je w swojej umowie.",
   "grid_stale": "Wbudowany cennik ma ponad 7 miesięcy: od tego czasu mogła nastąpić zmiana.",
+  "own_price": "Własna cena, bez umowy do śledzenia",
   "contract_box": "Umowa",
   "contract": "Umowa",
   "subscribed_power": "Moc umowna",

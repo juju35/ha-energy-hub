@@ -95,7 +95,7 @@ const ehHoursAhead = (p, plan) => {
   const initial = saved >= 0 ? saved : Math.max(0, plan.levels.indexOf('cheap'));
   const labels = slots.map(([at, price, sun, hard]) => [
     `${ehWhen(p, at)} – ${ehPlanClock(p, Date.parse(at) + EH_HALF_HOUR)}`, ehPlanPrice(p, price),
-    sun > 0.02 && `${p._t('pl.surplus')} ${p._num(sun * 2, 1)} kW`, hard && p._t('pl.tense'),
+    sun > 0.02 && `${p._t('pl.surplus')} ${p._kw(sun * 2)}`, hard && p._t('pl.tense'),
   ].filter(Boolean).join(' · '));
   const bars = slots.map(([, price, sun, hard], i) => {
     const x = (times[i] - first) / EH_HALF_HOUR * 10;

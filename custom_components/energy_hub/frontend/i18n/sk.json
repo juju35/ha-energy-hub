@@ -1063,6 +1063,7 @@
   "colors_estimated": "{n} dní ocenených sezónnym mixom dní Tempo alebo Zen Flex (farba nezaznamenaná).",
   "grid_info": "Cenník EDF z {d}, s DPH. Trhové ponuky sú orientačné: overte si ich vo svojej zmluve.",
   "grid_stale": "Vstavaný cenník je starší ako 7 mesiacov: medzitým mohla prísť zmena.",
+  "own_price": "Vlastná cena, bez sledovanej zmluvy",
   "contract_box": "Zmluva",
   "contract": "Zmluva",
   "subscribed_power": "Rezervovaný výkon",

@@ -236,13 +236,11 @@ export class EnergyHubPanel extends HTMLElement {
     return new Intl.NumberFormat(this._hass?.locale?.language || 'en', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
   }
 
+  // A power under 1 kW in W, a larger one in kW: everywhere the same (#162).
   _kw(v) {
-    return v == null ? '–' : `${this._num(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)} kW`;
-  }
-
-  // A small power in W, a larger one in kW.
-  _kw2(v) {
-    return v != null && Math.abs(v) < 1 ? this._w(v * 1000) : this._kw(v);
+    if (v == null || Number.isNaN(v)) return '–';
+    const w = Math.round(Math.abs(v) * 1000);
+    return w < 1000 ? this._w(w) : `${this._num(w / 1000, w < 10000 ? 1 : 0)} kW`;
   }
 
   _w(v) {
@@ -887,7 +885,7 @@ export class EnergyHubPanel extends HTMLElement {
     const profile = ehSolarProfile(this,metrics);
     let o = `<div class="ui-roofs"><div class="ui-side"><section class="box pv-today">
       ${ehFeature(this,'production',this._t('production'),ehSolarEnergy(this,T.pv_kwh),caption)}
-      <div class="kpis n3">${ehStat(this._t('peak_day'),this._kw2(T.peak_kw),cap ? this._t('reached_limit') : peakTime,cap ? EH_RED : '')}
+      <div class="kpis n3">${ehStat(this._t('peak_day'),this._kw(T.peak_kw),cap ? this._t('reached_limit') : peakTime,cap ? EH_RED : '')}
       ${ehStat(this._t('power'),kp,d.kwp_estimated ? this._t('estimated') : this._t('installation_box'))}
       ${ehStat(ehCalendarMonth(this),this._kwh(P.month_kwh),ratio)}</div></section>
       ${profile || `<section class="box">${metrics}</section>`}</div><div class="ui-side">`;
@@ -902,7 +900,7 @@ export class EnergyHubPanel extends HTMLElement {
       const pct = value(u);
       const amount = ehSolarEnergy(this,u.kwh);
       const share = u.panels > 1 ? ` · ≈ ${ehSolarEnergy(this,perPanel(u))} / ${this._t('ui.panel')}` : '';
-      return `${u.name} · ${pct == null ? '–' : `${pct} %`} · ${amount}${share}${u.kw != null ? ` · ${this._kw2(u.kw)}` : ''}`;
+      return `${u.name} · ${pct == null ? '–' : `${pct} %`} · ${amount}${share}${u.kw != null ? ` · ${this._kw(u.kw)}` : ''}`;
     };
     if (roofs.size) o += `<section class="box pv-roofs"><div class="hd"><h3>${ehEsc(this._t('roof'))}</h3><span class="hint">${ehEsc(this._t('periods.today'))}</span></div>`;
     roofs.forEach((units, sys) => {
@@ -1115,7 +1113,7 @@ export class EnergyHubPanel extends HTMLElement {
   _batteryPower(kw) {
     if (!Number.isFinite(kw)) return '–';
     const watts = Math.round(Math.abs(kw)*1000);
-    return watts === 0 ? '0 W' : `${kw<0?'−':'+'}${this._kw2(Math.abs(kw))}`;
+    return watts === 0 ? '0 W' : `${kw<0?'−':'+'}${this._kw(Math.abs(kw))}`;
   }
 
   // Power and energy totals belong to the fleet; use them only on a single-battery installation.
@@ -2049,7 +2047,7 @@ export class EnergyHubPanel extends HTMLElement {
       const str = String(text ?? '');
       return str.length > max ? `${str.slice(0, max - 1).trimEnd()}…` : str;
     };
-    const node = (key, x, y, w, h, title, sub, color, icon) => `<g class="node${sel === key ? ' on' : ''}" data-node="${ehEsc(key)}" tabindex="0" role="button"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="var(--card-background-color)" stroke="${color}" stroke-width="${sel === key ? 2.5 : 1.4}"/><circle cx="${x + 20}" cy="${y + h / 2}" r="13" fill="${color}" fill-opacity=".14"/><g transform="translate(${x + 11} ${y + h / 2 - 9}) scale(.75)" style="color:${color}"><path fill="currentColor" d="${EH_ICONS[icon]}"/></g><title>${ehEsc(title)}</title><text class="svgth" x="${x + 40}" y="${y + h / 2 - 3}" style="font-size:12px">${ehEsc(fit(title, w, 6.55))}</text><text class="svgt" x="${x + 40}" y="${y + h / 2 + 12}" style="font-size:10px">${ehEsc(fit(sub, w, 4.8))}</text></g>`;
+    const node = (key, x, y, w, h, title, sub, color, icon, third = '') => `<g class="node${sel === key ? ' on' : ''}" data-node="${ehEsc(key)}" tabindex="0" role="button"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="var(--card-background-color)" stroke="${color}" stroke-width="${sel === key ? 2.5 : 1.4}"/><circle cx="${x + 20}" cy="${y + h / 2}" r="13" fill="${color}" fill-opacity=".14"/><g transform="translate(${x + 11} ${y + h / 2 - 9}) scale(.75)" style="color:${color}"><path fill="currentColor" d="${EH_ICONS[icon]}"/></g><title>${ehEsc(title)}</title><text class="svgth" x="${x + 40}" y="${y + h / 2 - (third ? 10 : 3)}" style="font-size:12px">${ehEsc(fit(title, w, 6.55))}</text><text class="svgt" x="${x + 40}" y="${y + h / 2 + (third ? 5 : 12)}" style="font-size:10px">${ehEsc(fit(sub, w, 4.8))}</text>${third ? `<text class="svgt" x="${x + 40}" y="${y + h / 2 + 19}" style="font-size:10px">${ehEsc(fit(third, w, 4.8))}</text>` : ''}</g>`;
     // DC side on the left: the panels and the DC-coupled batteries feed the inverter
     const dcBottom = 110 + Math.max(dc.length, 0) * 62;
     const busY = Math.max(dcBottom, 150) + 10;
@@ -2057,7 +2055,11 @@ export class EnergyHubPanel extends HTMLElement {
     // worked out for the consumers that come after the home, wired to it.
     const after = (d.consumers || []).filter((c) => c.solar_after_home);
     const rows = Math.ceil(after.length / 4);
-    const H = busY + 80 + (rows ? 10 + rows * 80 : 0);
+    // The price of the home stands on its meter, as that of each consumer on its own (#165): one more line, a taller row.
+    const F = d.finances || {};
+    const homePrice = after.length && F.import_price != null && (F.comparator?.contract || this._settings?.tariff?.own_price) ? `${this._eur(F.import_price, 4)}/kWh` : '';
+    const boxH = homePrice ? 62 : 50;
+    const H = busY + 30 + boxH + (rows ? 10 + rows * 80 : 0);
     let o = `<svg class="schema" viewBox="0 0 680 ${H}" role="img" aria-label="${ehEsc(this._t('schematic'))}">`;
     o += '<path d="M180 49 H250" stroke="#EF9F27" stroke-width="3"/>';
     for (let i = 0; i < dc.length; i++) o += `<path d="M180 ${135 + i * 62} H215 V60 H250" fill="none" stroke="#EF9F27" stroke-width="3"/>`;
@@ -2082,13 +2084,15 @@ export class EnergyHubPanel extends HTMLElement {
       o += node(`battery:${b.key}`, 20, 110 + i * 62, 160, 50, b.name, `DC · ${this._num(b.capacity_kwh, 1)} kWh`, EH_TEAL, 'battery-charging');
     });
     acRow.forEach(([key, t, s2, c, ic], i) => {
-      o += node(key, xs[i], busY + 20, w, 50, t, s2, c, ic);
+      o += node(key, xs[i], busY + 20, w, boxH, t, s2, c, ic, key === 'home' ? homePrice : '');
     });
     if (after.length) {
       // Four to a row, so that the names keep their place; the wire goes down to the next rows along the right edge.
       const [home, own, grid] = xs.slice(-3);
       const tap = own + w / 2;
-      let wire = `M${home + w} ${busY + 45} H${own} M${own + w} ${busY + 45} H${grid} M${tap} ${busY + 70} V${busY + 90}`;
+      const middle = busY + 20 + boxH / 2;
+      const under = busY + 20 + boxH;
+      let wire = `M${home + w} ${middle} H${own} M${own + w} ${middle} H${grid} M${tap} ${under} V${under + 20}`;
       let boxes = '';
       for (let r = 0; r < rows; r++) {
         const row = after.slice(r * 4, r * 4 + 4);
@@ -2096,7 +2100,7 @@ export class EnergyHubPanel extends HTMLElement {
         const span = row.length * (cw + 10) - 10;
         const left = Math.min(Math.max(tap - span / 2, 20), 660 - span);
         const mids = row.map((_c, i) => left + i * (cw + 10) + cw / 2);
-        const y = busY + 90 + r * 80;
+        const y = under + 20 + r * 80;
         const ends = [...mids, r ? 670 : tap, ...(r < rows - 1 ? [670] : [])];
         wire += ` M${Math.min(...ends)} ${y} H${Math.max(...ends)}${mids.map((x) => ` M${x} ${y} V${y + 20}`).join('')}${r < rows - 1 ? ` M670 ${y} V${y + 80}` : ''}`;
         row.forEach((c, i) => {
@@ -2168,11 +2172,19 @@ export class EnergyHubPanel extends HTMLElement {
     const live = F.flat_prices || { import: t.import ?? F.import_price, export: t.export ?? F.export_price };
     const from = (entity) => (entity ? ` <code>${ehEsc(entity)}</code>` : '');
     let o = ehHouseholdSettings(this);
-    o += this._box(
-      this._t('contract_box'),
-      C.contract_source ? this._t(`contract_source.${C.contract_source}`) : '',
-      `<table class="roles">${row(this._t('contract'), C.contract ? ehEsc(offerName) : ehEsc(this._t('no_contract')))}${row(this._t('subscribed_power'), `${C.kva ?? '–'} kVA${assumed(C.kva_assumed)}`)}${row(this._t('offpeak_hours'), `${ehEsc(C.offpeak || '–')}${assumed(C.offpeak_assumed)}`)}${row(this._t('price_now'), `${this._eur(F.import_price, 4)} /kWh`)}${row(this._t('price_entity'), ent('tariff_price'))}${row(this._t('color_entity'), ent('tariff_color'))}</table>${this._snip(`energy_hub:\n  tariff:\n    contract: ${C.contract || 'hphc'}\n    kva: ${C.kva || 6}\n    offpeak: "${C.offpeak || '22:00-06:00'}"\n`)}`,
-    );
+    // A price of one's own and no contract: what is only assumed for the EDF offers says nothing of this home (#168).
+    const own = !C.contract && t.own_price;
+    const name = C.contract ? offerName : this._t(own ? 'own_price' : 'no_contract');
+    const contract = [
+      row(this._t('contract'), ehEsc(name)),
+      own && C.kva_assumed ? '' : row(this._t('subscribed_power'), `${C.kva ?? '–'} kVA${assumed(C.kva_assumed)}`),
+      own ? '' : row(this._t('offpeak_hours'), `${ehEsc(C.offpeak || '–')}${assumed(C.offpeak_assumed)}`),
+      row(this._t('price_now'), `${this._eur(F.import_price, 4)} /kWh`),
+      own && !d.roles?.tariff_price ? '' : row(this._t('price_entity'), ent('tariff_price')),
+      own && !d.roles?.tariff_color ? '' : row(this._t('color_entity'), ent('tariff_color')),
+    ].join('');
+    const snippet = own ? '' : this._snip(`energy_hub:\n  tariff:\n    contract: ${C.contract || 'hphc'}\n    kva: ${C.kva || 6}\n    offpeak: "${C.offpeak || '22:00-06:00'}"\n`);
+    o += this._box(this._t('contract_box'), C.contract_source ? this._t(`contract_source.${C.contract_source}`) : '', `<table class="roles">${contract}</table>${snippet}`);
     o += this._box(this._t('tariff_box'), d.currency, `<table class="roles">${C.contract && !t.flat ? '' : row(this._t('import_price'), `${this._eur(live.import, 4)} /kWh${from(t.import_entity)}`)}${row(this._t('export_price'), `${this._eur(live.export, 4)} /kWh${from(t.export_entity)}`)}</table>${this._snip(`energy_hub:\n  tariff:\n    import: ${t.import_entity ?? t.import ?? F.import_price}\n    export: ${t.export_entity ?? t.export ?? F.export_price}\n    currency: ${d.currency}\n`)}`);
     // Large consumers: their own price of the kWh drawn, and their meter.
     const cons = this._consumers();

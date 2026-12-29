@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Powers**: under 1 kW, a power is told in W on every view (**130 W** instead of **0.1 kW**), as the compact flow already did (#162).
+- **DC / AC layout**: with two meters in a row, the **Home meter** tells the price of the kWh of the home, as each consumer tells its own (#165).
+
+### Fixes
+- **Settings → Tariffs**: with a price of your own and no contract, the **Contract** box says so. It no longer asks for a contract, nor shows a subscribed power and off-peak hours nobody gave (#168).
+
 ## 2.5.1 - 2026-12-29
 
 ### Fixes

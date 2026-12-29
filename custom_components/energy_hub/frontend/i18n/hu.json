@@ -1063,6 +1063,7 @@
   "colors_estimated": "{n} nap a szezon Tempo- vagy Zen Flex-napjainak arányával árazva (szín nem rögzítve).",
   "grid_info": "EDF árlista ({d}), áfával. A piaci ajánlatok tájékoztató jellegűek: ellenőrizze a szerződésében.",
   "grid_stale": "A beépített árlista 7 hónapnál régebbi: azóta változhatott.",
+  "own_price": "Saját ár, követendő szerződés nélkül",
   "contract_box": "Szerződés",
   "contract": "Szerződés",
   "subscribed_power": "Lekötött teljesítmény",

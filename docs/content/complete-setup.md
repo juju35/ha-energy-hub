@@ -78,7 +78,7 @@ energy_hub:
 **Why**: savings, the bill with and without solar and the offer comparator all depend on your prices.
 
 - **In France with EDF**: install the [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) integration. Energy Hub reads your contract, subscribed power and the price of the kWh by itself. Add [RTE Tempo](https://github.com/hekmon/rtetempo) for Tempo.
-- **Otherwise**, give your prices:
+- **Otherwise**, give your prices. A fixed price is enough: no contract, subscribed power or off-peak hours to fill in.
 
 ```yaml
 energy_hub:
@@ -100,7 +100,7 @@ energy_hub:
 > [!NOTE]
 > Give the price in your currency per kWh: `0.32`. In cents, write it in the unit of the helper (`ct/kWh`) and Energy Hub converts it. While the entity does not answer, its last price is used. The energy Energy Hub counted keeps the price of its moment; the days rebuilt from the recorder's statistics, which hold no price, follow the current one.
 
-For an EDF contract without Tarif EDF, add `contract:` (`base`, `hphc`, `tempo`, `ejp`, `zen_weekend`, `zen_weekend_hc` or `zen_flex`), `kva:` and, for off-peak hours, `offpeak: "22:00-06:00"`. Your current settings show in **Settings → Tariffs**.
+For an EDF contract without Tarif EDF, add `contract:` (`base`, `hphc`, `tempo`, `ejp`, `zen_weekend`, `zen_weekend_hc` or `zen_flex`), `kva:` and, for off-peak hours, `offpeak: "22:00-06:00"`. Your current settings show in **Settings → Tariffs**; with a price of your own, the **Contract** box says *Own price, no contract to follow*.
 
 ![Settings, Tariffs sub-tab](shot:settings-tariffs|720)
 

@@ -1063,6 +1063,7 @@
   "colors_estimated": "{n} dana obračunato po sezonskom miksu Tempo ili Zen Flex dana (boja nije zabeležena).",
   "grid_info": "EDF cenovnik od {d}, sa PDV-om. Tržišne ponude su orijentacione: proverite ih u svom ugovoru.",
   "grid_stale": "Ugrađeni cenovnik stariji je od 7 meseci: u međuvremenu je možda bilo izmena.",
+  "own_price": "Sopstvena cena, bez ugovora za praćenje",
   "contract_box": "Ugovor",
   "contract": "Ugovor",
   "subscribed_power": "Odobrena snaga",

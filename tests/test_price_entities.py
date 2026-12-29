@@ -190,3 +190,9 @@ async def test_the_settings_say_when_the_flat_price_applies(hass: HomeAssistant)
     assert tariff({"import": HOUSE, "contract": "base", "kva": 35})["flat"] is True
     assert "flat" not in tariff({"import": 0.3, "contract": "base", "kva": 6})
     assert "flat" not in tariff({"import": 0.3})
+    # A price of one's own: given as a number or an entity, without a contract (#168)
+    assert tariff({"import": 0.3})["own_price"] is True
+    assert tariff({"import": HOUSE})["own_price"] is True
+    assert tariff({"price": HOUSE})["own_price"] is True
+    assert "own_price" not in tariff({})
+    assert "own_price" not in tariff({"import": 0.3, "contract": "base", "kva": 6})

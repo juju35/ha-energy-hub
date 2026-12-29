@@ -1063,6 +1063,7 @@
   "colors_estimated": "{n} dagen gewaardeerd met de seizoensmix van Tempo- of Zen Flex-dagen (kleur niet geregistreerd).",
   "grid_info": "EDF-tarieven van {d}, incl. btw. Marktaanbiedingen zijn indicaties: controleer ze met uw contract.",
   "grid_stale": "De ingebouwde tarieven zijn ouder dan 7 maanden: er kan intussen een herziening zijn geweest.",
+  "own_price": "Eigen prijs, zonder contract om te volgen",
   "contract_box": "Contract",
   "contract": "Contract",
   "subscribed_power": "Aansluitvermogen",

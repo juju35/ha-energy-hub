@@ -337,7 +337,7 @@ energy_hub:
     export: 0.04                  # price per kWh sold, or an entity, when no export_price entity is set
     currency: EUR
     contract: tempo               # base, hphc, tempo, ejp, zen_weekend, zen_weekend_hc, zen_flex
-    kva: 9                        # subscribed power
+    kva: 9                        # subscribed power, 3 to 36 (contract, kva and offpeak: not needed with a price of your own)
     offpeak: "22:00-06:00"        # your off-peak hours, several ranges separated by commas
     price: sensor.tarif_actuel_tempo_9kva_ttc    # price now (detected with Tarif EDF)
     color: sensor.rte_tempo_couleur_actuelle     # Tempo colour, EJP or Zen Flex day (detected, except EJP)

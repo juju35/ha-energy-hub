@@ -1063,6 +1063,7 @@
   "colors_estimated": "{n} días valorados con la mezcla de la temporada de días Tempo o Zen Flex (color no registrado).",
   "grid_info": "Tarifa EDF del {d}, IVA incluido. Las ofertas de mercado son referencias: compruébelas con su contrato.",
   "grid_stale": "La tarifa incluida tiene más de 7 meses: puede haber habido una revisión desde entonces.",
+  "own_price": "Precio propio, sin contrato que seguir",
   "contract_box": "Contrato",
   "contract": "Contrato",
   "subscribed_power": "Potencia contratada",
