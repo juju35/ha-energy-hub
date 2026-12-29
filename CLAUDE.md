@@ -96,6 +96,8 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 - Modules share one scope once assembled, so keep top-level names unique across modules; a new module must be listed
   in its `index.js`.
 - Strings: English in `src/energy-hub-panel/strings.js` (`EH_I18N`); the other languages stay JSON files in `custom_components/energy_hub/frontend/i18n/<lang>.json` (committed, fetched on demand).
+- The release adds a `.gz` next to each JavaScript file: Home Assistant serves it in the file's place. Replacing a file of an
+  installed release by hand means removing its `.gz` too.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
