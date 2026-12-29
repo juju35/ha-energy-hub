@@ -713,7 +713,8 @@ def settings_yaml(cfg, inst) -> str:
         month, day = cfg.contract_year_start
         lines += ["  contracts:", f'    year_start: "{month:02d}-{day:02d}"']
         for kind, terms in cfg.power_contracts.items():
-            lines += [f"    {kind}:", *(f"      {key}: {value:g}" for key, value in terms.items())]
+            lines.append(f"    {kind}:")
+            lines += [f"      {key}: {_yq(v) if isinstance(v, str) else f'{v:g}'}" for key, v in terms.items()]
     if cfg.mute_alerts:
         lines.append(f"  mute_alerts: [{', '.join(sorted(cfg.mute_alerts))}]")
     if cfg.occupants:

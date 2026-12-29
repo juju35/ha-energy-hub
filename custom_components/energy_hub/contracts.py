@@ -16,7 +16,7 @@ from statistics import mean
 from typing import Any, NamedTuple
 
 from . import billing, views
-from .config import CONTRACT_KINDS, HubConfig
+from .config import CONTRACT_KINDS, HubConfig, month_day
 from .history import History
 from .home_view import PROJECTION_DAYS, PROJECTION_MIN_DAYS, day_eur
 from .sources import ConsumerSource, Installation
@@ -138,7 +138,7 @@ def _contract(
         """What comes back (or is still to pay, below zero) once ``share`` months of instalments are paid."""
         return None if instalment is None else sign * (instalment * share - eur)
 
-    year = billing.months_of_year(today, *cfg.contract_year_start)
+    year = billing.months_of_year(today, *(month_day(terms.get("year_start")) or cfg.contract_year_start))
     months = []
     records: list[dict[str, Any]] = []
     total, shares, elapsed, missing = Used(0.0, 0.0), 0.0, 0.0, 0
@@ -169,6 +169,8 @@ def _contract(
                 waiting = length - len(known) - (now is None)
                 expected = whole + max(daily - gone, 0.0) + daily * waiting
             current = {
+                "first": start.isoformat(),
+                "last": (end - timedelta(days=1)).isoformat(),
                 "kwh": _r(spent.kwh),
                 "eur": _r(whole),
                 "expected": _r(expected),
@@ -190,6 +192,8 @@ def _contract(
         "instalment": instalment,
         "month": current,
         "year": {
+            "first": year[0][0].isoformat(),
+            "last": (end - timedelta(days=1)).isoformat(),
             "kwh": _r(total.kwh),
             "eur": _r(eur),
             "paid": None if instalment is None else _r(instalment * shares),
@@ -217,13 +221,10 @@ def build(
     if not kinds:
         return None
     items = [_contract(kind, history, inst, cfg, standby_kw, today) for kind in kinds]
-    year = billing.months_of_year(today, *cfg.contract_year_start)
-    first, end = next((first, end) for first, end in year if first <= today < end)
-    paid = [item["year"] for item in items if item["instalment"] is not None]
+    # Years that end on different days are settled apart: adding them up would mean nothing.
+    together = len({item["year"]["first"] for item in items}) == 1
+    paid = [item["year"] for item in items if together and item["instalment"] is not None]
     return {
-        "first": year[0][0].isoformat(),
-        "last": (year[-1][1] - timedelta(days=1)).isoformat(),
-        "month": [first.isoformat(), (end - timedelta(days=1)).isoformat()],
         "balance": _sum([y["balance"] for y in paid]),
         "expected": _sum([y["expected"] for y in paid]),
         "items": items,

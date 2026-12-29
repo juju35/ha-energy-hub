@@ -221,6 +221,8 @@ The home and the feed-in are always there when they apply. *Controllable loads* 
 >       instalment: 25
 > ```
 
+Does one of them start on another day, with another supplier for example? Give it its own date, in YAML: `year_start: "10-15"` under `export:`. Its card then shows its dates, and the total of all contracts is left out, since they are not settled together.
+
 The [Contracts](panel-tour.md#contracts) view then opens in **Budget** and in **Finances**.
 
 > [!NOTE]

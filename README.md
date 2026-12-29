@@ -271,6 +271,7 @@ energy_hub:
       instalment: 40
     export:                       # what is sold: the instalment is what you receive
       instalment: 25
+      year_start: "04-01"         # when a contract has a year of its own
   occupants: 4
   billing_start_day: 15           # billed from the 15th to the 14th
   planes:                         # one per roof side; drives the expected production and the losses
@@ -422,7 +423,7 @@ When you pay the same instalment every month, only the year tells whether it is 
 - **Year**: what each contract used, base price included, against the instalments paid; month by month; what is to pay or to receive so far, and at the end of the year once the same months of last year are known; the consumers that cost the most.
 - **Month**: what was used and what is expected, against the instalment.
 
-A day without a reading of a contract counts on neither side: the view says how many. The subscriptions given here also count in the month of the **Budget**.
+A day without a reading of a contract counts on neither side: the view says how many. A contract settled on another date takes its own `year_start` in YAML: its card then says its dates, and no total is given. The subscriptions given here also count in the month of the **Budget**.
 
 ### A heating tank
 

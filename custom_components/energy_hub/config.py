@@ -11,7 +11,7 @@ energy_hub:
     home: {subscription: 144, instalment: 50}        # subscription a year, instalment a month
     after_home: {subscription: 96, instalment: 90}   # the consumers with solar_after_home
     separate: {instalment: 40}                       # the consumers with separate_meter
-    export: {instalment: 25}                         # what is sold
+    export: {instalment: 25, year_start: "04-01"}    # what is sold; a contract may have its own year
   planes:
     - kwp: 3.0
       tilt: 30
@@ -252,18 +252,28 @@ def _year_start(value: Any) -> str:
     return f"{month:02d}-{day:02d}"
 
 
+def month_day(year_start: str | None) -> tuple[int, int] | None:
+    """The month and the day of a valid "MM-DD"."""
+    return (int(year_start[:2]), int(year_start[3:])) if year_start else None
+
+
 def _has_terms(value: dict[str, Any]) -> dict[str, Any]:
-    if not value:
+    if "subscription" not in value and "instalment" not in value:
         raise vol.Invalid("a contract needs a subscription (a year) or an instalment (a month)")
     return value
 
 
 CONTRACTS_SCHEMA = {
     vol.Optional("year_start"): _year_start,
-    # A subscription a year, as for the water and the gas; an instalment a month.
+    # A subscription a year, as for the water and the gas; an instalment a month; its own year when it is another one.
     **{
         vol.Optional(kind): vol.All(
-            {vol.Optional("subscription"): POSITIVE, vol.Optional("instalment"): POSITIVE}, _has_terms
+            {
+                vol.Optional("subscription"): POSITIVE,
+                vol.Optional("instalment"): POSITIVE,
+                vol.Optional("year_start"): _year_start,
+            },
+            _has_terms,
         )
         for kind in CONTRACT_KINDS
     },
@@ -613,9 +623,9 @@ class HubConfig:
     budget: float | None = None
     # Monthly budgets of the other energies, and of all of them together: water, gas, total.
     budgets: dict[str, float] = field(default_factory=dict)
-    # The electricity contracts, by kind (CONTRACT_KINDS): {subscription (a year), instalment (a month)}, and the month
-    # and the day their year starts on.
-    power_contracts: dict[str, dict[str, float]] = field(default_factory=dict)
+    # The electricity contracts, by kind (CONTRACT_KINDS): {subscription (a year), instalment (a month), year_start
+    # (its own, "MM-DD")}, and the month and the day the year of the others starts on.
+    power_contracts: dict[str, dict[str, Any]] = field(default_factory=dict)
     contract_year_start: tuple[int, int] = (1, 1)
     # The day of the month the bill starts on: "this month" runs from it (see billing.py).
     billing_start_day: int = 1
@@ -746,14 +756,13 @@ def household(
 
 def power_contracts(
     data: dict[str, Any], options: dict[str, Any], start_day: int
-) -> tuple[dict[str, dict[str, float]], tuple[int, int], set[str]]:
+) -> tuple[dict[str, dict[str, Any]], tuple[int, int], set[str]]:
     """The electricity contracts, the YAML's completed by the Settings tab, the day their year starts on (the first bill
     of the year unless one is given), and what the YAML holds."""
     given = data.get(CONF_CONTRACTS) or {}
     merged = {**((options.get(CONF_HOUSEHOLD) or {}).get(CONF_CONTRACTS) or {}), **given}
     year_start = merged.pop("year_start", None)
-    first = tuple(map(int, year_start.split("-"))) if year_start else (1, start_day)
-    return merged, first, {f"{CONF_CONTRACTS}.{key}" for key in given}
+    return merged, month_day(year_start) or (1, start_day), {f"{CONF_CONTRACTS}.{key}" for key in given}
 
 
 def _check_contracts(contracts: dict[str, Any], consumers: dict[str, dict[str, Any]]) -> None:

@@ -163,8 +163,25 @@ def test_a_leap_day_has_a_year_before() -> None:
     now = datetime(2027, 6, 30, tzinfo=UTC)
     yaml = {**YAML, "contracts": {**CONTRACTS, "year_start": "03-01"}}
     items = _items(_history(date(2026, 3, 1), now.date()), yaml, now)
-    assert items["all"]["last"] == "2028-02-29"
+    assert items["home"]["year"]["last"] == "2028-02-29"
     assert items["home"]["year"]["expected"] is not None
+
+
+def test_a_contract_with_a_year_of_its_own() -> None:
+    given = {**CONTRACTS, "export": {"instalment": 25, "year_start": "10-15"}}
+    items = _items(_history(date(2026, 1, 1)), {**YAML, "contracts": given})
+    home, export = items["home"], items["export"]
+    assert (home["year"]["first"], home["year"]["last"]) == ("2026-01-01", "2026-12-31")
+    assert (export["year"]["first"], export["year"]["last"]) == ("2026-10-15", "2027-10-14")
+    assert (export["month"]["first"], export["month"]["last"]) == ("2026-12-15", "2027-01-14")
+    assert export["year"]["eur"] == pytest.approx(78 * 0.4)
+    assert export["year"]["paid"] == pytest.approx(25 * (2 + 17 / 31), abs=0.01)
+    # Settled on different days: no total
+    assert (items["all"]["balance"], items["all"]["expected"]) == (None, None)
+    import yaml
+
+    cfg = parse({"contracts": given})
+    assert parse(yaml.safe_load(settings_yaml(cfg, Installation()))["energy_hub"]).power_contracts == given
 
 
 def test_no_price_no_contract_none_described() -> None:
@@ -207,6 +224,8 @@ def test_yaml_and_settings(caplog) -> None:
         {"year_start": "01-29"},
         {"year_start": 101},
         {"home": {}},
+        {"home": {"year_start": "04-01"}},
+        {"home": {"instalment": 1, "year_start": "02-30"}},
         {"home": {"instalment": -1}},
         {"home": {"instalment": float("nan")}},
         {"garage": {"instalment": 1}},

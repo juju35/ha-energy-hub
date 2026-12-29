@@ -1098,6 +1098,17 @@ test('Contracts: a card each, over the year or the month, in Finances and in Bud
   clean(html, 'odd');
   for (const text of ['€120 to pay', 'Days without a reading: 12', 'No instalment set']) assert.ok(html.includes(text), text);
   assert.doesNotMatch(html, /<img src=x>/);
+  // Years of their own: the dates on each card
+  const apart = panel('solar', (d) => {
+    Object.assign(d.contracts, { balance: null, expected: null });
+    Object.assign(d.contracts.items[2].year, { first: '2026-04-01', last: '2027-03-31' });
+  });
+  apart._budgetView = 'contracts';
+  html = render(apart, 'finances');
+  clean(html, 'apart');
+  assert.equal(html.match(/Jan 1, 2026 – Dec 31, 2026/g).length, 2);
+  assert.equal(html.match(/Apr 1, 2026 – Mar 31, 2027/g).length, 1);
+  assert.doesNotMatch(html, /So far/);
   // None described: no button, and the view falls back on the tab's own
   const none = panel('solar', (d) => { d.contracts = null; });
   none._budgetView = 'contracts';
