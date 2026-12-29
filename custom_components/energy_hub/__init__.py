@@ -24,13 +24,14 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dis
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.typing import ConfigType
 
-from . import household, views
+from . import contracts, household, views
 from .actions import async_setup_actions
 from .config import HOUSEHOLD_SCHEMA, INSTALLATION_SCHEMA, ROLES, YAML_SCHEMA, entity_ids, parse
 from .const import (
     ALERT_KINDS,
     BADGE_FILENAME,
     CONF_BILLING_START_DAY,
+    CONF_CONTRACTS,
     CONF_ENTITIES,
     CONF_HOUSEHOLD,
     CONF_IGNORE,
@@ -344,6 +345,7 @@ def ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
             "budget",
             "budgets",
             "contracts",
+            "power_contracts",
             "found_prices",
             "installation",
         ):
@@ -466,7 +468,8 @@ async def ws_set_installation(
 @websocket_api.websocket_command({vol.Required("type"): "energy_hub/set_household", **HOUSEHOLD_SCHEMA})
 @callback
 def ws_set_household(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Save the prices of the water and the gas, the budgets, the people, the bill's first day; reloads.
+    """Save the prices of the water and the gas, the budgets, the contracts, the people, the bill's first day;
+    reloads.
 
     Only the keys of the message change. None, or no budget at all, forgets the choice. What the YAML says is refused:
     it would be saved without ever being used."""
@@ -477,12 +480,13 @@ def ws_set_household(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     entry = entries[0]
     locked = entry.runtime_data.cfg.locked
     asked = {key for key in ("water", "gas", "occupants", CONF_BILLING_START_DAY) if key in msg}
-    asked |= {f"budget.{kind}" for kind in msg.get("budget", {})}
+    asked |= {f"{group}.{key}" for group in ("budget", CONF_CONTRACTS) for key in msg.get(group, {})}
     if held := sorted(asked & locked):
         connection.send_error(msg["id"], "yaml", f"Set in configuration.yaml: {', '.join(held)}")
         return
     saved = dict(entry.options.get(CONF_HOUSEHOLD) or {})
-    saved |= {key: msg[key] for key in ("water", "gas", "budget", "occupants", CONF_BILLING_START_DAY) if key in msg}
+    kept = ("water", "gas", "budget", CONF_CONTRACTS, "occupants", CONF_BILLING_START_DAY)
+    saved |= {key: msg[key] for key in kept if key in msg}
     saved = {key: value for key, value in saved.items() if value}
     options = {k: v for k, v in entry.options.items() if k != CONF_HOUSEHOLD}
     hass.config_entries.async_update_entry(entry, options=options | ({CONF_HOUSEHOLD: saved} if saved else {}))
@@ -662,6 +666,10 @@ def settings_payload(
             }
             for kind, price in cfg.meter_prices.items()
         },
+        # The electricity's, those this home can have, and the month and the day their year starts on.
+        "power_contracts": cfg.power_contracts,
+        "contract_kinds": contracts.kinds_of(inst, cfg),
+        "contract_year_start": list(cfg.contract_year_start),
         # The prices of the Energy dashboard, used while none is given here.
         "found_prices": inst.meter_prices,
         "gas_unit": inst.meter_units.get("gas"),
@@ -701,6 +709,11 @@ def settings_yaml(cfg, inst) -> str:
         lines += ["  budget:", *(f"    {kind}: {v:g}" for kind, v in {**electricity, **cfg.budgets}.items())]
     elif cfg.budget:
         lines.append(f"  budget: {cfg.budget:g}")
+    if cfg.power_contracts:
+        month, day = cfg.contract_year_start
+        lines += ["  contracts:", f'    year_start: "{month:02d}-{day:02d}"']
+        for kind, terms in cfg.power_contracts.items():
+            lines += [f"    {kind}:", *(f"      {key}: {value:g}" for key, value in terms.items())]
     if cfg.mute_alerts:
         lines.append(f"  mute_alerts: [{', '.join(sorted(cfg.mute_alerts))}]")
     if cfg.occupants:

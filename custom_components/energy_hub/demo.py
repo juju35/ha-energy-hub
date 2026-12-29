@@ -45,6 +45,12 @@ METER = "sensor.demo_zlinky_apparent_power"
 SOH_PER_YEAR = {"maison": 1.25, "garage": 0.3, "balcon": 0.6}
 EV_KW = 3.7
 EV_PRICE = 0.1848
+# The contracts of the demo: the home's subscription is the one of its offer.
+POWER_CONTRACTS = {
+    "home": {"instalment": 65.0},
+    "separate": {"subscription": 96.0, "instalment": 50.0},
+    "export": {"instalment": 8.0},
+}
 
 
 def installation() -> Installation:

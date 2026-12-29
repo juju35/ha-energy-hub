@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Budget** and **Finances**: a **Contracts** view for electricity paid by instalments. A card for the home, the controllable loads, the separate meter and the feed-in, each with its base price: the month against the instalment, the contract year against what was paid, what is to pay or to receive, and the consumers that cost the most. In **Settings → Tariffs** or in YAML with `contracts:` (#186).
+- **Budget**: with a price of your own, the subscription given in the contracts counts in the month, the forecast and the report.
+
 ## 2.6.2 - 2026-12-29
 
 ### Fixes

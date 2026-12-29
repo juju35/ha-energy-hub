@@ -102,7 +102,20 @@ Where the production you didn't get went.
 > [!NOTE]
 > The Finances tab needs your [installation cost](complete-setup.md#4-your-installation-cost) and [tariff](complete-setup.md#3-your-tariff).
 
-- **Simulator**: a button at the top of the tab. See [Simulator](#simulator).
+- **Contracts** and **Simulator**: buttons at the top of the tab. See [Contracts](#contracts) and [Simulator](#simulator).
+
+### Contracts
+
+![Contracts view](shot:contracts|760)
+
+In **Finances** or **Budget**, once your [electricity contracts](complete-setup.md#electricity-contracts) are described. One card per contract: the home, the controllable loads, the separate meter, the feed-in.
+
+- **Year**: what was used, base price included, against the instalments paid. The dashed line on the twelve months is the instalment. **So far** says what would be to pay or to receive today; **At the end of the year** adds the coming months as they went last year, once they are known.
+- **Month**: what was used and what is expected, against the instalment.
+- **Where the money goes**: the consumers of that contract, its subscription and the rest.
+
+> [!EXAMPLE]
+> In March, the heat pump's card says *€210 to pay* so far, and *€40 to receive* at the end of the year: the winter cost more than the instalments, the summer will make up for it. No need to change them.
 
 ## Heating
 
@@ -223,7 +236,7 @@ When no solar source is found, the panel keeps **Settings** and replaces the sol
 - **Monthly report**: the button at the top. The month that ended against its budget and a year ago, the gas at the same weather, what you gained by waiting for low prices, and the standby use. When your supplier publishes the water or the gas a few days late, that energy and the total come once the last day of the month is in.
 - **Where the money goes**: the subscription, each measured appliance, the standby and the rest.
 - **Where to save**: only what your readings can prove: the standby, moving 1 kWh a day to off-peak hours, a cheaper offer.
-- The **Offer comparator**, the same as in Finances, and the [simulator](#simulator).
+- The **Offer comparator**, the same as in Finances, the [contracts](#contracts) and the [simulator](#simulator).
 
 Without a known price, this tab gives the YAML to add.
 

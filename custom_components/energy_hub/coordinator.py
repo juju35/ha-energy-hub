@@ -308,6 +308,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.installation = demo.home_installation()
                 return
             self.cfg.planes = self.cfg.planes or list(demo.PLANES)
+            self.cfg.power_contracts = self.cfg.power_contracts or dict(demo.POWER_CONTRACTS)
             self.cfg.inverter_max_kw = self.cfg.inverter_max_kw or demo.INVERTER_MAX_KW
             self.cfg.export_limit_kw = self.cfg.export_limit_kw or demo.EXPORT_LIMIT_KW
             self.cfg.cost = self.cfg.cost or 9800.0

@@ -1321,6 +1321,23 @@ button.ov-active{cursor:pointer}
 .bd-plot [data-bd-x]:not(.selected){visibility:hidden}
 .bd-plot output{display:block;margin-top:10px;border-radius:10px;padding:9px 12px;background:var(--soft);font-size:13px;font-weight:600;text-align:center}
 .bd-plot output:first-letter{text-transform:uppercase}
+/* Contracts, in Budget and in Finances */
+.ct-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;font-size:13px}
+.ct-total{display:flex;flex-wrap:wrap;gap:6px 16px;margin-left:auto}
+.ct-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;align-items:start}
+.ct-card{display:grid;gap:11px;min-width:0}.ct-card .status,.ct-bar .status{font-size:12px;font-weight:600}
+.ct-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.ct-head h3{flex:1;min-width:0}
+.ct-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px 14px}
+.ct-figures .kpi{padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+.ct-strip{position:relative;height:8px;border-radius:5px;background:var(--soft);margin:3px 0}
+.ct-strip span{display:block;height:100%;border-radius:5px}
+.ct-strip em{position:absolute;top:-4px;width:2px;height:16px;border-radius:2px;background:var(--ink)}
+.ct-year{display:block;width:100%}
+.ct-key::before{content:'';display:inline-block;width:18px;margin-right:7px;vertical-align:middle;border-top:1.5px dashed var(--ink)}
+.ct-card .split{align-items:center;gap:10px}
+.ct-uses{display:grid;gap:5px;border-top:1px solid var(--edge);padding-top:10px}
+.ct-uses .barrow.hbar{grid-template-columns:minmax(0,38%) minmax(0,1fr) auto}
+.ct-uses .hbar .meter,.ct-uses .hbar .meter div{height:7px}
 [data-view=budget] .barrow.hbar{grid-template-columns:minmax(0,32%) minmax(0,1fr) auto}
 [data-view=budget] .hbar .meter,[data-view=budget] .hbar .meter div{height:8px}
 [data-view=budget] .simform .simrow{padding:10px;background:var(--soft);border-radius:11px}

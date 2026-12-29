@@ -977,7 +977,7 @@ test('the banner folds once the height it loses is scrolled past, and gives that
 
 test('the sub-tabs are the same row of pills, first in the page, on every view that has some', () => {
   const first = /<main[^>]*>(?:<div class="subbar">)?<nav class="subtabs" aria-label="[^"]+">(.*?)<\/nav>/s;
-  const views = [['solar', 'finances', '_budgetView', ['month', 'simulator']], ['home', 'budget', '_budgetView', ['month', 'report', 'simulator']],
+  const views = [['solar', 'finances', '_budgetView', ['month', 'contracts', 'simulator']], ['home', 'budget', '_budgetView', ['month', 'report', 'simulator']],
     ['home', 'usages', '_usesView', ['journal', 'machines']],
     ['solar', 'settings', '_sub', ['modules', 'sources', 'installation', 'tariffs', 'alerts', 'yaml']]];
   for (const [kind, tab, key, subs] of views) {
@@ -1061,4 +1061,70 @@ test('two meters in a row: the price of now, and the average of the month when i
   assert.match(table, /Controllable loads<div class="hint">€0\.2181 – €0\.2400\/kWh<\/div><\/th>/);
   assert.match(table, /€231\.19<\/b><div class="hint">Average €0\.2811\/kWh<\/div>/);
   assert.equal(table.match(/Average/g).length, 1);
+});
+
+test('Contracts: a card each, over the year or the month, in Finances and in Budget (#186)', () => {
+  const contracts = fixtures.solar.snapshot.contracts;
+  const p = panel('solar');
+  assert.match(render(p, 'finances'), /data-budget="contracts"/);
+  p._budgetView = 'contracts';
+  let html = render(p, 'finances');
+  clean(html, 'year');
+  assert.equal(html.match(/class="box ct-card"/g).length, contracts.items.length);
+  assert.equal(html.match(/class="ct-year"/g).length, 3);
+  for (const text of ['Separate meter', '€31 to receive', 'At the end of the year', 'Instalment €65', 'EV charger']) assert.ok(html.includes(text), text);
+  p._contractPeriod = 'month';
+  html = render(p, 'finances');
+  clean(html, 'month');
+  assert.doesNotMatch(html, /class="ct-year"/);
+  for (const text of ['€45 below', '€12 above', 'Expected at month end']) assert.ok(html.includes(text), text);
+  // The same view in the Budget of a home without solar, in every language
+  for (const lang of Object.keys(E.EH_I18N)) {
+    for (const period of ['year', 'month']) {
+      const home = panel('home', (d) => { d.contracts = structuredClone(contracts); }, lang);
+      home._budgetView = 'contracts';
+      home._contractPeriod = period;
+      clean(render(home, 'budget'), `${lang} ${period}`);
+    }
+  }
+  // Something to pay, days unknown, no instalment, and a name that is not markup
+  const [item, , sold] = structuredClone(contracts.items);
+  Object.assign(item.year, { balance: -120, expected: null, missing: 12, uses: [{ key: 'x', name: '<img src=x>', eur: 5 }] });
+  Object.assign(sold, { instalment: null });
+  Object.assign(sold.year, { paid: null, balance: null, expected: null });
+  const odd = panel('solar', (d) => { d.contracts = { ...contracts, items: [item, sold], balance: -120, expected: null }; });
+  odd._budgetView = 'contracts';
+  html = render(odd, 'finances');
+  clean(html, 'odd');
+  for (const text of ['€120 to pay', 'Days without a reading: 12', 'No instalment set']) assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html, /<img src=x>/);
+  // None described: no button, and the view falls back on the tab's own
+  const none = panel('solar', (d) => { d.contracts = null; });
+  none._budgetView = 'contracts';
+  html = render(none, 'finances');
+  assert.doesNotMatch(html, /data-budget="contracts"|box ct-card/);
+  assert.match(html, /class="subtab on" data-budget="month"/);
+});
+
+test('Settings: the contracts saved from the panel, a subscription by month and by year in YAML (#186)', () => {
+  const form = (more, draft) => {
+    const [p] = admin('home', usages);
+    p._settings = settingsOf({ contract_kinds: ['home', 'after_home', 'export'], power_contracts: {}, contract_year_start: [1, 1], ...more });
+    p._homeDraft = draft;
+    p._sub = 'tariffs';
+    return p;
+  };
+  const message = (more, draft) => JSON.parse(JSON.stringify(E.ehHomeMessage(form(more, draft), 'contracts')));
+  const html = render(form({ power_contracts: { home: { subscription: 144, instalment: 50 } }, locked: ['contracts.home'] }), 'settings');
+  clean(html, 'form');
+  assert.match(html, /data-home="contracts\.home\.sub" value="12"[^>]* disabled/);
+  assert.doesNotMatch(html, /data-home="contracts\.after_home\.sub"[^>]* disabled/);
+  assert.match(html, /data-home-save="contracts"/);
+  const typed = { 'contracts.home.sub': '12,50', 'contracts.home.instalment': '50', 'contracts.export.instalment': '25' };
+  assert.deepEqual(message({}, typed), { contracts: { home: { subscription: 150, instalment: 50 }, export: { instalment: 25 } } });
+  assert.deepEqual(message({ locked: ['contracts.home', 'contracts.year_start'] }, typed), { contracts: { export: { instalment: 25 } } });
+  assert.deepEqual(message({}, { 'contracts.year_start.month': '4' }), { contracts: { year_start: '04-01' } });
+  assert.deepEqual(message({ billing_start_day: 15, contract_year_start: [1, 15] }, {}), { contracts: {} });
+  assert.deepEqual(message({ billing_start_day: 15 }, {}), { contracts: { year_start: '01-01' } });
+  for (const wrong of [{ 'contracts.year_start.day': '29' }, { 'contracts.year_start.month': '13' }, { 'contracts.year_start.month': '1.5' }]) assert.throws(() => message({}, wrong), /1 to 28/);
 });

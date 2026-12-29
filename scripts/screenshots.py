@@ -63,6 +63,11 @@ DEMO_YAML = {
     "inverter_max_kw": 4.2,
     "export_limit_kw": 4.5,
     "installation": {"cost": 9800, "subsidy": 1140, "commissioned": "2023-04-12"},
+    "contracts": {
+        "home": {"instalment": 65},
+        "separate": {"subscription": 96, "instalment": 50},
+        "export": {"instalment": 8},
+    },
 }
 
 HOME_YAML = {
@@ -347,6 +352,7 @@ def main() -> None:
                         ("overview-mobile", [], MOBILE_WIDTH),
                         ("overview-30d", ["[data-period='30d']"], WIDTH),
                     ],
+                    "finances": [("contracts", ["[data-budget=contracts]"], WIDTH)],
                     "settings": [
                         ("settings-installation", ["[data-sub=installation]", "[data-node='battery:maison']"], WIDTH),
                         ("settings-alerts", ["[data-sub=alerts]"], WIDTH),

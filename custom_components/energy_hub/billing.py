@@ -46,6 +46,15 @@ class Month:
         return [(first + timedelta(days=n - 1)).isoformat() for n in days if n <= length]
 
 
+def months_of_year(today: date, month: int, day: int) -> list[tuple[date, date]]:
+    """The twelve months of the year ``today`` is in, for a contract that started on a ``day`` (1 to 28) of ``month``:
+    each with its first day and the one of the next."""
+    first = date(today.year, month, day)
+    if first > today:
+        first = first.replace(year=first.year - 1)
+    return [(_shift(first, n), _shift(first, n + 1)) for n in range(12)]
+
+
 def month(today: date, start_day: int = 1) -> Month:
     """``start_day``: 1 (the calendar month) to 28, which every month has."""
     first = today.replace(day=start_day)

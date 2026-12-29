@@ -23,6 +23,7 @@ Energy Hub works as soon as it finds a solar sensor or, without panels, a grid m
 | Large consumers (when not in the Energy dashboard) | | ✓ `consumers:` |
 | Prices of water and gas | ✓ **Settings → Tariffs** | ✓ `tariff: water:`, `gas:` |
 | Budget of each energy, people in the home, first day of the bill | ✓ **Settings → Tariffs** | ✓ `budget:`, `occupants:`, `billing_start_day:` |
+| Electricity contracts and their instalments | ✓ **Settings → Tariffs** | ✓ `contracts:` |
 | Alerts turned off | ✓ **Settings → Alerts** | ✓ `mute_alerts:` |
 | Heating tank | | ✓ `tank:` |
 | Appliances run on the solar surplus | | ✓ `surplus:` |
@@ -163,7 +164,7 @@ energy_hub:
     offpeak: "22:00-06:00" # your off-peak hours
 ```
 
-With another supplier, give a flat price instead: `tariff: import: 0.21`. The costs then use that price, without off-peak hours nor subscription.
+With another supplier, give a flat price instead: `tariff: import: 0.21`. The costs then use that price, without off-peak hours. Its subscription goes in [Electricity contracts](#electricity-contracts).
 
 - **Tempo**: install [RTE Tempo](https://github.com/hekmon/rtetempo) or [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) for the colour of today and tomorrow.
 - **EJP**: write `contract: ejp` and your `kva:` (9, 12, 15, 18 or 36; with another one, the flat price is used). No integration is detected for the EJP days: give the entities that tell whether today and tomorrow are EJP days, as shown below.
@@ -190,6 +191,40 @@ With another supplier, give a flat price instead: `tariff: import: 0.21`. The co
 
 > [!TIP]
 > `view: solar` or `view: home` forces a view. Useful when the panels are ordered but not there yet, or when a template sensor is mistaken for a solar source. A home that produced during its last 7 recorded days keeps the solar view, even when its production sensor disappears: write `view: home` if you removed your panels.
+
+## Electricity contracts
+
+**Why**: an instalment is the same every month, while you use far more in winter than in summer. Only the year tells whether you will get money back or pay more.
+
+In **Settings → Tariffs → Electricity contracts**, type what your bills say for each contract:
+
+- the **subscription** (or base price), per month (in YAML, per year). With an EDF contract, the one of the home is already known: leave it empty;
+- the **instalment**, per month. For the feed-in, it is what you receive;
+- the **contract year**: the day and the month it starts on.
+
+The home and the feed-in are always there when they apply. *Controllable loads* appears once a [large consumer](#large-consumers) sits between two meters (`solar_after_home: true`), and *Separate meter* once one has its own (`separate_meter: true`).
+
+> [!EXAMPLE]
+> The house costs €50 a month, the meter of the heat pump and the wallbox €90, and you receive €25 for what you sell:
+>
+> ```yaml
+> energy_hub:
+>   contracts:
+>     year_start: "04-01"        # the 1st of April
+>     home:
+>       subscription: 144        # per year
+>       instalment: 50           # per month
+>     after_home:
+>       subscription: 96
+>       instalment: 90
+>     export:
+>       instalment: 25
+> ```
+
+The [Contracts](panel-tour.md#contracts) view then opens in **Budget** and in **Finances**.
+
+> [!NOTE]
+> With several contracts, the days before Energy Hub followed your large consumers cannot be shared between them: they count on neither side, and the view says how many there are.
 
 ## Water and gas
 

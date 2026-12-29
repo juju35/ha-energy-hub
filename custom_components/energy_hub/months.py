@@ -66,7 +66,7 @@ def _month(
         eur = None
         if known:
             eur = sum(home_view.day_eur(d, cfg, known) or 0.0 for d in records)
-            eur += (offer.subscription or 0.0) / 12 if offer else 0.0
+            eur += home_view.subscriptions(cfg, offer) or 0.0
         out["electricity"] = [_r(sum(d.get("import", 0.0) for d in records), 1), _r(eur)]
     for kind in household.KINDS:
         if not household.has_meter(inst, kind):

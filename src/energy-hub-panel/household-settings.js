@@ -2,6 +2,7 @@
 // Settings > Tariffs: the prices of the water and the gas, the budgets and the meters found, saved from here unless
 // configuration.yaml says them; Settings > Alerts: a switch per alert. Only administrators may change them.
 import { EH_OK, EH_RED, EH_REST, ehEsc, ehIcon, ehPill, ehTint } from "./colours-helpers.js";
+import { ehContractName } from "./contracts-view.js";
 import { rcOn } from "./in-place-redraw.js";
 
 const EH_BUDGETS = ['electricity', 'gas', 'water', 'tank', 'total'];
@@ -12,10 +13,12 @@ const ehHomeValues = (s) => {
   const water = s.contracts?.water || {};
   const gas = s.contracts?.gas || {};
   const month = (v) => (v == null ? null : Math.round((v / 12) * 100) / 100);
+  const contracts = Object.entries(s.power_contracts || {}).flatMap(([kind, c]) => [[`contracts.${kind}.sub`, month(c.subscription)], [`contracts.${kind}.instalment`, c.instalment]]);
   return {
     'water.sub': month(water.subscription), 'water.low': ehTiers(s)[0]?.price, 'water.limit': ehTiers(s)[0]?.up_to, 'water.price': water.price, occupants: s.occupants,
     'gas.sub': month(gas.subscription), 'gas.price': gas.price_kwh ?? gas.price, 'gas.heat': gas.kwh_per_m3,
     'budget.electricity': s.budget, 'budget.water': s.budgets?.water, 'budget.gas': s.budgets?.gas, 'budget.tank': s.budgets?.tank, 'budget.total': s.budgets?.total, billing_start_day: s.billing_start_day,
+    ...Object.fromEntries(contracts), 'contracts.year_start.month': s.contract_year_start?.[0], 'contracts.year_start.day': s.contract_year_start?.[1],
   };
 };
 const ehHomeField = (p, key) => p._homeDraft?.[key] ?? (ehHomeValues(p._settings || {})[key] ?? '');
@@ -26,6 +29,23 @@ const ehTyped = (p, key) => {
   const v = Number(text);
   if (!Number.isFinite(v) || v < 0) throw new Error(p._t('hs.not_number', { v: ehHomeField(p, key) }));
   return v;
+};
+
+/** The contracts typed; the day their year starts on only when it is not the one that goes without saying. */
+const ehContractsMessage = (p, locked, num) => {
+  const s = p._settings;
+  const out = {};
+  for (const kind of s.contract_kinds || []) {
+    if (locked.has(`contracts.${kind}`)) continue;
+    const [sub, instalment] = [num(`contracts.${kind}.sub`), num(`contracts.${kind}.instalment`)];
+    const terms = { ...(sub ? { subscription: Math.round(sub * 12 * 100) / 100 } : {}), ...(instalment ? { instalment } : {}) };
+    if (Object.keys(terms).length) out[kind] = terms;
+  }
+  if (locked.has('contracts.year_start')) return out;
+  const [month, day] = [num('contracts.year_start.month') ?? 1, num('contracts.year_start.day') ?? 1];
+  if (!Number.isInteger(month) || !Number.isInteger(day) || month < 1 || month > 12 || day < 1 || day > 28) throw new Error(p._t('ct.range'));
+  const two = (v) => String(v).padStart(2, '0');
+  return month === 1 && day === (s.billing_start_day ?? 1) ? out : { ...out, year_start: `${two(month)}-${two(day)}` };
 };
 
 /** What a Save sends: only the box saved, and never what the YAML holds. */
@@ -44,6 +64,7 @@ export const ehHomeMessage = (p, box) => {
     if (!Number.isInteger(day) || day < 1 || day > 28) throw new Error(p._t('hs.bill_range'));
     return day === (s.billing_start_day ?? 1) ? { budget } : { budget, billing_start_day: day };
   }
+  if (box === 'contracts') return { contracts: ehContractsMessage(p, locked, num) };
   const yearly = (v) => (v ? { subscription: Math.round(v * 12 * 100) / 100 } : {});
   const price = num(`${box}.price`);
   const sub = num(`${box}.sub`);
@@ -67,7 +88,7 @@ const ehForm = (p, box, title, fields) => {
   const s = p._settings;
   const admin = p._hass?.user?.is_admin;
   const locked = new Set(s.locked || []);
-  const held = (key) => locked.has(key) || locked.has(key.split('.')[0]);
+  const held = (key) => key.split('.').some((_, i, parts) => locked.has(parts.slice(0, i + 1).join('.')));
   const all = fields.every(([key]) => held(key));
   const rows = fields.map(([key, label, unit, hint]) => {
     const off = !admin || held(key);
@@ -104,6 +125,15 @@ export const ehHouseholdSettings = (p) => {
   // The electricity alone: its budget is the whole one.
   const listed = kinds.length === 2 ? ['electricity'] : kinds;
   boxes.push(ehForm(p, 'budget', p._t('hs.budgets'), listed.map((k) => [`budget.${k}`, p._t(k === 'total' ? 'hs.total' : `hv.meter.${k}`), euro]).concat([['billing_start_day', p._t('hs.bill_day'), '']])));
+  if (s.contract_kinds) {
+    boxes.push(ehForm(p, 'contracts', p._t('ct.electricity'), [
+      ...s.contract_kinds.flatMap((kind) => {
+        const name = ehContractName(p, kind);
+        return [[`contracts.${kind}.sub`, `${name} · ${p._t('hs.sub')}`, euro], [`contracts.${kind}.instalment`, `${name} · ${p._t('ct.per_month')}`, euro]];
+      }),
+      ['contracts.year_start.day', p._t('ct.first_day'), ''], ['contracts.year_start.month', p._t('ct.first_month'), ''],
+    ]));
+  }
   const meters = s.meters.map((m) => `<div class="hsrow"><b>${ehEsc(m.name)}</b><span class="hint">${ehEsc(`${p._t(`hv.meter.${m.kind}`)} · ${p._t(`hs.${m.how}`)}`)}</span></div>`).join('');
   const hint = (s.locked || []).length ? `<div class="hint">${ehEsc(p._t('hs.yaml'))}</div>` : '';
   return `<div class="hsgrid">${boxes.join('')}${meters ? p._box(p._t('hs.meters'), '', meters) : ''}</div>${hint}`;

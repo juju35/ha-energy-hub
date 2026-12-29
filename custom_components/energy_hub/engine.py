@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 from statistics import median
 from typing import Any
 
-from . import appliances, billing, home_view, views
+from . import appliances, billing, contracts, home_view, views
 from . import heating as heating_view
 from . import household as household_view
 from . import months as months_view
@@ -631,6 +631,7 @@ def build_snapshot(
         wanted = panel_modules if panel_modules is not None else ["meters"] if "utility_meters" in extra else []
         if {"consumption", "budget", "meters"}.intersection(wanted):
             extra["household"] = household
+    standby = household["standby"]
     return {
         **extra,
         "demo": demo,
@@ -638,6 +639,10 @@ def build_snapshot(
         "home": household if home else None,
         # Every home: water and gas, their budgets, the subscribed power (household.py), and the hours ahead.
         "utilities": utilities,
+        # The electricity contracts against their instalments (contracts.py); None when none is described.
+        "contracts": contracts.build(
+            history, inst, cfg, household["month"] is not None, standby["rest_w"] / 1000 if standby else None, today
+        ),
         "months": monthly,
         "planner": planner,
         "heating": heating,

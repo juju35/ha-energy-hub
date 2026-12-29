@@ -6,6 +6,12 @@ energy_hub:
   view: auto                    # auto, solar, home (without solar panels)
   budget: 170                   # electricity budget of a month, subscription included
   billing_start_day: 15         # the bill runs from the 15th to the 14th (1, the calendar month, by default)
+  contracts:                    # the electricity contracts paid by instalments
+    year_start: "01-01"         # month and day the year of the contracts starts on
+    home: {subscription: 144, instalment: 50}        # subscription a year, instalment a month
+    after_home: {subscription: 96, instalment: 90}   # the consumers with solar_after_home
+    separate: {instalment: 40}                       # the consumers with separate_meter
+    export: {instalment: 25}                         # what is sold
   planes:
     - kwp: 3.0
       tilt: 30
@@ -71,6 +77,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from itertools import pairwise
@@ -89,6 +96,7 @@ from .const import (
     CONF_BILLING_START_DAY,
     CONF_BUDGET,
     CONF_CONSUMERS,
+    CONF_CONTRACTS,
     CONF_COUNT_IN_TOTAL,
     CONF_DEMO,
     CONF_ENTITIES,
@@ -230,11 +238,42 @@ BUDGET_SCHEMA = vol.Any(
 )
 # Every month has the 28th.
 BILLING_START_DAY = vol.All(vol.Coerce(int), vol.Range(min=1, max=28))
+# The electricity contracts: the home's, the one of the consumers between the two meters, the one of those on a meter
+# apart, and what is sold.
+CONTRACT_KINDS = ("home", "after_home", "separate", "export")
+
+
+def _year_start(value: Any) -> str:
+    """The month and the day a year starts on, "MM-DD": a day every month has."""
+    found = re.fullmatch(r"(\d{1,2})-(\d{1,2})", value.strip()) if isinstance(value, str) else None
+    month, day = map(int, found.groups()) if found else (0, 0)
+    if not (1 <= month <= 12 and 1 <= day <= 28):
+        raise vol.Invalid('expected a month and a day from 1 to 28, as "03-15"')
+    return f"{month:02d}-{day:02d}"
+
+
+def _has_terms(value: dict[str, Any]) -> dict[str, Any]:
+    if not value:
+        raise vol.Invalid("a contract needs a subscription (a year) or an instalment (a month)")
+    return value
+
+
+CONTRACTS_SCHEMA = {
+    vol.Optional("year_start"): _year_start,
+    # A subscription a year, as for the water and the gas; an instalment a month.
+    **{
+        vol.Optional(kind): vol.All(
+            {vol.Optional("subscription"): POSITIVE, vol.Optional("instalment"): POSITIVE}, _has_terms
+        )
+        for kind in CONTRACT_KINDS
+    },
+}
 # What the Settings tab saves; None (or a budget left out) gives the choice back to the YAML.
 HOUSEHOLD_SCHEMA = {
     vol.Optional("water"): vol.Any(None, vol.All(WATER_SCHEMA, _has_price)),
     vol.Optional("gas"): vol.Any(None, vol.All(GAS_SCHEMA, _has_price)),
     vol.Optional("budget"): {vol.Optional(kind): _finite(1) for kind in BUDGETS},
+    vol.Optional(CONF_CONTRACTS): CONTRACTS_SCHEMA,
     vol.Optional("occupants"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=30))),
     vol.Optional(CONF_BILLING_START_DAY): vol.Any(None, BILLING_START_DAY),
 }
@@ -450,6 +489,7 @@ YAML_SCHEMA = vol.Schema(
         vol.Optional(CONF_SHOW_PANEL): cv.boolean,
         vol.Optional(CONF_VIEW, default="auto"): vol.In(VIEWS),
         vol.Optional(CONF_BUDGET): BUDGET_SCHEMA,
+        vol.Optional(CONF_CONTRACTS): CONTRACTS_SCHEMA,
         vol.Optional(CONF_OCCUPANTS): vol.All(vol.Coerce(int), vol.Range(min=1, max=50)),
         vol.Optional(CONF_BILLING_START_DAY): BILLING_START_DAY,
         vol.Optional(CONF_PLANES, default=list): vol.All([PLANE_SCHEMA], vol.Length(max=200)),
@@ -573,6 +613,10 @@ class HubConfig:
     budget: float | None = None
     # Monthly budgets of the other energies, and of all of them together: water, gas, total.
     budgets: dict[str, float] = field(default_factory=dict)
+    # The electricity contracts, by kind (CONTRACT_KINDS): {subscription (a year), instalment (a month)}, and the month
+    # and the day their year starts on.
+    power_contracts: dict[str, dict[str, float]] = field(default_factory=dict)
+    contract_year_start: tuple[int, int] = (1, 1)
     # The day of the month the bill starts on: "this month" runs from it (see billing.py).
     billing_start_day: int = 1
     # People living in the home, for the water per person.
@@ -611,7 +655,7 @@ class HubConfig:
     # The heating's tank: {fuel, level, capacity, reserve, price, kwh_per_unit}.
     tank: dict[str, Any] | None = None
     # What the YAML says of the household, that the Settings tab shows without letting it be changed: water, gas,
-    # occupants, budget.<kind>, mute_alerts.
+    # occupants, budget.<kind>, contracts.<kind>, contracts.year_start, mute_alerts.
     locked: set[str] = field(default_factory=set)
     mute_alerts: set[str] = field(default_factory=set)
     cost: float | None = None
@@ -700,6 +744,25 @@ def household(
     return contracts, {**(saved.get("budget") or {}), **budget}, occupants, start_day, locked
 
 
+def power_contracts(
+    data: dict[str, Any], options: dict[str, Any], start_day: int
+) -> tuple[dict[str, dict[str, float]], tuple[int, int], set[str]]:
+    """The electricity contracts, the YAML's completed by the Settings tab, the day their year starts on (the first bill
+    of the year unless one is given), and what the YAML holds."""
+    given = data.get(CONF_CONTRACTS) or {}
+    merged = {**((options.get(CONF_HOUSEHOLD) or {}).get(CONF_CONTRACTS) or {}), **given}
+    year_start = merged.pop("year_start", None)
+    first = tuple(map(int, year_start.split("-"))) if year_start else (1, start_day)
+    return merged, first, {f"{CONF_CONTRACTS}.{key}" for key in given}
+
+
+def _check_contracts(contracts: dict[str, Any], consumers: dict[str, dict[str, Any]]) -> None:
+    """Say in the log that a contract has no consumer: it would only ever cost its subscription."""
+    for kind, flag in (("after_home", "solar_after_home"), ("separate", "separate_meter")):
+        if kind in contracts and not any(c.get(flag) for c in consumers.values()):
+            _LOGGER.warning("Energy Hub: contracts: %s has no consumer, none is declared with %s: true", kind, flag)
+
+
 def _check_tariff(tariff: dict[str, Any]) -> None:
     """Say in the log what the tariff block asks for and will not get."""
     contract, kva = tariff.get("contract"), tariff.get("kva")
@@ -737,6 +800,9 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
         **data[CONF_INSTALLATION],
     }
     contracts, budgets, occupants, start_day, locked = household(data, tariff, options)
+    power, year_start, held = power_contracts(data, options, start_day)
+    _check_contracts(power, data[CONF_CONSUMERS])
+    locked |= held
     muted = data.get(CONF_MUTE_ALERTS)
     if muted is not None:
         locked.add(CONF_MUTE_ALERTS)
@@ -748,6 +814,8 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
         view=data[CONF_VIEW],
         budget=budgets.get("electricity"),
         budgets={k: v for k, v in budgets.items() if k != "electricity"},
+        power_contracts=power,
+        contract_year_start=year_start,
         occupants=occupants,
         billing_start_day=start_day,
         locked=locked,

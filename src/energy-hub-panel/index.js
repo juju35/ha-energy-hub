@@ -19,6 +19,7 @@ import "./now-view.js";
 import "./household-settings.js";
 import "./heating-view.js";
 import "./home-view.js";
+import "./contracts-view.js";
 import "./machines-view.js";
 import "./usages-view.js";
 import "./panel.js";

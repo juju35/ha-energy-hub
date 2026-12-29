@@ -374,6 +374,19 @@ def _ranking(
 
 
 # ---- month
+def subscriptions(cfg: HubConfig, offer: Offer | None) -> float | None:
+    """The electricity subscriptions of a month: the home's, as given or else the one of its offer, and those of its
+    other contracts (what is sold is not a cost). None: none is known."""
+    given = [
+        terms["subscription"] / 12
+        for kind, terms in cfg.power_contracts.items()
+        if kind != "export" and "subscription" in terms
+    ]
+    if offer and offer.subscription and "subscription" not in cfg.power_contracts.get("home", {}):
+        given.append(offer.subscription / 12)
+    return sum(given) or None
+
+
 def _month(history: History, cfg: HubConfig, offer: Offer | None, known: bool, now: datetime) -> dict[str, Any] | None:
     """The month so far, its projection and what is left of the budget (subscription included when it is known)."""
     if not known:
@@ -381,7 +394,7 @@ def _month(history: History, cfg: HubConfig, offer: Offer | None, known: bool, n
     today = now.date()
     span = billing.month(today, cfg.billing_start_day)
     length = span.length
-    sub = offer.subscription / 12 if offer and offer.subscription else None
+    sub = subscriptions(cfg, offer)
     spent = sub or 0.0
     points = []
     for n, key in enumerate(span.keys, 1):

@@ -9,6 +9,7 @@ import { ehAllEnergies, ehBudgetChart, ehBudgetStatus, ehCurrentMonth, ehThisMon
 import { ehInvoices } from "./invoices-view.js";
 import { ehStatistics, ehParts, ehDayOf, ehTotal, ehRange, ehDayAt, ehCalendarWindow, ehMeterControls, ehSpell, ehSum, ehStatChart, ehSync, ehPublishedSeries, ehStatTiles } from "./stats-view.js";
 import { ehSimTab, ehSimulator, ehClock } from "./plan-view.js";
+import { ehContracts, ehContractsTab } from "./contracts-view.js";
 import { ehFlowLink, ehPortraitCard, ehStretchedLink } from "./flow-portrait.js";
 
 const EH_OFFPEAK = EH_TEAL;
@@ -519,14 +520,17 @@ const ehSavingsBox = (p) => {
 /** The month going on, or the report of the one that ended. */
 export const ehHomeBudget = (p) => {
   const report = p._data.months?.report;
-  const view = p._budgetView === 'simulator' || (report && p._budgetView === 'report') ? p._budgetView : 'month';
+  const known = { simulator: true, report, contracts: p._data.contracts };
+  const view = known[p._budgetView] ? p._budgetView : 'month';
   const nav = ehSubtabs(p._t('tabs.budget'), [
     ['budget', 'month', 'calendar-month', ehThisMonth(p), view === 'month'],
+    ...ehContractsTab(p, view),
     ...(report ? [['budget', 'report', 'file-document-outline', p._t('mt.report'), view === 'report']] : []),
     ehSimTab(p, view),
   ]);
   if (view === 'simulator') return `${nav}${ehSimulator(p)}`;
   if (view === 'report') return `${nav}${ehReport(p)}`;
+  if (view === 'contracts') return `${nav}${ehContracts(p)}`;
   return nav + ehInvoices(p, ehAllEnergies(p)) + ehElectricityBudget(p);
 };
 

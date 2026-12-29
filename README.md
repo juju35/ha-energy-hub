@@ -38,7 +38,7 @@ A ready-made sidebar panel (no dashboard to build), with these tabs in a home wi
 | **Production** | Panel performance, yield of each panel on a roof drawing, string comparison, 12 months against expected |
 | **Batteries** | All your batteries, any brand: charge, autonomy, health over time, and the cells as a heat map |
 | **Losses** | Where the production goes: clipping, shading, soiling, export limitation, with their causes and events |
-| **Finances** | Payback date, gains so far, bill with and without solar, a comparison of the EDF offers on your real usage, and the [simulator](#simulator) |
+| **Finances** | Payback date, gains so far, bill with and without solar, a comparison of the EDF offers on your real usage, the [contracts](#electricity-contracts), and the [simulator](#simulator) |
 | **Heating** | The [7 days ahead](#heating) and two winters compared, when the heating is measured |
 | **Planner** | The [best moment](#planner) of each machine in the 24 hours ahead, once a price is known |
 | **Uses** | The [journal of uses](#uses) and the machines, for administrators |
@@ -73,7 +73,7 @@ When no solar source is found, the panel shows what matters in a home that only 
 |---|---|
 | **Overview** | Live flow from the grid to what draws the most, with the price of the kWh and the next off-peak hours; whether it is a good moment to run an appliance, the machines at work; cost of the day, forecast of the month, standby use, Tempo colour of tomorrow; advice when waiting saves money; the day hour by hour under its tariff and EcoWatt periods |
 | **Consumption** | What uses electricity, with its solar share and the devices inside a consumer, 7 days hour by hour, the standby use of each night and since when it went up |
-| **Budget** | Electricity, water, gas and tank in one month, each against its budget and a year ago; the **water bills** of Veolia Compteur (instalments, last bill, price really paid), for administrators only; where the money goes and where to save; this year against the last one, with a CSV export; the **monthly report**; the comparison of the EDF offers; the [simulator](#simulator) |
+| **Budget** | Electricity, water, gas and tank in one month, each against its budget and a year ago; the **water bills** of Veolia Compteur (instalments, last bill, price really paid), for administrators only; where the money goes and where to save; this year against the last one, with a CSV export; the **monthly report**; the comparison of the EDF offers; the [contracts](#electricity-contracts); the [simulator](#simulator) |
 | **Meters** | Apparent power, tariff period, contract and whether the subscribed power fits; then the index, use and cost of each electricity, water and gas meter, and with two meters in a row what the home, the controllable loads and the export each count; the last 24 hours of the water and its use per person, the gas by outdoor temperature; the **statistics** of the water and the gas by week, month and year, with their averages, records and changes (also in a home with solar panels, with the power fed into the grid) |
 | **Heating**, **Planner**, **Uses** | See below |
 
@@ -227,6 +227,7 @@ energy_hub:
 | `demo`, `show_panel` | Simulated installation (without solar with `view: home`); show or hide the panel |
 | `view` | `auto` (default), `solar` or `home` (without solar panels) |
 | `budget` | Budget of a month: electricity alone, or one per energy and in total |
+| `contracts` | [Electricity contracts](#electricity-contracts) paid by instalments: home, controllable loads, separate meter, feed-in. Also in **Settings → Tariffs** |
 | `occupants` | People in the home, for the water per person |
 | `billing_start_day` | The day of the month your bill starts on, 1 to 28: costs, forecast, budget and uses of the month going on run from it (1, the calendar month, by default). Also in **Settings → Tariffs** |
 | `planes` | Size and orientation of each roof side |
@@ -258,6 +259,18 @@ energy_hub:
     gas: 60
     # tank: 90                    # the fuel of the heating tank, as it burns
     total: 290                    # all energies
+  contracts:                      # electricity contracts paid by instalments
+    year_start: "01-01"           # month-day the contract year starts on (the first bill of the year by default)
+    home:
+      subscription: 144           # per year; left out with an EDF contract, whose subscription is known
+      instalment: 50              # per month
+    after_home:                   # the consumers with solar_after_home
+      subscription: 96
+      instalment: 90
+    separate:                     # the consumers with separate_meter
+      instalment: 40
+    export:                       # what is sold: the instalment is what you receive
+      instalment: 25
   occupants: 4
   billing_start_day: 15           # billed from the 15th to the 14th
   planes:                         # one per roof side; drives the expected production and the losses
@@ -402,6 +415,15 @@ Good to know:
 - An input that has never produced (nothing wired to it) is hidden until it does.
 - If the YAML is invalid, the error shows in **Settings → System → Logs** (`Invalid config for 'energy_hub'`).
 
+### Electricity contracts
+
+When you pay the same instalment every month, only the year tells whether it is enough. Describe your contracts in **Settings → Tariffs → Electricity contracts**, or in YAML with `contracts:`, and a **Contracts** view opens in **Budget** and in **Finances**: a card for the home, the loads between two meters (`solar_after_home`, such as the German *SteuVE*), those on a separate meter and the feed-in.
+
+- **Year**: what each contract used, base price included, against the instalments paid; month by month; what is to pay or to receive so far, and at the end of the year once the same months of last year are known; the consumers that cost the most.
+- **Month**: what was used and what is expected, against the instalment.
+
+A day without a reading of a contract counts on neither side: the view says how many. The subscriptions given here also count in the month of the **Budget**.
+
 ### A heating tank
 
 `tank:` reads the level of an oil, pellet or propane tank. After two weeks, the Heating tab says when it will be empty and before which day to order to keep the `reserve`; an alert comes when that is less than 3 weeks away. Its fuel counts in the budget and the report as it burns, not when it is delivered.
@@ -499,6 +521,7 @@ The same alerts are sent as notifications in Home Assistant's language: to `noti
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-cells.png" alt="cells" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-cells.png" alt="cells dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-losses.png" alt="losses" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-losses.png" alt="losses dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-finances.png" alt="finances" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-finances.png" alt="finances dark" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-contracts.png" alt="contracts" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-contracts.png" alt="contracts dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-settings.png" alt="settings" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-settings.png" alt="settings dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-settings-modules.png" alt="settings modules" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-settings-modules.png" alt="settings modules dark" width="480"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/light-settings-installation.png" alt="settings installation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/screenshots/dark-settings-installation.png" alt="settings installation dark" width="480"> |

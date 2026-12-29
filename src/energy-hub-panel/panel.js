@@ -9,6 +9,7 @@ import { ehAlertRow, ehBindHousehold, ehHouseholdSettings } from "./household-se
 import { ehLookAt, ehMoment } from "./now-view.js";
 import { ehHeating } from "./heating-view.js";
 import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHouseholdRules, ehHomeOverview, ehHour, ehSegments, ehStat, ehBindMeters, ehBindConsumption } from "./home-view.js";
+import { ehBindContracts, ehContracts, ehContractsTab } from "./contracts-view.js";
 import { ehBindPlan, ehPlanner, ehSimTab, ehSimulator, ehClock } from "./plan-view.js";
 import { EH_CSS, EH_UI_CSS } from "./styles.js";
 import { ehBindInvoices, ehInvoices } from "./invoices-view.js";
@@ -1581,8 +1582,10 @@ export class EnergyHubPanel extends HTMLElement {
 
   _finances() {
     const d = this._data;
-    const nav = ehSubtabs(this._t('tabs.finances'), [['budget', 'month', 'piggy-bank-outline', this._t('tabs.finances'), this._budgetView !== 'simulator'], ehSimTab(this, this._budgetView)]);
-    if (this._budgetView === 'simulator') return `${nav}${ehSimulator(this)}`;
+    const view = this._budgetView === 'simulator' || (d.contracts && this._budgetView === 'contracts') ? this._budgetView : 'month';
+    const nav = ehSubtabs(this._t('tabs.finances'), [['budget', 'month', 'piggy-bank-outline', this._t('tabs.finances'), view === 'month'], ...ehContractsTab(this, view), ehSimTab(this, view)]);
+    if (view === 'simulator') return `${nav}${ehSimulator(this)}`;
+    if (view === 'contracts') return `${nav}${ehContracts(this)}`;
     const F = d.finances;
     const share = F.share_paid ?? 0;
     const ring = `<svg width="140" height="140" viewBox="0 0 150 150" role="img" aria-label="${this._pct(share)}"><circle cx="75" cy="75" r="62" fill="none" stroke="var(--divider-color)" stroke-width="12"/><circle cx="75" cy="75" r="62" fill="none" stroke="#639922" stroke-width="12" stroke-linecap="round" transform="rotate(-90 75 75)" stroke-dasharray="${(389.6 * share).toFixed(1)} 390"/><text x="75" y="72" text-anchor="middle" class="svgth" style="font-size:22px">${this._pct(share)}</text><text x="75" y="92" text-anchor="middle" class="svgt">${ehEsc(this._t('amortised'))}</text></svg>`;
@@ -2465,6 +2468,7 @@ export class EnergyHubPanel extends HTMLElement {
     this._bindModules(root);
     ehBindUsages(this, root);
     ehBindEnergies(this, root);
+    ehBindContracts(this, root);
     ehBindPlan(this, root);
     if (this._tab === 'meters') ehBindMeters(this, root);
     if (this._tab === 'consumption') ehBindConsumption(this,root);
