@@ -470,8 +470,10 @@ class History:
                 record["export_eur"] = record.get("export_eur", 0.0) + exported * export_price
                 # The kWh so valued: the rest of the day's export (before the entity was set) keeps the flat price.
                 record["export_priced"] = record.get("export_priced", 0.0) + exported
-            self._consumers(record, last, reading, h, load, grid, price)
-            self._sub_consumers(record, last, reading, h, load, grid)
+            powers = _powers(last.consumers, reading.consumers)
+            shares = _solar_shares(powers, reading, load, grid, _supplied(last, reading))
+            self._consumers(record, reading, h, powers, shares, price)
+            self._sub_consumers(record, last, reading, h, shares)
             for name, kw in reading.units.items():
                 record["units"][name] = record["units"].get(name, 0.0) + kw * h
             for name, kw in reading.strings.items():
@@ -596,11 +598,10 @@ class History:
     @staticmethod
     def _consumers(
         record: dict[str, Any],
-        last: Reading,
         reading: Reading,
         h: float,
-        load: float | None,
-        grid: float | None,
+        powers: dict[str, float],
+        shares: tuple[float, float],
         price: float | None,
     ) -> None:
         """Each consumer's energy, its solar part and its cost: [kWh, solar kWh, EUR] per day.
@@ -612,8 +613,6 @@ class History:
         """
         if not reading.consumers:
             return
-        powers = _powers(last.consumers, reading.consumers)
-        shares = _solar_shares(powers, reading, load, grid)
         days = record.setdefault("consumers", {})
         for key, kw in powers.items():
             c = reading.consumers[key]
@@ -664,13 +663,12 @@ class History:
 
     @staticmethod
     def _sub_consumers(
-        record: dict[str, Any], last: Reading, reading: Reading, h: float, load: float | None, grid: float | None
+        record: dict[str, Any], last: Reading, reading: Reading, h: float, shares: tuple[float, float]
     ) -> None:
         """The energy of the devices counted inside a consumer, and its solar part: [kWh, solar kWh] per day. In no
         total nor bill: their parent's row has them already."""
         if not reading.sub_consumers:
             return
-        shares = _solar_shares(_powers(last.consumers, reading.consumers), reading, load, grid)
         days = record.setdefault("sub_consumers", {})
         for key, kw in _powers(last.sub_consumers, reading.sub_consumers).items():
             row = days.setdefault(key, [0.0, 0.0])
@@ -748,16 +746,30 @@ def _powers(before: dict[str, ConsumerReading], now: dict[str, ConsumerReading])
     return out
 
 
+def _supplied(last: Reading, reading: Reading) -> float | None:
+    """What the panels and the battery could give between two readings, kW; None when one of them does not tell."""
+    pv = _avg(last.pv_kw, reading.pv_kw)
+    if pv is None or any(b.power_kw is None for b in reading.batteries):
+        return None
+    # Of the battery, only what it gives counts, not its charge.
+    return max(pv, 0.0) + max(-last.battery_kw, -reading.battery_kw, 0.0)
+
+
 def _solar_shares(
-    powers: dict[str, float], reading: Reading, load: float | None, grid: float | None
+    powers: dict[str, float], reading: Reading, load: float | None, grid: float | None, supplied: float | None
 ) -> tuple[float, float]:
     """What the grid did not supply behind the main meter, from 0 to 1: to the home, and to the consumers the home
-    comes before (two meters in a row: the sun and the battery serve the home first, then these, #154)."""
+    comes before (two meters in a row: the sun and the battery serve the home first, then these, #154).
+
+    Never more than the panels and the battery gave (``supplied``): the sensors of the home and of the grid do not
+    answer at the same moment, and what is between them at night is not solar (#173)."""
     main = (load or 0.0) - sum(kw for key, kw in powers.items() if reading.consumers[key].separate_meter)
     if main <= 0.01:
         return 0.0, 0.0
     after = min(sum(kw for key, kw in powers.items() if reading.consumers[key].after_home), main)
     own = min(max(main - max(grid or 0.0, 0.0), 0.0), main)
+    if supplied is not None:
+        own = min(own, supplied)
     home = main - after
     return min(own / home, 1.0) if home > 0.01 else 0.0, max(own - home, 0.0) / after if after > 0.01 else 0.0
 

@@ -145,6 +145,39 @@ def test_a_consumer_between_two_meters_comes_after_the_home(
     assert day["import_eur"] == pytest.approx((bought - (2.0 - hp_solar)) * 0.20 + (2.0 - hp_solar) * 0.10)
 
 
+def test_no_solar_share_at_night_when_two_sensors_disagree() -> None:
+    """The home reads 17 W more than the grid, the panels and the battery are at rest: nothing is solar (#173)."""
+    from custom_components.energy_hub.history import BatteryReading
+
+    def shares(pv: float | None, battery: float | None) -> tuple[float, float]:
+        history = History()
+        for minute in (0, 15, 30, 45, 60):
+            t = NOW.replace(minute=0).timestamp() + minute * 60
+            history.add(
+                Reading(
+                    t=t,
+                    pv_kw=pv,
+                    load_kw=0.973,
+                    grid_kw=0.956,
+                    batteries=[BatteryReading("b", 49.0, battery)],
+                    consumers={"hp": ConsumerReading(0.573, after_home=True), "panel": ConsumerReading(0.319)},
+                    sub_consumers={"pump": ConsumerReading(0.064)},
+                ),
+                datetime.fromtimestamp(t),
+            )
+        day = history.day(NOW.date())
+        return day["consumers"]["panel"][1] / 0.319, day["sub_consumers"]["pump"][1] / 0.064
+
+    assert shares(0.0, 0.0) == (0.0, 0.0)
+    assert shares(0.0, 0.5) == (0.0, 0.0)  # charging, from the grid
+    # The battery or the panels do give these 17 W, or one of them does not tell: as before
+    known = pytest.approx((0.017 / 0.4, 0.017 / 0.4))
+    assert shares(0.0, -0.017) == known
+    assert shares(0.017, 0.0) == known
+    assert shares(None, 0.0) == known
+    assert shares(0.0, None) == known
+
+
 @pytest.mark.parametrize("own", [None, 0.10])
 @pytest.mark.parametrize("kind", [{}, {"after_home": True}, {"separate_meter": True}])
 def test_a_price_known_late_gives_the_same_day(own: float | None, kind: dict) -> None:

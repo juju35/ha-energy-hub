@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Solar share** of the consumers and of the devices inside them: never more than what the panels and the battery give. A few watts between the sensors of the home and of the grid no longer count as solar at night (#173). What today already counted stays until midnight.
+
 ## 2.6.0 - 2026-12-29
 
 ### Features
