@@ -67,22 +67,35 @@ def consumers(inst: Installation, record: dict[str, Any], reading: Reading | Non
     return out
 
 
+# A single machine: what is counted inside it is its own use, told apart (heating, hot water, the car that charges…).
+MACHINES = frozenset({"heat_pump", "water_heater", "ev_charger"})
+
+
 def sub_consumers(inst: Installation, record: dict[str, Any], reading: Reading | None) -> list[dict[str, Any]]:
-    """The devices counted inside a large consumer (``parent``, its key): now, today's energy and its solar share."""
+    """The devices counted inside a large consumer (``parent``, its key): now, today's energy and its solar share.
+
+    Without a power entity, its power is worked out from its energy, whose counter moves by steps: never told above
+    its parent's, and the part of a machine is marked ``counter``, for its energy only (#171)."""
     days = record.get("sub_consumers") or {}
+    parents = {c.key: c for c in inst.consumers}
     out = []
     for c in inst.sub_consumers:
         kwh, solar = days.get(c.key, (0.0, 0.0))
         now = reading.sub_consumers.get(c.key) if reading else None
+        kw = now.kw if now else None
+        parent = parents.get(c.parent or "")
+        if kw is not None and not c.power and reading and (above := reading.consumers.get(c.parent or "")):
+            kw = min(kw, max(above.kw, 0.0)) if above.kw is not None else kw
         out.append(
             {
                 "key": c.key,
                 "name": c.name,
                 "kind": c.kind,
                 "parent": c.parent,
-                "kw": _r(now.kw, 3) if now else None,
+                "kw": _r(kw, 3),
                 "kwh": _r(kwh),
                 "solar_share": _r(solar / kwh, 3) if kwh > 0.01 else None,
+                **({"counter": True} if parent and parent.kind in MACHINES and not c.power else {}),
             }
         )
     return out

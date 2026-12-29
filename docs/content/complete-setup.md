@@ -353,6 +353,8 @@ energy_hub:
 
 To see the devices behind a meter that measures several of them (a sub-panel, a room), add the meter and each device to the Energy dashboard as individual devices, and choose the meter as the **Upstream device** of the others. Energy Hub draws the four largest under it in the **Energy flow**. They count in no total, since the meter already has their energy.
 
+Give each device its power sensor in the Energy dashboard when it has one. Otherwise its power is worked out from its energy, and never shown above that of the meter. The energy counters **inside a heat pump, a water heater or an EV charger** (heating, hot water, the car that charges…) tell what one machine is used for: without a power sensor, they show in **Consumption** only.
+
 > [!EXAMPLE]
 > *Kitchen* measures the whole room. *Dishwasher*, *Fridge* and *Oven* have *Kitchen* as their upstream device: they show under it, each with its power, its energy of the day and its solar share.
 
