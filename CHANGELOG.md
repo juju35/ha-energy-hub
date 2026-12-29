@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Performance
+- **Overview**: on a phone, or with a moment pinned on the chart of the day, the dots of the flow and the marker are written again only when they change, instead of at each update.
+
 ## 2.6.0 - 2026-12-29
 
 ### Features

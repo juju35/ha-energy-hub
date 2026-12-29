@@ -28,6 +28,11 @@ const rcUnbind = (el) => {
   el.rcBound = undefined;
 };
 
+// An attribute the script sets after each drawing: written only when it changes.
+export const rcSet = (el, name, value) => {
+  if (el.getAttribute(name) !== String(value)) el.setAttribute(name, value);
+};
+
 // A form control shows the value of the new markup, but a text being typed is left alone.
 const rcSyncControl = (a, b) => {
   if (a.nodeName === "SELECT") {
