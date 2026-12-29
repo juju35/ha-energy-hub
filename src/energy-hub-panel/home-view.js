@@ -688,14 +688,17 @@ export const ehBindMeters = (p,root) => {
   });
 };
 
-// Two meters in a row: the home's, the one of the consumers between them, and what is sold (#160).
+// Two meters in a row: the home's, the one of the consumers between them, and what is sold (#160). Under its name, the
+// price of now; under the cost of the month, the average of its kWh when it is another one (#172).
 const ehMeterParts = (p, m) => {
   if (!m.parts?.length) return '';
   const names = { home: ['home_meter', EH_OK], after: ['after_meter', EH_BLUE], export: ['role.grid_export_energy', EH_AMBER] };
   const rows = m.parts.map(x=>{
     const [name,colour] = names[x.key];
-    const price = x.price == null ? '' : `<div class="hint">${ehEsc(`${p._eur(x.price,4)}/kWh`)}</div>`;
-    return `<tr><th scope="row"><span style="color:${colour}">●</span> ${ehEsc(p._t(name))}${price}</th><td>${ehEsc(p._kwh(x.today))}</td><td>${ehEsc(p._kwh(x.month))}</td><td><b>${x.eur == null ? '–' : ehEsc(p._eur(x.eur))}</b></td></tr>`;
+    const hint = (text) => `<div class="hint">${ehEsc(text)}</div>`;
+    const price = x.price == null ? '' : hint(`${p._eur(x.price,4)}${x.price_to == null ? '' : ` – ${p._eur(x.price_to,4)}`}/kWh`);
+    const average = x.average == null ? '' : hint(p._t('st.average', { v: `${p._eur(x.average,4)}/kWh` }));
+    return `<tr><th scope="row"><span style="color:${colour}">●</span> ${ehEsc(p._t(name))}${price}</th><td>${ehEsc(p._kwh(x.today))}</td><td>${ehEsc(p._kwh(x.month))}</td><td><b>${x.eur == null ? '–' : ehEsc(p._eur(x.eur))}</b>${average}</td></tr>`;
   }).join('');
   const head = ['mt.by_meter','periods.today','this_month','mt.energy_cost'].map(k=>`<th scope="col">${ehEsc(p._t(k))}</th>`).join('');
   return `<table class="mc-parts"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;

@@ -733,6 +733,7 @@ main[data-view=planner]{--pl-low:#159c7a;--pl-normal:#a7b6c8}
 .mc-parts{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:13px;border-top:1px solid var(--edge)}
 .mc-parts th,.mc-parts td{padding:8px 4px;text-align:right;vertical-align:top}
 .mc-parts td{white-space:nowrap}
+.mc-parts td .hint{white-space:normal}
 .mc-parts th:first-child{text-align:left}
 .mc-parts thead th{font-weight:500;font-size:12px;color:var(--muted)}
 .mc-parts tbody th{font-weight:600}

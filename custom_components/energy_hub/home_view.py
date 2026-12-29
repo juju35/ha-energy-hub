@@ -479,11 +479,31 @@ def _meter_day(history: History, kind: str, key: str) -> float | None:
     return meter_used(history, kind, key)
 
 
+def _prices_now(inst: Installation, cfg: HubConfig, reading: Reading | None, home: float | None) -> dict[str, Any]:
+    """The price of the kWh now of each meter in a row; the consumers between the meters may each have their own."""
+    if home is None and reading is None and cfg.import_price_set:
+        home = cfg.import_price
+    loads = [home if c.import_price is None else c.import_price for c in inst.consumers if c.solar_after_home]
+    told = [p for p in loads if p is not None]
+    sold = reading.export_price if reading and reading.export_price is not None else cfg.export_price
+    return {"home": [home, home], "after": [min(told), max(told)] if told else [None, None], "export": [sold, sold]}
+
+
 def _meters_in_a_row(
-    history: History, inst: Installation, cfg: HubConfig, known: bool, today: date, month: list[str]
+    history: History,
+    inst: Installation,
+    cfg: HubConfig,
+    reading: Reading | None,
+    home_price: float | None,
+    known: bool,
+    today: date,
+    month: list[str],
 ) -> list[dict[str, Any]]:
     """With two meters in a row (#154, #160): what the home bought, what the consumers between the meters bought, and
-    what was sold, each at its own price. Neither is read: the grid's meter counts them all."""
+    what was sold, each at its own price. Neither is read: the grid's meter counts them all.
+
+    ``price`` is the one of now, up to ``price_to`` when the consumers have several; ``average`` is what the month's
+    kWh cost, told when it is another one: a price set or changed during the month does not redo its days (#172)."""
     after = [c.key for c in inst.consumers if c.solar_after_home]
     if not after:
         return []
@@ -508,12 +528,19 @@ def _meters_in_a_row(
         }
 
     day, whole = of([today.isoformat()]), of(month)
+    prices = _prices_now(inst, cfg, reading, home_price)
     rows = []
     for key, (kwh, cost) in whole.items():
         # What is sold has a price of its own, known without the contract's.
         eur = cost if known or key == "export" else None
-        price = abs(eur) / kwh if eur is not None and kwh >= 0.01 else None
-        rows.append({"key": key, "today": _r(day[key][0]), "month": _r(kwh), "eur": _r(eur), "price": _r(price, 4)})
+        average = _r(abs(eur) / kwh, 4) if eur is not None and kwh >= 0.01 else None
+        low, high = (_r(price, 4) for price in prices[key])
+        row = {"key": key, "today": _r(day[key][0]), "month": _r(kwh), "eur": _r(eur), "price": low}
+        if high != low:
+            row["price_to"] = high
+        if average is not None and (low is None or not low - 0.0001 <= average <= high + 0.0001 or high != low):
+            row["average"] = average
+        rows.append(row)
     return rows
 
 
@@ -522,6 +549,7 @@ def _meters(
     inst: Installation,
     cfg: HubConfig,
     reading: Reading | None,
+    price: float | None,
     known: bool,
     today: date,
     ages: dict[str, float],
@@ -561,7 +589,9 @@ def _meters(
                 "age": ages.get(entity_id or ""),
             }
         )
-        if kind == "electricity" and (parts := _meters_in_a_row(history, inst, cfg, known, today, month)):
+        if kind == "electricity" and (
+            parts := _meters_in_a_row(history, inst, cfg, reading, price, known, today, month)
+        ):
             out[-1]["parts"] = parts
         if kind != "electricity" and (totals := household.supplier_totals(inst, reading, kind)):
             out[-1]["supplier"] = totals
@@ -671,6 +701,6 @@ def build(
         },
         "advice": _advice(tariff, ecowatt, now),
         "savings": _savings(history, offer, colors, standby, avg_price, comparator, today),
-        "meters": _meters(history, inst, cfg, reading, known, today, ages),
+        "meters": _meters(history, inst, cfg, reading, tariff["price"], known, today, ages),
         "meter_age": ages.get(inst.roles.get("grid_power") or ""),
     }

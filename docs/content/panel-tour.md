@@ -233,7 +233,7 @@ Without a known price, this tab gives the YAML to add.
 
 The power drawn now against your subscription, the day's highest power, the tariff period and the contract (with a [price of your own](complete-setup.md#without-solar-panels) and no contract, no subscription is shown); then each meter with its index, the day, the month and its cost. **Statistics**, under each meter, opens the comparisons.
 
-With [two meters in a row](complete-setup.md#large-consumers), the electricity is also told **by meter**: what the home bought, what the controllable loads bought and what you fed into the grid, each today, this month and at its own price. What you sold shows as a negative cost.
+With [two meters in a row](complete-setup.md#large-consumers), the electricity is also told **by meter**: what the home bought, what the controllable loads bought and what you fed into the grid, each today, this month and at its own price. The price under the name is the one of now; when the kWh of the month cost another one on average, **Average** tells it under the cost. What you sold shows as a negative cost.
 
 - **Electricity**: by **week, month or year**, or over the last 7, 14, 30 days or 12 months with the calendar button. The days are kept for 30 days: a month that began before is marked **Incomplete**.
 - **Subscribed power**: the highest power of the year, and whether a smaller subscription would do (after 60 days).

@@ -1047,5 +1047,18 @@ test('two meters in a row: the electricity by meter, each at its price (#160)', 
   assert.match(table, /Home meter.*€0\.2845\/kWh.*271 kWh.*€77\.21/s);
   assert.match(table, /Controllable loads.*165 kWh<\/td><td><b>–/s);
   assert.match(table, /€0\.0800\/kWh/);
-  assert.doesNotMatch(table, /undefined|null|NaN/);
+  assert.doesNotMatch(table, /undefined|null|NaN|Average/);
+});
+
+test('two meters in a row: the price of now, and the average of the month when it is another one (#172)', () => {
+  const p = panel('home', (d) => {
+    d.home.meters.find((m) => m.kind === 'electricity').parts = [
+      { key: 'home', today: 5.1, month: 438, eur: 124.09, price: 0.2845 },
+      { key: 'after', today: 20, month: 822, eur: 231.19, price: 0.2181, price_to: 0.24, average: 0.2811 },
+    ];
+  });
+  const table = render(p, 'meters').match(/<table class="mc-parts">.*?<\/table>/s)[0];
+  assert.match(table, /Controllable loads<div class="hint">€0\.2181 – €0\.2400\/kWh<\/div><\/th>/);
+  assert.match(table, /€231\.19<\/b><div class="hint">Average €0\.2811\/kWh<\/div>/);
+  assert.equal(table.match(/Average/g).length, 1);
 });

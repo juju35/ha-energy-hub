@@ -228,14 +228,26 @@ def test_two_meters_in_a_row_are_told_apart():
 
     # 10 kWh a day for 2.00: 4 for the heat pump, 1 on the wallbox's own meter, 5 for the home.
     assert parts(cfg) == [
-        {"key": "home", "today": 5.0, "month": 10.0, "eur": 2.6, "price": 0.26},
-        {"key": "after", "today": 4.0, "month": 8.0, "eur": 0.8, "price": 0.1},
+        {"key": "home", "today": 5.0, "month": 10.0, "eur": 2.6, "price": 0.3, "average": 0.26},
+        {"key": "after", "today": 4.0, "month": 8.0, "eur": 0.8, "price": 0.3, "average": 0.1},
         {"key": "export", "today": 4.0, "month": 8.0, "eur": -0.64, "price": 0.08},
     ]
     # A meter that counted less than its consumers: never below zero.
     history.days[NOW.date().isoformat()]["import"] = 2.0
     assert parts(cfg)[0]["today"] == 0.0
-    inst.consumers = inst.consumers[1:]
+    # The consumers' own price, set during the month: told as it is now, beside what the month's kWh cost (#172).
+    inst.consumers[0].import_price = 0.2181
+    assert (parts(cfg)[1]["price"], parts(cfg)[1]["average"]) == (0.2181, 0.1)
+    # Known even when the home's is not.
+    unknown = parts(parse({}))
+    assert (unknown[0]["price"], unknown[1]["price"], unknown[1]["eur"]) == (None, 0.2181, None)
+    # The same all month: told once.
+    inst.consumers[0].import_price = 0.1
+    assert parts(cfg)[1] == {"key": "after", "today": 4.0, "month": 8.0, "eur": 0.8, "price": 0.1}
+    # Several prices between the meters: from the lowest to the highest.
+    inst.consumers.append(ConsumerSource("ac", "Air conditioning", "climate", import_price=0.25, solar_after_home=True))
+    assert (parts(cfg)[1]["price"], parts(cfg)[1]["price_to"], parts(cfg)[1]["average"]) == (0.1, 0.25, 0.1)
+    inst.consumers = inst.consumers[1:-1]
     assert parts(cfg) is None
 
 
