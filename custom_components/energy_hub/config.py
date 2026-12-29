@@ -38,6 +38,7 @@ energy_hub:
       name: EV charger
       power: sensor.wallbox_power
       kind: ev_charger            # ev_charger, heat_pump, heating, climate, water_heater, other (icon and colour)
+      power_kw: 7.4               # what it draws while running, for the Planner until the power sensor tells
     heat_pump:
       energy: sensor.heat_pump_energy   # power derived from the energy when no power sensor is given
       import_price: 0.24          # its own price per kWh drawn from the grid, or an entity that holds it
@@ -394,6 +395,8 @@ CONSUMER_SCHEMA = vol.All(
             vol.Optional("power"): cv.entity_id,
             vol.Optional("energy"): cv.entity_id,
             vol.Optional("kind", default="other"): vol.In(CONSUMER_KINDS),
+            # What it draws while running, for the planner until its power sensor has told.
+            vol.Optional("power_kw"): vol.All(vol.Coerce(float), vol.Range(min=0.05, max=100)),
             vol.Optional("import_price"): _price,
             vol.Optional("separate_meter", default=False): cv.boolean,
             # Between the grid's meter and the home's (two meters in a row): served once the home is (#154).
@@ -578,6 +581,7 @@ class ConsumerConfig:
     power: str | None = None
     energy: str | None = None
     kind: str = "other"
+    power_kw: float | None = None
     # Price of the kWh it draws from the grid (None: the contract's), and whether it has its own meter.
     import_price: float | None = None
     # The entity that holds that price, when it is not a number.
@@ -880,6 +884,7 @@ def parse(raw: dict[str, Any] | None, options: dict[str, Any] | None = None) -> 
                 power=c.get("power"),
                 energy=c.get("energy"),
                 kind=c.get("kind", "other"),
+                power_kw=c.get("power_kw"),
                 import_price=_number_or_entity(c.get("import_price"))[0],
                 price_entity=_number_or_entity(c.get("import_price"))[1],
                 separate_meter=c.get("separate_meter", False),

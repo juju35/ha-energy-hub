@@ -366,6 +366,11 @@ energy_hub:
       kind: ev_charger              # ev_charger, heat_pump, climate, heating, water_heater, other
 ```
 
+The **Planner** needs to know how long a water heater or a charger runs. It learns the power from the power sensor, once the appliance ran for an hour. With an energy sensor only, or until then, it counts 2 kW for a water heater and 7 kW for a charger. If yours is different, add `power_kw:`.
+
+> [!EXAMPLE]
+> Your heat pump water heater draws 0.6 kW and uses 3.6 kWh a day: with `power_kw: 0.6`, the Planner looks for the best 6 hours, not the best 2.
+
 If it has **its own meter and contract**, add `separate_meter: true` and its price with `import_price:`, a number or an entity such as `input_number.wallbox_price`.
 
 If it sits **between two meters in a row** (the German *Messkonzept 8*, for a heat pump or a wallbox with a cheaper tariff), add `solar_after_home: true` instead. The sun and the battery then serve the home first, and the consumer gets only what is left:

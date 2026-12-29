@@ -793,6 +793,8 @@ def settings_yaml(cfg, inst) -> str:
                 if getattr(c, attr):
                     lines.append(f"      {attr}: {getattr(c, attr)}")
             lines.append(f"      kind: {c.kind}")
+            if c.power_kw is not None:
+                lines.append(f"      power_kw: {c.power_kw:g}")
             if c.price_entity or c.import_price is not None:
                 lines.append(f"      import_price: {c.price_entity or format(c.import_price, 'g')}")
             if c.separate_meter:

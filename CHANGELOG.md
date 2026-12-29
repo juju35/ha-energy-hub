@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.2 - 2026-12-30
+
+### Fixes
+- **Planner**: a water heater or an EV charger is timed at the power it really runs at, measured by its power sensor once it ran for an hour, instead of 2 kW and 7 kW for all: a heat pump water heater of 600 W is no longer planned in 2 hours when it needs 6. Without a power sensor, give its power with the new `power_kw` option of `consumers:`.
+
 ## 2.7.1 - 2026-12-29
 
 ### Performance

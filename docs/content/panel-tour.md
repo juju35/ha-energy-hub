@@ -139,7 +139,7 @@ When to run what. The tab shows once a price is known for the hours ahead.
 
 - **Off-peak hours**, or the cheapest hours when the price changes through the day: when they start, how long is left, and the price.
 - **The 24 hours ahead**: drag along the bars to read a half hour; each half hour is **cheap**, **normal** or **expensive**; the solar surplus expected is drawn with it, and the strip below turns red when the grid is tense.
-- **The best moment**: for each machine, when to start it, what it costs then, and what you save compared with starting now. Press a machine for the details. A machine on a metering plug uses its own duration and energy, the others the usual ones.
+- **The best moment**: for each machine, when to start it, what it costs then, and what you save compared with starting now. Press a machine for the details. A machine on a metering plug uses its own duration and energy, a water heater or an EV charger the power it [really runs at](complete-setup.md#large-consumers), the others the usual ones.
 - **Surplus shared**: the appliances you listed under [`surplus:`](complete-setup.md#use-your-solar-surplus), and what each one is waiting for.
 
 > [!EXAMPLE]

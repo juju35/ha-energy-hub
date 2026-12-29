@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 import voluptuous as vol
@@ -10,7 +10,8 @@ import voluptuous as vol
 from custom_components.energy_hub import settings_yaml
 from custom_components.energy_hub.config import parse
 from custom_components.energy_hub.history import ConsumerReading, History, Reading
-from custom_components.energy_hub.sources import Installation, _apply_yaml, consumer_kind
+from custom_components.energy_hub.household import machines
+from custom_components.energy_hub.sources import ConsumerSource, Installation, _apply_yaml, consumer_kind
 
 NOW = datetime(2026, 7, 17, 12, 0)
 
@@ -390,3 +391,38 @@ def test_sub_consumers_in_the_snapshot() -> None:
     assert (dishwasher["kwh"], dishwasher["solar_share"]) == (0.8, 0.75)
     assert (rows["strip"]["kw"], rows["strip"]["kwh"], rows["strip"]["solar_share"]) == (None, 0.0, None)
     assert views.sub_consumers(inst, {}, None)[0]["kw"] is None
+
+
+def test_the_hours_a_consumer_runs_are_counted_apart_from_its_standby() -> None:
+    day = _feed({"wh": ConsumerReading(0.6), "idle": ConsumerReading(0.01)}, load=1.0, grid=1.0, pv=0.0)
+    assert day["running"] == {"wh": [pytest.approx(0.6), pytest.approx(1.0)]}
+    assert day["consumers"]["idle"][0] == pytest.approx(0.01)
+
+
+def _water_heater(running: list[float] | None, **source) -> int:
+    """The minutes the planner gives a tank that uses 3.6 kWh a day."""
+    history = History()
+    for n in range(4):
+        record = history.day(NOW.date() - timedelta(days=n))
+        record["consumers"] = {"wh": [3.6, 0.0, 0.7]}
+        if running:
+            record["running"] = {"wh": list(running)}
+    inst = Installation()
+    inst.consumers = [ConsumerSource("wh", "Tank", "yaml", energy="sensor.wh", kind="water_heater", **source)]
+    return next(m["minutes"] for m in machines(history, inst, NOW.date(), {}) if m["kind"] == "water_heater")
+
+
+def test_the_planner_times_a_water_heater_at_the_power_it_runs_at() -> None:
+    # Unknown: 2 kW. Given in YAML: that one, until the power sensor has seen an hour of heating.
+    assert _water_heater(None) == 108
+    assert _water_heater(None, power_kw=0.9) == 240
+    assert _water_heater([0.06, 0.1], power="sensor.p", power_kw=0.9) == 240
+    assert _water_heater([3.6, 6.0], power="sensor.p", power_kw=0.9) == 360
+    # A power worked out from the energy counter says nothing of the hours it ran.
+    assert _water_heater([3.6, 6.0], power_kw=0.9) == 240
+
+
+def test_power_kw_reaches_the_detected_consumer() -> None:
+    inst = Installation()
+    _apply_yaml(parse({"consumers": {"wh": {"power": "sensor.p", "power_kw": 0.6}}}), inst, [])
+    assert inst.consumers[0].power_kw == 0.6

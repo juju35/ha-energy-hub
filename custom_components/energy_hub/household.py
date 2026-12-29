@@ -17,7 +17,7 @@ from .analytics.clearsky import Plane, clearsky_power
 from .billing import Month
 from .config import KWH_PER_M3, HubConfig
 from .history import METERS, History, Reading, meter_used
-from .sources import Installation, appliance_kind
+from .sources import ConsumerSource, Installation, appliance_kind
 from .tank import burnt
 
 KINDS = ("water", "gas")
@@ -584,8 +584,15 @@ def planner(
 
 # How long the machines take and what they use, until their own cycles are known.
 USUAL_CYCLES = {"washing": (120, 1.0), "dishwasher": (180, 1.2), "dryer": (90, 1.9)}
-# The power a car or a tank draws, for how long their day's energy takes.
+# The power a car or a tank draws, for how long their day's energy takes, until their own is known.
 USUAL_KW = {"ev_charger": 7.0, "water_heater": 2.0}
+
+
+def running_kw(records: list[dict[str, Any]], consumer: ConsumerSource) -> float | None:
+    """The mean power a consumer runs at, from its power sensor once it ran for an hour; else the one given in YAML."""
+    runs = [row for d in records if (row := (d.get("running") or {}).get(consumer.key))] if consumer.power else []
+    hours = sum(row[1] for row in runs)
+    return sum(row[0] for row in runs) / hours if hours >= 1 else consumer.power_kw
 
 
 def machines(
@@ -601,7 +608,9 @@ def machines(
         if kind in USUAL_KW:
             used = [row[0] for d in recent if (row := (d.get("consumers") or {}).get(c.key)) and row[0] > 0.3]
             kwh = mean(used) if used else None
-            minutes = kwh / USUAL_KW[kind] * 60 if kwh else None
+            # Today's runs count too: a heat pump water heater is timed right from its first heating.
+            kw = running_kw([*recent, history.days.get(_iso(today)) or {}], c) or USUAL_KW[kind]
+            minutes = kwh / kw * 60 if kwh else None
         if minutes and kwh:
             out.append({"kind": kind, "name": c.name, "minutes": max(round(minutes), 30), "kwh": _r(kwh, 1)})
     if not any(m["kind"] in USUAL_CYCLES for m in out):

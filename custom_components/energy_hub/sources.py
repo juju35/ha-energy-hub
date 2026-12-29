@@ -227,6 +227,8 @@ class ConsumerSource:
     power: str | None = None
     energy: str | None = None
     kind: str = "other"
+    # What it draws while running, given in YAML.
+    power_kw: float | None = None
     import_price: float | None = None
     # The entity that holds that price: the coordinator copies its value above.
     price_entity: str | None = None
@@ -777,6 +779,7 @@ def _merge_consumer(cfg: ConsumerConfig, inst: Installation) -> None:
     same.power = cfg.power or same.power
     same.energy = cfg.energy or same.energy
     same.kind = cfg.kind if cfg.kind != "other" else consumer_kind(same.power or same.energy)
+    same.power_kw = cfg.power_kw
     same.import_price = cfg.import_price
     same.price_entity = cfg.price_entity
     same.separate_meter = cfg.separate_meter

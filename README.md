@@ -87,7 +87,7 @@ What the heating will use over the 7 days ahead, in kWh and in money, learnt fro
 
 ### Planner
 
-The price of the 24 hours ahead, the solar surplus and the tense hours of the grid, then the best moment of each machine and what it saves compared with starting now. Prices come from your contract, or from an entity that gives hourly or quarter-hour prices (`price_forecast`). An appliance listed under [`surplus:`](#share-the-solar-surplus) shows here too.
+The price of the 24 hours ahead, the solar surplus and the tense hours of the grid, then the best moment of each machine and what it saves compared with starting now. Prices come from your contract, or from an entity that gives hourly or quarter-hour prices (`price_forecast`). A water heater or an EV charger is timed at the power it was measured at while running, or at its `power_kw` until then. An appliance listed under [`surplus:`](#share-the-solar-surplus) shows here too.
 
 ### Simulator
 
@@ -321,6 +321,7 @@ energy_hub:
       name: EV charger
       power: sensor.wallbox_power           # or energy: sensor.wallbox_energy
       kind: ev_charger            # ev_charger, heat_pump, climate, heating, water_heater, other
+      power_kw: 7.4               # what it draws while running, for the Planner until its power sensor told
     heat_pump:
       name: Heat pump
       energy: sensor.heat_pump_energy

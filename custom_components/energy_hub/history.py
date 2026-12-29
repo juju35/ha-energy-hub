@@ -31,6 +31,8 @@ GAP_SECONDS = 3 * 3600
 METERS = {"electricity": "grid_import_energy", "water": "water_meter", "gas": "gas_meter"}
 # Hours whose lowest power is the home's standby use.
 NIGHT_HOURS = range(1, 5)
+# From this power on, a consumer runs: below, its electronics or its standby.
+RUNNING_KW = 0.1
 
 
 @dataclass(slots=True)
@@ -610,6 +612,7 @@ class History:
         supply), or what is left of it once the home is served (two meters in a row, #154); on a separate meter it
         gets none, and its energy is bought apart: added to the day's import.
         A consumer's own price replaces the contract's for the kWh it draws, in the bill and the savings.
+        ``running``: [kWh, hours] while it draws more than its standby, for the power it runs at.
         """
         if not reading.consumers:
             return
@@ -622,6 +625,10 @@ class History:
             row = days.setdefault(key, [0.0, 0.0, 0.0])
             row[0] += kw * h
             row[1] += solar * h
+            if kw >= RUNNING_KW:
+                run = record.setdefault("running", {}).setdefault(key, [0.0, 0.0])
+                run[0] += kw * h
+                run[1] += h
             if own is not None:
                 row[2] += drawn * own
             if c.separate_meter:
