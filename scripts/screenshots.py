@@ -198,10 +198,27 @@ def fixture_text(source=snapshot) -> str:
     return json.dumps({"snapshot": snap, "settings": settings}, separators=(",", ":"), sort_keys=True) + "\n"
 
 
+# Every animation held at the same moment, whatever the time the render took: the SVG ones (the banner, the dots of the
+# flows), which Playwright's own `animations="disabled"` leaves running, then those of the styles, pseudo-elements
+# included, in each shadow root.
+FREEZE = """async () => {
+  const roots = [document];
+  for (const root of roots) for (const el of root.querySelectorAll('*')) if (el.shadowRoot) roots.push(el.shadowRoot);
+  for (const root of roots) {
+    for (const svg of root.querySelectorAll('svg')) if (!svg.ownerSVGElement) { svg.pauseAnimations(); svg.setCurrentTime(1); }
+    for (const a of root.getAnimations()) {
+      if (a.effect?.getComputedTiming().endTime === Infinity) { a.pause(); a.currentTime = 0; } else a.finish();
+    }
+  }
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+}"""
+
+
 def _save(page, path: Path, box: dict | None = None) -> None:
     """Screenshot to `path`, kept as is when the pixels are the same (so an identical render commits nothing)."""
     from PIL import Image, ImageChops
 
+    page.evaluate(FREEZE)
     data = page.screenshot(**({"clip": box} if box else {}))
     if path.exists():
         old = Image.open(path).convert("RGB")
