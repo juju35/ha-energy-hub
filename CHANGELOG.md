@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.0 - 2026-12-29
 
 ### Features
 - **Powers**: under 1 kW, a power is told in W on every view (**130 W** instead of **0.1 kW**), as the compact flow already did (#162).
