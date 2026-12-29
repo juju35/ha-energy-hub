@@ -591,7 +591,8 @@ main[data-view=planner]{--pl-low:#159c7a;--pl-normal:#a7b6c8}
 .pl-badge{display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:16px;background:color-mix(in srgb,var(--positive) 10%,var(--surface))}
 .pl-badge:before{content:'';width:7px;height:7px;background:currentColor;border-radius:50%}
 .pl-list{margin-top:7px;display:flex;flex-direction:column;flex:1}
-.pl-list details{display:flex;flex-direction:column;justify-content:center;flex:1}
+/* Rows of their own height: sharing the height left, they moved when one opened. */
+.pl-list details{display:flex;flex-direction:column;flex:none}
 .pl-list details+details{border-top:1px solid var(--edge)}
 .pl-list details[data-ui-open] summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:15px 0;color:var(--ink);font-size:14px}
 .pl-list summary::-webkit-details-marker{display:none}
@@ -814,7 +815,8 @@ main[data-view=planner]{--pl-low:#159c7a;--pl-normal:#a7b6c8}
 .fn-offer b{font-weight:650}.fn-offer>div:nth-child(2){text-align:right;white-space:nowrap}
 .fn-offer.current b{color:var(--positive)}
 .fn-prices{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;color:var(--muted);gap:5px;font-size:12px}
-.fn-top:has(+.fn-all[open]){display:none}
+/* The first offers, under the line that opens them all: that line stays where it was pressed. */
+.fn-all[open]+.fn-top{display:none}
 .fn-layout details.fn-note{background:color-mix(in srgb,var(--sun) 11%,var(--surface));border-radius:12px;padding:3px 14px}
 .fn-layout details.fn-note summary{color:var(--ink)}.fn-note .hint{padding-bottom:10px}
 [data-view=finances] .simform .simrow{background:var(--soft);border-radius:12px;padding:12px;gap:10px}

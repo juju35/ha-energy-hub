@@ -8,6 +8,7 @@
 - **Consumption**: the devices counted inside a consumer get their past from the statistics of their energy meter, for the days their consumer is known. Over 7 days, 30 days and 12 months, they no longer count from version 2.4.0 only. The solar share of those days is their consumer's (#166).
 - **Meters**: the days of water and gas missing in the middle of the history are read from the recorder as well, not only those before its first day (#167).
 - The page no longer moves up when what is pressed at its end makes it shorter, such as **7 d** instead of **Today** on the production.
+- **Finances**, **Budget** and **Planner**: the line that opens the offers or a machine stays under the pointer. The first offers now come below the line that opens them all.
 
 ## 2.5.0 - 2026-12-28
 

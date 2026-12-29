@@ -1575,7 +1575,7 @@ export class EnergyHubPanel extends HTMLElement {
     const more = `${this._t('comparator')} (${ranked.length})`;
     return this._box(this._t('comparator'),this._t('total_year'),`<div class="verdict">${ehEsc(verdict)}</div>
       <div class="hint">${ehEsc(this._t('comparator_hint',{v:this._kwh(C.kwh)}))}${C.scale>1.05?' · '+ehEsc(this._t('scaled',{n:C.days})):''}</div>${stale}
-      <div class="fn-top">${summary}</div><details class="fn-all" data-ui-open="offers"${this._uiOpen?.has('offers')?' open':''}><summary>${ehEsc(more)}</summary>${ranked.map(r=>offer(r,true)).join('')}<div class="hint">${notes.map(ehEsc).join(' ')}</div></details>`);
+      <details class="fn-all" data-ui-open="offers"${this._uiOpen?.has('offers')?' open':''}><summary>${ehEsc(more)}</summary>${ranked.map(r=>offer(r,true)).join('')}<div class="hint">${notes.map(ehEsc).join(' ')}</div></details><div class="fn-top">${summary}</div>`);
   }
 
   _finances() {

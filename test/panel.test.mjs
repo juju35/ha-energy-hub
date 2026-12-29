@@ -1240,3 +1240,10 @@ test('a page made shorter at its end keeps its length until it is scrolled up', 
   assert.equal(held(500, true), 0);
   assert.equal(room, null);
 });
+
+test('opening every offer leaves its line in place: the first ones are under it, not above', () => {
+  const box = panel()._comparator();
+  const [all, first] = [box.indexOf('<details class="fn-all"'), box.indexOf('<div class="fn-top">')];
+  assert.ok(all > 0 && first > box.indexOf('</details>', all));
+  assert.match(source, /\.fn-all\[open\]\+\.fn-top\{display:none\}/);
+});
