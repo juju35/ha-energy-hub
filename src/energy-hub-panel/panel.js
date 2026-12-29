@@ -15,7 +15,7 @@ import { ehBindInvoices, ehInvoices } from "./invoices-view.js";
 import { ehBindStats, ehDayOf, ehSpell } from "./stats-view.js";
 import { ehAppliances, ehBindUsages, ehLoadUsages, ehUsages, ehCompactFlow, ehConsumerBadge, ehDisplayName, ehMeasure, ehDeviceList, ehSolarNumber, ehSolarProfile, ehFeature, ehSolarEnergy, ehBindSolar } from "./usages-view.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
-import { rcMorph, rcOn, ehHoldScroll } from "./in-place-redraw.js";
+import { rcMorph, rcOn, rcSet, ehHoldScroll } from "./in-place-redraw.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
 // light theme (deeper soft shadow, rows tinted from the text colour) as in a dark one (cards raised a step with a thin
@@ -726,7 +726,9 @@ export class EnergyHubPanel extends HTMLElement {
     this._curveMeta = { t0, t1, x0, x1, W, max, rows: inRange, step: STEP, slots };
     const pinned = slots.includes(this._chartPin) ? this._chartPin : null;
     const shown = slots.length ? this._readout(pinned ?? slots[slots.length - 1]) : null;
-    o += `<line class="hov" x1="0" x2="0" y1="30" y2="190" stroke="var(--secondary-text-color)" stroke-width=".5" style="display:none"/><rect class="hit" x="${x0}" y="30" width="${x1 - x0}" height="160" fill="transparent"${slots.length ? ` tabindex="0" role="slider" aria-label="${ehEsc(`${this._t('production')} · ${this._t('periods.today')}`)}" aria-valuemin="0" aria-valuemax="${slots.length - 1}" aria-valuenow="${slots.indexOf(pinned ?? slots[slots.length - 1])}" aria-valuetext="${ehEsc(shown.text)}"` : ''}/></svg>`;
+    // Drawn where the pinned slot is, as _bindCurve leaves it: the same data changes nothing on the page.
+    const pinX = pinned == null ? 0 : x0 + ((pinned - t0) / (t1 - t0)) * (x1 - x0);
+    o += `<line class="hov" x1="${pinX}" x2="${pinX}" y1="30" y2="190" stroke="var(--secondary-text-color)" stroke-width=".5" style="${pinned == null ? 'display: none;' : ''}"/><rect class="hit" x="${x0}" y="30" width="${x1 - x0}" height="160" fill="transparent"${slots.length ? ` tabindex="0" role="slider" aria-label="${ehEsc(`${this._t('production')} · ${this._t('periods.today')}`)}" aria-valuemin="0" aria-valuemax="${slots.length - 1}" aria-valuenow="${slots.indexOf(pinned ?? slots[slots.length - 1])}" aria-valuetext="${ehEsc(shown.text)}"` : ''}/></svg>`;
     const areaChip = (c, label) => `<span class="chip"><span style="width:12px;height:10px;border-radius:2px;background:${c};opacity:.45"></span>${ehEsc(label)}</span>`;
     const legend = `${chip(EH_AMBER, this._t('production'))}${chip('var(--secondary-text-color)', this._t('forecast'), true)}${chip(EH_VIOLET, this._t('consumption'))}${hasImport ? chip(this._gridInColour, this._t('role.grid_import_energy')) : ''}${hasExport ? areaChip(EH_BLUE, this._t('role.grid_export_energy')) : ''}${consChips}${hasBattery ? areaChip(EH_TEAL, this._t('battery')) : ''}${chip(EH_TEAL, this._t('battery_pct'))}${chip(EH_RED, 'Pmax', true)}${clipped.length ? hatchChip : ''}`;
     return this._box(this._t('production'), '', `<div class="hd sub">${seg}<span class="hint">${ehEsc(this._t('produced_of', { a: this._kwh(d.today.pv_kwh), b: this._kwh(d.today.expected_kwh) }))}</span></div><div class="legend">${legend}</div><div class="curvewrap">${o}</div>${shown ? `<div class="readout today">${shown.html}</div>` : ''}<div class="hint">${ehEsc(this._t('scrub_hint'))}</div>`);
@@ -2665,7 +2667,7 @@ export class EnergyHubPanel extends HTMLElement {
       const w = section.getBoundingClientRect?.().width;
       if (!w) return;
       this._portraitWidth = w;
-      for (const dot of section.querySelectorAll('.fp-dot')) dot.setAttribute('rx', ((dot.dataset.r * 360) / w).toFixed(2));
+      for (const dot of section.querySelectorAll('.fp-dot')) rcSet(dot, 'rx', ((dot.dataset.r * 360) / w).toFixed(2));
     };
     fit();
     if (typeof ResizeObserver === 'function') {
@@ -2742,14 +2744,17 @@ export class EnergyHubPanel extends HTMLElement {
     let active = -1;
     const show = (i, mark) => {
       active = i;
-      const x = meta.x0 + ((slots[i] - meta.t0) / (meta.t1 - meta.t0)) * (meta.x1 - meta.x0);
-      hov.setAttribute('x1', x);
-      hov.setAttribute('x2', x);
-      hov.style.display = mark ? '' : 'none';
+      const display = mark ? '' : 'none';
+      if (hov.style.display !== display) hov.style.display = display;
+      if (mark) {
+        const x = meta.x0 + ((slots[i] - meta.t0) / (meta.t1 - meta.t0)) * (meta.x1 - meta.x0);
+        rcSet(hov, 'x1', x);
+        rcSet(hov, 'x2', x);
+      }
       const { html, text } = this._readout(slots[i]);
       rcMorph(out, html);
-      hit.setAttribute('aria-valuenow', i);
-      hit.setAttribute('aria-valuetext', text);
+      rcSet(hit, 'aria-valuenow', i);
+      rcSet(hit, 'aria-valuetext', text);
     };
     const rest = () => {
       const hovered = slots.indexOf(this._chartHover);

@@ -823,8 +823,8 @@ function fakeChart(p) {
     const prev = on[type];
     on[type] = prev ? (ev) => (prev(ev), f(ev)) : f;
   };
-  const hit = { setAttribute: (k, v) => (attrs[k] = v), addEventListener: listen, setPointerCapture() {} };
-  const hov = { setAttribute() {}, style: {} };
+  const hit = { getAttribute: (k) => attrs[k] ?? null, setAttribute: (k, v) => (attrs[k] = v), addEventListener: listen, setPointerCapture() {} };
+  const hov = { getAttribute: () => null, setAttribute() {}, style: {} };
   const out = { innerHTML: '' };
   const svg = { getBoundingClientRect: () => ({ left: 0, width: p._curveMeta.W }), querySelector: (s) => (s === '.hit' ? hit : hov) };
   p.shadowRoot.querySelector = (s) => (s === 'svg.curve' ? svg : s === '.readout' ? out : null);
@@ -948,6 +948,18 @@ test('six consumers and six devices to a row on a wide screen, four elsewhere (#
   // Few devices: the picture keeps its size.
   p._data = { ...p._data, consumers: p._data.consumers.slice(0, 2), sub_consumers: [] };
   assert.match(drawn(), /class="flow" viewBox="0 0 680/);
+});
+
+test('today chart: the pinned moment is drawn at its place, not put back by the script', () => {
+  const p = panel();
+  const x = () => p._curve().match(/<line class="hov" x1="([\d.]+)" x2="([\d.]+)"[^>]*style="([^"]*)"/).slice(1);
+  assert.deepEqual(x(), ['0', '0', 'display: none;']);
+  const { slots, x0, x1 } = p._curveMeta;
+  p._chartPin = slots[20];
+  const [a, b, style] = x();
+  assert.equal(a, b);
+  assert.ok(Number(a) > x0 && Number(a) < x1);
+  assert.equal(style, '');
 });
 
 test('the energy counters of a machine are not in the flow (#171)', () => {
@@ -1164,7 +1176,7 @@ test('portrait flow: round dots at any width, consumer links in their own colour
   for (const m of dots) assert.equal(Number(m[2]).toFixed(2), (Number(m[3]) / 2).toFixed(2));
   // _fitPortrait sets the x radius from the measured width
   const set = [];
-  const dot = { dataset: { r: '3.0' }, setAttribute: (k, v) => set.push([k, v]) };
+  const dot = { dataset: { r: '3.0' }, getAttribute: () => set.at(-1)?.[1] ?? null, setAttribute: (k, v) => set.push([k, v]) };
   const section = { getBoundingClientRect: () => ({ width: 480 }), querySelectorAll: () => [dot] };
   p.shadowRoot.querySelector = (s) => (s === '.flow-portrait' ? section : null);
   p._fitPortrait();
