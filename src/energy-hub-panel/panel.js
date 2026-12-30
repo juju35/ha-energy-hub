@@ -137,10 +137,15 @@ export class EnergyHubPanel extends HTMLElement {
 
   async _connect(quiet = false) {
     try {
+      // Asked with the snapshot, not after it: the first drawing waits for both, or the Overview would show its detailed
+      // flow for a moment before the compact one chosen in the settings.
+      const asked = this._hass.callWS({ type: 'energy_hub/settings' });
+      asked.catch(() => {}); // Told below, once the subscription has answered
       const subPromise = this._hass.connection.subscribeMessage(
         (data) => {
           if (this.isConnected === false) return;
           this._data = data;
+          if (!this._settings) return;
           // The uses are read again with each snapshot: drawn once, when both are there.
           if (this._tab === 'usages' && this._usages && this._hass?.user?.is_admin) ehLoadUsages(this);
           else {
@@ -156,7 +161,7 @@ export class EnergyHubPanel extends HTMLElement {
         unsub?.();
         return;
       }
-      const settings = await this._hass.callWS({ type: 'energy_hub/settings' });
+      const settings = await asked;
       if (this.isConnected === false) return;
       this._settings = settings;
       this._render();

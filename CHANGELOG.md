@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.0 - 2026-12-30
+
+### Features
+- **Settings → Sources → Energy flow**: an administrator chooses the view the Overview opens on, detailed or compact, for every screen; the **−** and **+** buttons still change it on one screen (#192).
+
+### Performance
+- The panel waits for its settings before its first drawing, asked together with the figures: it is drawn once when it opens, no longer twice.
+
 ## 2.7.2 - 2026-12-30
 
 ### Fixes

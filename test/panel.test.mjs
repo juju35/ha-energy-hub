@@ -1322,6 +1322,26 @@ test('opening every offer leaves its line in place: the first ones are under it,
   assert.match(source, /\.fn-all\[open\]\+\.fn-top\{display:none\}/);
 });
 
+test('opening the panel draws the flow once, in the view of the settings, whichever answers first', async () => {
+  for (const settingsFirst of [true, false]) {
+    const p = panel('en');
+    p._data = p._settings = null;
+    const drawn = [];
+    p._render = () => p._data && drawn.push(p._compactFlow);
+    let push, answer;
+    p._hass.connection = { subscribeMessage: (cb) => ((push = cb), Promise.resolve(() => {})) };
+    p._hass.callWS = () => new Promise((done) => (answer = () => done({ ...settings, flow_view: 'compact' })));
+    const settle = () => new Promise((done) => setTimeout(done));
+    const connected = p._connect();
+    for (const step of settingsFirst ? [answer, () => push(snapshot)] : [() => push(snapshot), answer]) {
+      step();
+      await settle();
+    }
+    await connected;
+    assert.deepEqual(drawn, [true]);
+  }
+});
+
 test('default energy flow view setting controls the initial flow mode and Sources controls', () => {
   const p = panel('en');
   p._settings = { ...settings, flow_view: 'compact' };
