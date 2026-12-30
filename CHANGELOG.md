@@ -5,6 +5,9 @@
 ### Fixes
 - **Contract**: a power EDF does not sell (8 kVA…) no longer stops the integration, its sensors and its panel: the offer comparator had nothing to compare and failed (#194).
 - **Contract**: the prices given in `offers:` for your own `contract:` apply at any subscribed power, so an off-peak contract of another supplier is billed at its two prices. The warning in the log says how to give them.
+- **History**: it is written to the disk every 15 minutes, as intended. Each refresh put the write off, so it only came when Home Assistant stopped: a power cut or a crash lost what was recorded since the start.
+- **Panel**: it comes back by itself after a restart of Home Assistant, and when opened before Energy Hub is loaded, instead of staying frozen or on *Energy Hub is not loaded*.
+- **Panel**: a language file that cannot be read is asked for once a minute at most, no longer at each change of the house.
 
 ### Performance
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.

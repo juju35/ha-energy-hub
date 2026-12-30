@@ -8,7 +8,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.energy_hub import household
 from custom_components.energy_hub.const import DOMAIN
@@ -78,6 +78,20 @@ async def test_a_removal_deletes_the_history_and_the_journal(hass: HomeAssistant
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert not [k for k in hass_storage if k.startswith(DOMAIN)]
+
+
+async def test_the_history_is_written_while_home_assistant_runs(hass: HomeAssistant, hass_storage, freezer) -> None:
+    """A refresh every 30 seconds does not put the write off for ever."""
+    entry = await _entry(hass, {})
+    key = f"{DOMAIN}.history.{entry.entry_id}"
+    for _ in range(2):  # and again after a first write
+        hass_storage.pop(key, None)
+        for _ in range(35):
+            freezer.tick(30)
+            async_fire_time_changed(hass)
+            await entry.runtime_data.async_refresh()
+            await hass.async_block_till_done()
+        assert key in hass_storage
 
 
 @pytest.mark.parametrize("gone", [None, "unavailable"])

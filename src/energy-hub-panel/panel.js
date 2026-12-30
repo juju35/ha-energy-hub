@@ -45,6 +45,9 @@ function haPanelContrast(el, hass) {
   }
 }
 
+// Tries, one a second then one every 5 seconds: Home Assistant answers minutes before a large home is all loaded.
+const EH_RESTART_TRIES = 70;
+
 export class EnergyHubPanel extends HTMLElement {
   constructor() {
     super();
@@ -123,6 +126,9 @@ export class EnergyHubPanel extends HTMLElement {
     this._portraitObserver = null;
     this._unsub?.then((u) => u()).catch(() => {});
     this._unsub = null;
+    this._turn = (this._turn || 0) + 1;
+    this._connection?.removeEventListener?.('ready', this._onReady);
+    this._connection = null;
   }
 
   /** Draws the page again without interrupting what is being done on it. */
@@ -136,6 +142,14 @@ export class EnergyHubPanel extends HTMLElement {
   }
 
   async _connect(quiet = false) {
+    // Home Assistant back after a restart: the subscription is refused while Energy Hub is not loaded, and nothing
+    // would ask for it again.
+    if (this._connection !== this._hass.connection) {
+      this._onReady ??= () => this._resubscribe(EH_RESTART_TRIES);
+      this._connection?.removeEventListener?.('ready', this._onReady);
+      this._connection = this._hass.connection;
+      this._connection.addEventListener?.('ready', this._onReady);
+    }
     try {
       // Asked with the snapshot, not after it: the first drawing waits for both, or the Overview would show its detailed
       // flow for a moment before the compact one chosen in the settings.
@@ -164,12 +178,15 @@ export class EnergyHubPanel extends HTMLElement {
       const settings = await asked;
       if (this.isConnected === false) return;
       this._settings = settings;
+      this._error = null;
       this._render();
     } catch (err) {
       if (quiet) throw err;
       if (this.isConnected === false) return;
       this._error = err?.message || String(err);
       this._render();
+      // Opened while Home Assistant starts
+      if (['not_loaded', 'unknown_command'].includes(err?.code)) this._resubscribe(EH_RESTART_TRIES);
     }
   }
 
@@ -182,22 +199,26 @@ export class EnergyHubPanel extends HTMLElement {
       .filter((id) => !states[id]);
   }
 
-  async _resubscribe() {
+  /** Subscribes again, until Energy Hub answers: after a setting that reloads it, or a restart of Home Assistant. */
+  async _resubscribe(tries = 15) {
+    this._turn = (this._turn || 0) + 1;
+    const turn = this._turn;
     this._unsub?.then((u) => u()).catch(() => {});
     this._unsub = null;
-    // The reload takes a moment: retry until the new coordinator answers (about 15 s at most).
-    for (let i = 0; i < 15; i += 1) {
-      await new Promise((r) => setTimeout(r, 1000));
-      if (this.isConnected === false) return;
+    for (let i = 0; i < tries; i += 1) {
+      await new Promise((r) => setTimeout(r, i < 15 ? 1000 : 5000));
+      // Left, or asked again meanwhile
+      if (this.isConnected === false || turn !== this._turn) return;
       try {
         await this._connect(true);
         return;
       } catch (_err) {
+        if (turn !== this._turn) return;
         this._unsub = null;
       }
     }
     if (this.isConnected === false) return;
-    this._error = 'Energy Hub did not come back after the reload';
+    this._error ||= 'Energy Hub did not come back after the reload';
     this._render();
   }
 
@@ -212,6 +233,8 @@ export class EnergyHubPanel extends HTMLElement {
   async _loadLang() {
     const lang = this._lang;
     if (lang === 'en' || EH_I18N[lang] || this._loading === lang) return;
+    // Not found, or offline: asked again in a minute, not at each change of the house.
+    if (this._langFailed?.lang === lang && Date.now() - this._langFailed.at < 60000) return;
     this._loading = lang;
     try {
       const res = await fetch(`/energy_hub_static/i18n/${lang}.json?v=${ENERGY_HUB_PANEL_VERSION}`);
@@ -222,6 +245,7 @@ export class EnergyHubPanel extends HTMLElement {
     } catch (_err) {
       // English stays
     }
+    if (!EH_I18N[lang]) this._langFailed = { lang, at: Date.now() };
     this._loading = null;
   }
 

@@ -284,6 +284,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._older_lock = asyncio.Lock()
         # Set at unload: a rebuild finishing afterwards must not save over the reloaded entry's history.
         self.closed = False
+        # A save asked again would only be put off: with a refresh every 30 seconds, it would never come.
+        self._save_pending = False
 
     @property
     def demo(self) -> bool:
@@ -481,11 +483,13 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_save(self) -> None:
         if not self.demo:
+            self._save_pending = False
             await self.store.async_save(self.history.to_json())
             await self.tracker.async_save()
 
     @callback
     def _data_to_save(self) -> dict[str, Any]:
+        self._save_pending = False
         return self.history.to_json()
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -513,7 +517,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if not self.demo:
                 self.tracker.tick(now.timestamp())
                 await self.sharing.async_update(now.timestamp(), reading)
-        if not self.demo and not self.closed:
+        if not self.demo and not self.closed and not self._save_pending:
+            self._save_pending = True
             self.store.async_delay_save(self._data_to_save, SAVE_DELAY)
         daily_updates: dict[str, Any] = {}
         snapshot = await self.hass.async_add_executor_job(

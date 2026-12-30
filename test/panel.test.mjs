@@ -1345,6 +1345,63 @@ test('opening the panel draws the flow once, in the view of the settings, whiche
   }
 });
 
+test('the panel comes back once Energy Hub is loaded, after a restart or an early opening', async () => {
+  const wait = context.setTimeout;
+  context.setTimeout = (run) => wait(run, 0);
+  try {
+    const p = panel('en');
+    p._render = () => {};
+    let loaded = false;
+    let ready;
+    let removed = 0;
+    let push;
+    const refused = () => Promise.reject(Object.assign(new Error('Energy Hub is not loaded'), { code: 'not_loaded' }));
+    p._hass.connection = {
+      addEventListener: (_type, run) => (ready = run),
+      removeEventListener: () => removed++,
+      subscribeMessage: (cb) => (loaded ? ((push = cb), Promise.resolve(() => {})) : refused()),
+    };
+    p._hass.callWS = () => (loaded ? Promise.resolve(settings) : refused());
+    const settle = () => new Promise((done) => wait(done, 30));
+    await p._connect();
+    assert.equal(p._error, 'Energy Hub is not loaded');
+    loaded = true;
+    await settle();
+    assert.equal(p._error, null);
+    assert.ok(push);
+    // Home Assistant restarts: refused at first, then taken again
+    loaded = false;
+    push = null;
+    ready();
+    await new Promise((done) => wait(done, 5));
+    loaded = true;
+    await settle();
+    assert.ok(push);
+    assert.equal(p._error, null);
+    p.disconnectedCallback();
+    assert.equal(removed, 1);
+  } finally {
+    context.setTimeout = wait;
+  }
+});
+
+test('a language file that cannot be read is not asked for at each change of the house', async () => {
+  const p = panel('xx');
+  let asked = 0;
+  context.fetch = () => (asked++, Promise.resolve({ ok: false }));
+  E.EH_LANGS.push('xx');
+  try {
+    for (let i = 0; i < 5; i++) await p._loadLang();
+    assert.equal(asked, 1);
+    p._langFailed.at -= 60001;
+    await p._loadLang();
+    assert.equal(asked, 2);
+  } finally {
+    E.EH_LANGS.pop();
+    delete context.fetch;
+  }
+});
+
 test('default energy flow view setting controls the initial flow mode and Sources controls', () => {
   const p = panel('en');
   p._settings = { ...settings, flow_view: 'compact' };
