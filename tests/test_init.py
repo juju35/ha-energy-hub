@@ -260,6 +260,22 @@ async def test_websocket_set_phone_header_keeps_running(hass: HomeAssistant, has
     assert (await client.receive_json())["success"] is False
 
 
+async def test_websocket_set_flow_view_keeps_running(hass: HomeAssistant, hass_ws_client) -> None:
+    entry = await _setup_demo(hass)
+    coordinator = entry.runtime_data
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "energy_hub/settings"})
+    assert (await client.receive_json())["result"]["flow_view"] == "detailed"
+    await client.send_json_auto_id({"type": "energy_hub/set_flow_view", "flow_view": "compact"})
+    assert (await client.receive_json())["result"] == {"flow_view": "compact"}
+    await hass.async_block_till_done()
+    assert entry.runtime_data is coordinator
+    await client.send_json_auto_id({"type": "energy_hub/settings"})
+    assert (await client.receive_json())["result"]["flow_view"] == "compact"
+    await client.send_json_auto_id({"type": "energy_hub/set_flow_view", "flow_view": "house"})
+    assert (await client.receive_json())["success"] is False
+
+
 async def test_panel_modules_and_automatic_reset(hass: HomeAssistant, hass_ws_client) -> None:
     entry = await _setup_demo(hass)
     coordinator = entry.runtime_data

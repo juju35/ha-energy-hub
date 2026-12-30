@@ -12,6 +12,8 @@ CONF_DEMO: Final = "demo"
 CONF_SHOW_PANEL: Final = "show_panel"
 # The panel's header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
 CONF_PHONE_HEADER: Final = "phone_header"
+# The Overview's flow card by default: "detailed" or "compact" (illustrated house with devices)
+CONF_FLOW_VIEW: Final = "flow_view"
 CONF_PANEL_MODULES: Final = "panel_modules"
 # The journal of what the energy was used for: off until an administrator turns it on.
 CONF_USAGES: Final = "usages"
@@ -29,6 +31,7 @@ PANEL_MODULES: Final = (
     "usages",
 )
 PHONE_HEADERS: Final = ("normal", "tall")
+FLOW_VIEWS: Final = ("detailed", "compact")
 
 # YAML keys
 CONF_PLANES: Final = "planes"

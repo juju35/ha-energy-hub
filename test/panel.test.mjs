@@ -1321,3 +1321,24 @@ test('opening every offer leaves its line in place: the first ones are under it,
   assert.ok(all > 0 && first > box.indexOf('</details>', all));
   assert.match(source, /\.fn-all\[open\]\+\.fn-top\{display:none\}/);
 });
+
+test('default energy flow view setting controls the initial flow mode and Sources controls', () => {
+  const p = panel('en');
+  p._settings = { ...settings, flow_view: 'compact' };
+  const compact = p._overview();
+  assert.match(compact, /class="ui-flow"/);
+  assert.match(compact, /class="ui-house"/);
+  assert.doesNotMatch(compact, /ov-detailed/);
+  assert.match(compact, /data-ui-mode title="Detailed flow"/);
+  p._uiCompact = false;
+  const detailed = p._overview();
+  assert.match(detailed, /ov-detailed/);
+  assert.match(detailed, /data-ui-mode title="Compact view"/);
+  const viewer = p._setSources();
+  assert.match(viewer, /data-flow-view="compact" aria-pressed="true" disabled/);
+  assert.match(viewer, /data-flow-view="detailed" aria-pressed="false" disabled/);
+  p._hass = { ...p._hass, user: { is_admin: true } };
+  const admin = p._setSources();
+  assert.match(admin, /data-flow-view="compact" aria-pressed="true">Compact view</);
+  assert.match(admin, /data-flow-view="detailed" aria-pressed="false">Detailed flow</);
+});

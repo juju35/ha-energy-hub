@@ -1003,6 +1003,10 @@ test('the flow without solar: a link per consumer in its colour, and the compact
   const cards = wide.match(/class="node cnode"/g).length;
   assert.ok(cards > 1);
   assert.equal(new Set([...wide.matchAll(/d="(M\d+ 72 C[^"]+ 108)"/g)].map((m) => m[1])).size, cards);
+  p._settings = { ...p._settings, flow_view: 'compact' };
+  const fromSetting = render(p, 'overview');
+  assert.match(fromSetting, /class="ui-flow no-pv"/);
+  assert.match(fromSetting, /class="ui-house"/);
   p._uiCompact = true;
   const compact = render(p, 'overview');
   assert.match(compact, /class="ui-flow no-pv"/);
