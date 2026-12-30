@@ -304,7 +304,7 @@ def offers(
     contract: str | None = None,
 ) -> list[Offer]:
     """Every offer available at ``kva`` (an offer starting above it is left out), with the user's overrides: a key
-    of ``OFFERS`` gets its subscription / prices replaced, and is listed at any power once the user gave one of them (the
+    of ``OFFERS`` gets its subscription / prices replaced, and is listed at any power once the user gave one (the
     embedded prices complete them, the subscription may stay unknown). Any other key is a custom offer of one of the
     kinds, left out when a price is missing. An offer no longer sold is listed for the home whose ``contract`` it is
     only."""
