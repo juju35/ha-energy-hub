@@ -539,7 +539,12 @@ def comparator(history: History, cfg: HubConfig, inst: Installation, today: date
     }
     if len(days) < COMPARATOR_MIN_DAYS:
         return base
-    result, scale = tariffs.compare(days, offer_list(cfg, inst), colors)
+    listed = offer_list(cfg, inst)
+    mine = next((o for o in listed if o.key == c["contract"]), None)
+    # Nothing to compare: a power EDF does not sell (#194), or a contract whose subscription is not known.
+    if len(listed) < 2 or (mine and mine.subscription is None):
+        return base
+    result, scale = tariffs.compare(days, listed, colors)
     current = next((r for r in result if r.key == c["contract"]), None)
     kwh = sum(sum(slots) for _, slots in days) * scale
     base.update(

@@ -366,7 +366,7 @@ energy_hub:
       subscription: 257.04
       price_kwh: 0.1056           # the bill's price
       kwh_per_m3: 11.2            # the factor on the bill (11.2 by default)
-    offers:                       # change the built-in prices, or add an offer to compare
+    offers:                       # change the built-in prices (needed for a kva EDF does not sell, such as 8), or add an offer to compare
       zen_weekend:
         prices: {week: 0.2285, weekend: 0.1710}
       my_supplier:

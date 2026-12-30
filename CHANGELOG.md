@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.8.1 - 2026-12-30
+
+### Fixes
+- **Contract**: a power EDF does not sell (8 kVA…) no longer stops the integration, its sensors and its panel: the offer comparator had nothing to compare and failed (#194).
+- **Contract**: the prices given in `offers:` for your own `contract:` apply at any subscribed power, so an off-peak contract of another supplier is billed at its two prices. The warning in the log says how to give them.
 
 ### Performance
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.

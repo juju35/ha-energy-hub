@@ -164,10 +164,30 @@ energy_hub:
     offpeak: "22:00-06:00" # your off-peak hours
 ```
 
-With another supplier, give a flat price instead: `tariff: import: 0.21`. The costs then use that price, without off-peak hours. Its subscription goes in [Electricity contracts](#electricity-contracts).
+With another supplier and a single price, give a flat price instead: `tariff: import: 0.21`. The costs then use that price, without off-peak hours. Its subscription goes in [Electricity contracts](#electricity-contracts).
+
+With another supplier and off-peak hours, keep `contract: hphc` and give your own prices under `offers:`. They work at any subscribed power, also one EDF does not sell, such as 8 kVA.
+
+> [!EXAMPLE]
+> Your supplier bills 8 kVA at €0.2142 in peak hours and €0.1589 from 22:38 to 6:38:
+>
+> ```yaml
+> energy_hub:
+>   tariff:
+>     contract: hphc
+>     kva: 8
+>     offpeak: "22:38-06:38"
+>     offers:
+>       hphc:
+>         name: My supplier
+>         subscription: 220      # per year, from your bill
+>         prices: {hp: 0.2142, hc: 0.1589}
+> ```
+>
+> Without `subscription:`, the kWh are priced the same, but the base price is missing from the costs. EDF's own offers do not exist at 8 kVA: add the offers you want to compare under `offers:` too, or the comparator stays hidden.
 
 - **Tempo**: install [RTE Tempo](https://github.com/hekmon/rtetempo) or [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) for the colour of today and tomorrow.
-- **EJP**: write `contract: ejp` and your `kva:` (9, 12, 15, 18 or 36; with another one, the flat price is used). No integration is detected for the EJP days: give the entities that tell whether today and tomorrow are EJP days, as shown below.
+- **EJP**: write `contract: ejp` and your `kva:` (9, 12, 15, 18 or 36; with another one, the flat price is used unless you give your prices under `offers:`). No integration is detected for the EJP days: give the entities that tell whether today and tomorrow are EJP days, as shown below.
 - **EcoWatt**: [My EcoWatt by RTE](https://github.com/kamaradclimber/rte-ecowatt), [EcoWatt](https://github.com/adetante/ha-ecowatt) and MyElectricalData are detected. Another source: `entities: ecowatt:`, one entity per day, today first.
 - **Water and gas**: add the meters to the Energy dashboard, or choose them in **Settings → Sources → Entities** (Water meter, Gas meter). See [Water and gas](#water-and-gas) for their prices.
 - **What uses electricity**: add your measured appliances to the Energy dashboard as **individual devices**. The more are measured, the smaller the *Rest of the home*.

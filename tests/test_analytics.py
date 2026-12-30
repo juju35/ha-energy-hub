@@ -298,6 +298,19 @@ def test_offers_by_power_and_overrides():
     assert "odd" not in by_key and "short" not in by_key
 
 
+def test_own_prices_apply_at_a_power_edf_does_not_sell():
+    from custom_components.energy_hub.analytics.tariffs import offers
+
+    assert offers(8) == []
+    (mine,) = offers(8, overrides={"hphc": {"prices": {"hp": 0.21, "hc": 0.15}}})
+    assert (mine.key, mine.prices, mine.subscription) == ("hphc", {"hp": 0.21, "hc": 0.15}, None)
+    (mine,) = offers(8, overrides={"hphc": {"subscription": 220, "prices": {"hc": 0.15}}})
+    assert (mine.prices, mine.subscription) == ({"hp": 0.2142, "hc": 0.15}, 220)
+    # Nothing given, or a price that nothing completes: left out.
+    assert offers(8, overrides={"hphc": {"name": "Mine", "prices": {}}}) == []
+    assert offers(8, overrides={"ejp": {"prices": {"normal": 0.17}}}, contract="ejp") == []
+
+
 def test_compare_ranks_offers_and_scales_to_a_year():
     from custom_components.energy_hub.analytics.tariffs import compare, offers
 

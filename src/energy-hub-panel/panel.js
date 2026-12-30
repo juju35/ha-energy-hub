@@ -1566,7 +1566,8 @@ export class EnergyHubPanel extends HTMLElement {
 
   _comparator() {
     const C = this._data.finances.comparator;
-    if (!C) return '';
+    // Enough days and no offer: nothing to compare at that power.
+    if (!C || (!C.offers.length && C.days >= C.needed)) return '';
     if (!C.offers.length) return this._box(this._t('comparator'), '', `<div class="hint">${ehEsc(this._t('comparator_learning', { n: C.needed, d: C.days }))}</div>`);
     const bestOffer = C.offers.find((r) => r.key === C.best);
     const verdict = !C.current ? this._t('no_contract') : C.best === C.current ? this._t('best_is_current') : this._t('best_saving', { name: bestOffer.name, v: this._eur(C.saving, 0) });
@@ -2192,7 +2193,7 @@ export class EnergyHubPanel extends HTMLElement {
     const F = d.finances;
     const row = (label, value) => `<tr><td>${ehEsc(label)}</td><td>${value}</td></tr>`;
     const C = F.comparator || {};
-    const offerName = (C.offers || []).find((r) => r.key === C.contract)?.name || C.contract;
+    const offerName = (C.offers || []).find((r) => r.key === C.contract)?.name || d.home?.offer?.name || C.contract;
     const assumed = (flag) => (flag ? ` <span class="pill small">${ehEsc(this._t('assumed'))}</span>` : '');
     const ent = (role) => (d.roles?.[role] ? `<code>${ehEsc(d.roles[role])}</code>` : '–');
     // A price held by an entity comes with each snapshot: the settings are only read once (#151).

@@ -304,26 +304,30 @@ def offers(
     contract: str | None = None,
 ) -> list[Offer]:
     """Every offer available at ``kva`` (an offer starting above it is left out), with the user's overrides: a key
-    of ``OFFERS`` gets its subscription / prices replaced, any other key is a custom offer of one of the kinds, left
-    out when a price is missing. An offer no longer sold is listed for the home whose ``contract`` it is only."""
+    of ``OFFERS`` gets its subscription / prices replaced, and is listed at any power once the user gave one of them (the
+    embedded prices complete them, the subscription may stay unknown). Any other key is a custom offer of one of the
+    kinds, left out when a price is missing. An offer no longer sold is listed for the home whose ``contract`` it is
+    only."""
     overrides = overrides or {}
     out = []
     for key, spec in OFFERS.items():
         if spec.get("closed") and key != contract:
             continue
-        prices = _by_kva(spec["prices"], kva)
-        sub = spec["subscription"].get(kva)
-        if prices is None or sub is None:
-            continue
         o = overrides.get(key, {})
+        own = o.get("prices") or {}
+        prices = {**(_by_kva(spec["prices"], kva) or {}), **own}
+        sub = o.get("subscription", spec["subscription"].get(kva))
+        # EDF does not sell every power (8 kVA…): another supplier's prices are needed there.
+        if (sub is None and not own) or any(p not in prices for p in PRICE_KEYS[spec["kind"]]):
+            continue
         out.append(
             Offer(
                 key,
                 o.get("name", spec["name"]),
                 spec["kind"],
                 spec["regulated"],
-                o.get("subscription", sub),
-                {**prices, **o.get("prices", {})},
+                sub,
+                prices,
                 offpeak,
                 custom=bool(o),
             )

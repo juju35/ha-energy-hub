@@ -212,6 +212,9 @@ test('offer comparator, contract and production reference', () => {
   const data = structuredClone(snapshot);
   data.finances.comparator = { ...data.finances.comparator, offers: [], days: 3 };
   assert.match(panel('en', data)._comparator(), /needs 14 days of grid readings \(3 so far\)/);
+  // Enough days but no offer at that power (8 kVA, #194): nothing to compare.
+  data.finances.comparator = { ...data.finances.comparator, days: 30 };
+  assert.equal(panel('en', data)._comparator(), '');
   data.finances.comparator = { ...snapshot.finances.comparator, current: null, grid_stale: true, scale: 2, colors: 100 };
   const unknown = panel('en', data)._comparator();
   assert.match(unknown, /Contract unknown/);

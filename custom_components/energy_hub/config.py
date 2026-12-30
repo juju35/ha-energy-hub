@@ -779,9 +779,17 @@ def _check_contracts(contracts: dict[str, Any], consumers: dict[str, dict[str, A
 def _check_tariff(tariff: dict[str, Any]) -> None:
     """Say in the log what the tariff block asks for and will not get."""
     contract, kva = tariff.get("contract"), tariff.get("kva")
-    if contract and kva and contract not in {o.key for o in tariff_offers(kva, contract=contract)}:
+    if (
+        contract
+        and kva
+        and contract not in {o.key for o in tariff_offers(kva, overrides=tariff.get("offers"), contract=contract)}
+    ):
         _LOGGER.warning(
-            "Energy Hub: no %s price at %s kVA, the flat price (tariff: import:) is used instead", contract, kva
+            "Energy Hub: no %s price at %s kVA, the flat price (tariff: import:) is used instead; "
+            "give your supplier's prices with tariff: offers: %s: prices:",
+            contract,
+            kva,
+            contract,
         )
     for key, offer in (tariff.get("offers") or {}).items():
         if missing := missing_prices(key, offer):

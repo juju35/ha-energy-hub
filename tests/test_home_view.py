@@ -316,10 +316,23 @@ def test_day_kind_announced_the_day_before_holds_after_midnight():
     assert [(b["start"], b["off"]) for b in tariff["bands"]] == [(0, True), (60, True), (420, False)]
 
 
+def test_snapshot_at_a_power_edf_does_not_sell():
+    """The whole snapshot is built at 8 kVA, with and without the prices of the supplier (#194)."""
+    history = History()
+    last = _run(history, NOW - timedelta(days=16), NOW, lambda _t: 1.0)
+    for offers in ({}, {"hphc": {"prices": {"hp": 0.21, "hc": 0.15}}}):
+        cfg = parse({"tariff": {"import": 0.21, "contract": "hphc", "kva": 8, "offers": offers}})
+        snap = build_snapshot(history, _home(), cfg, last, NOW)
+        assert snap["finances"]["comparator"]["days"] >= 14
+        assert (snap["home"]["offer"] or {}).get("key") == ("hphc" if offers else None)
+
+
 def test_tariff_warnings(caplog):
     parse({"tariff": {"contract": "ejp", "kva": 6}})
-    assert "no ejp price at 6 kVA" in caplog.text
+    assert "no ejp price at 6 kVA" in caplog.text and "tariff: offers: ejp: prices:" in caplog.text
     caplog.clear()
+    parse({"tariff": {"contract": "hphc", "kva": 8, "offers": {"hphc": {"prices": {"hp": 0.21, "hc": 0.15}}}}})
+    assert not caplog.text
     parse({"tariff": {"offers": {"mine": {"kind": "ejp", "prices": {"normal": 0.17}}, "base": {"prices": {}}}}})
     assert "offer mine left out of the comparison, prices missing: peak" in caplog.text
     caplog.clear()

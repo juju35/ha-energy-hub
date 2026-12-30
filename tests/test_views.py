@@ -139,6 +139,28 @@ def test_yaml_contract_wins_and_cache_holds_a_day():
     assert views.contract_offer(_cfg(), Installation()) is None
 
 
+def test_comparator_at_a_power_edf_does_not_sell():
+    """8 kVA (#194): no offer of the grid, and the user's own prices."""
+    h = _history({i: {"imp48": [0.2] * 48} for i in range(1, 31)})
+    tariff = {"contract": "hphc", "kva": 8, "offpeak": "22:38-06:38"}
+    own = {"prices": {"hp": 0.2142, "hc": 0.1589}}
+    other = {"kind": "base", "subscription": 200, "prices": {"base": 0.15}}
+
+    def compared(**offers):
+        cfg = _cfg(**tariff, offers=offers)
+        return views.contract_offer(cfg, Installation()), views.comparator(h, cfg, Installation(), TODAY)
+
+    offer, c = compared()
+    assert offer is None and c["offers"] == [] and c["days"] == 30
+    offer, c = compared(hphc=own)
+    assert offer.slot_price(TODAY, 23 * 60) == 0.1589 and offer.slot_price(TODAY, 12 * 60) == 0.2142
+    assert c["offers"] == []
+    # Without its subscription, the contract cannot be ranked against the others.
+    assert compared(hphc=own, other=other)[1]["offers"] == []
+    c = compared(hphc={**own, "subscription": 220}, other=other)[1]
+    assert (c["current"], c["best"]) == ("hphc", "other") and c["saving"] > 0
+
+
 def test_ejp_is_compared_for_the_homes_that_still_have_it():
     h = _history({i: {"imp48": [0.2] * 48} for i in range(1, 31)})
     c = views.comparator(h, _cfg(contract="ejp"), Installation(), TODAY)
