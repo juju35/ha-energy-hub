@@ -94,6 +94,9 @@ def run(
     chosen = next((o for o in views.offer_list(cfg, inst) if o.key == offer_key), current)
     if base["days"] < MIN_DAYS or current is None or chosen is None:
         return {**base, "result": None}
+    if chosen.key != current.key and None in (chosen.subscription, current.subscription):
+        # A base price known on one side only would pass for a gain: the kWh alone are compared.
+        current, chosen = (replace(o, subscription=None) for o in (current, chosen))
     year = whole_year(_days(history, base["solar"], today), today)
     colors = {k: d["color"] for k, d in history.days.items() if d.get("color")}
     replay = partial(simulate, year, colors=colors, export_price=cfg.export_price)

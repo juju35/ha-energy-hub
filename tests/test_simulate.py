@@ -247,6 +247,24 @@ async def test_the_simulator_answers_the_panel(hass, hass_ws_client) -> None:
     assert not (await ask(kwp=99))["success"]
 
 
+async def test_a_missing_base_price_is_not_a_gain(hass, hass_ws_client) -> None:
+    """The prices of a supplier without its subscription (#194), against an offer that has one."""
+    hass.states.async_set("sensor.grid", "500", {"unit_of_measurement": "W"})
+    offers = {
+        "hphc": {"prices": {"hp": 0.2, "hc": 0.2}},
+        "other": {"kind": "base", "subscription": 240, "prices": {"base": 0.2}},
+    }
+    tariff = {"contract": "hphc", "kva": 8, "offers": offers}
+    entry = await _setup(hass, {"entities": {"grid_power": "sensor.grid"}, "tariff": tariff})
+    today = dt_util.now().date()
+    for n in range(1, 60):
+        entry.runtime_data.history.day(today - timedelta(days=n)).update({"import": 9.6, "imp48": [0.2] * 48})
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "energy_hub/simulate", "offer": "other"})
+    result = (await client.receive_json())["result"]["result"]
+    assert result["saving"] == 0 and result["before"] == result["after"] == pytest.approx(9.6 * 365 * 0.2, abs=1)
+
+
 def test_what_was_sold_is_kept_by_half_hour():
     history = History()
     at = datetime(2026, 7, 1, 12, 0, tzinfo=UTC)

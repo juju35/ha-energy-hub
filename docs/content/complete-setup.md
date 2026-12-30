@@ -184,7 +184,7 @@ With another supplier and off-peak hours, keep `contract: hphc` and give your ow
 >         prices: {hp: 0.2142, hc: 0.1589}
 > ```
 >
-> Without `subscription:`, the kWh are priced the same, but the base price is missing from the costs. EDF's own offers do not exist at 8 kVA: add the offers you want to compare under `offers:` too, or the comparator stays hidden.
+> Without `subscription:`, the kWh are priced the same, but the base price is missing from the costs, and the simulator compares the kWh only. EDF's own offers do not exist at 8 kVA: add the offers you want to compare under `offers:` too, or the comparator stays hidden.
 
 - **Tempo**: install [RTE Tempo](https://github.com/hekmon/rtetempo) or [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) for the colour of today and tomorrow.
 - **EJP**: write `contract: ejp` and your `kva:` (9, 12, 15, 18 or 36; with another one, the flat price is used unless you give your prices under `offers:`). No integration is detected for the EJP days: give the entities that tell whether today and tomorrow are EJP days, as shown below.
