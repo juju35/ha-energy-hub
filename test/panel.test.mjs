@@ -1423,12 +1423,14 @@ test('default energy flow view setting controls the initial flow mode and Source
   assert.match(admin, /data-flow-view="detailed" aria-pressed="false">Detailed flow</);
 });
 
-test('overview machines card hides devices strictly at zero consumption', () => {
+test('overview machines card hides devices that display zero consumption', () => {
   const consumers = [
     { key: 'a', name: 'Water heater', kind: 'water_heater', kwh: 2.4, kw: 0 },
-    { key: 'b', name: 'Washer', kind: 'other', kwh: 0, kw: 0.015 },
+    { key: 'b', name: 'Washer', kind: 'other', kwh: 0, kw: 0.001 },
+    { key: 'e', name: 'Fridge', kind: 'other', kwh: 0.05, kw: 0 },
     { key: 'c', name: 'Dryer', kind: 'other', kwh: 0, kw: 0 },
     { key: 'd', name: 'Oven', kind: 'other', kwh: 0, kw: null },
+    { key: 'f', name: 'Standby AC', kind: 'other', kwh: 0.01, kw: 0.0004 },
   ];
   const p = panel('en', { ...snapshot, consumers });
   const html = p._overview();
@@ -1436,13 +1438,15 @@ test('overview machines card hides devices strictly at zero consumption', () => 
   assert.ok(box);
   assert.match(box, /Water heater/);
   assert.match(box, /Washer/);
+  assert.match(box, /Fridge/);
   assert.doesNotMatch(box, /Dryer/);
   assert.doesNotMatch(box, /Oven/);
+  assert.doesNotMatch(box, /Standby AC/);
 
   const idle = panel('en', {
     ...snapshot,
     consumers: [
-      { key: 'c', name: 'Dryer', kind: 'other', kwh: 0, kw: 0 },
+      { key: 'c', name: 'Dryer', kind: 'other', kwh: 0.02, kw: 0 },
       { key: 'd', name: 'Oven', kind: 'other', kwh: 0, kw: null },
     ],
   });

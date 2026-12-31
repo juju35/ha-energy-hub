@@ -366,7 +366,7 @@ export function ehCompactFlow(p, { L, fleet, pvHome, pvBattery, homeBattery, gri
 
 export function ehDeviceList(p) {
   const list = p._consumers()
-    .filter((c) => (c.kwh || 0) > 0 || (c.kw || 0) > 0)
+    .filter((c) => Math.round((c.kwh || 0) * 10) > 0 || Math.round((c.kw || 0) * 1000) > 0)
     .sort((a, b) => (b.kwh ?? 0) - (a.kwh ?? 0));
   if (!list.length) return '';
   const max = Math.max(.001, ...list.map(c => c.kwh || 0));
