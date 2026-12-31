@@ -62,6 +62,7 @@
   "discharging": "Descargando",
   "full": "Llena",
   "energy_flow": "Flujo de energía",
+  "live_refresh": "Actualización en directo",
   "of_peak": "{v} del pico",
   "solar_share": "{v} solar",
   "full_at": "llena a las {v}",

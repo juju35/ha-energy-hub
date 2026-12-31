@@ -62,6 +62,7 @@
   "discharging": "Aflader",
   "full": "Fuld",
   "energy_flow": "Energiflow",
+  "live_refresh": "Live-opdatering",
   "of_peak": "{v} af toppen",
   "solar_share": "{v} sol",
   "full_at": "fuld kl. {v}",

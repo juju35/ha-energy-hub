@@ -62,6 +62,7 @@
   "discharging": "Kisütés",
   "full": "Tele",
   "energy_flow": "Energiaáramlás",
+  "live_refresh": "Élő frissítés",
   "of_peak": "a csúcs {v}-a",
   "solar_share": "{v} napenergia",
   "full_at": "tele {v}-kor",

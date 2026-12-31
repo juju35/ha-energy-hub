@@ -36,6 +36,7 @@ from .const import (
     CONF_FLOW_VIEW,
     CONF_HOUSEHOLD,
     CONF_IGNORE,
+    CONF_LIVE_REFRESH,
     CONF_MUTE_ALERTS,
     CONF_PANEL_MODULES,
     CONF_PANELS,
@@ -47,6 +48,7 @@ from .const import (
     DOMAIN,
     FLOW_VIEWS,
     FRONTEND_URL,
+    LIVE_REFRESH_SECONDS,
     PANEL_FILENAME,
     PANEL_ICON,
     PANEL_ICON_HOME,
@@ -54,6 +56,7 @@ from .const import (
     PANEL_TITLE,
     PANEL_URL_PATH,
     PHONE_HEADERS,
+    UPDATE_SECONDS,
     VERSION,
 )
 from .coordinator import EnergyHubConfigEntry, EnergyHubCoordinator, history_store
@@ -94,6 +97,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket_api.async_register_command(hass, ws_set_entities)
     websocket_api.async_register_command(hass, ws_set_phone_header)
     websocket_api.async_register_command(hass, ws_set_flow_view)
+    websocket_api.async_register_command(hass, ws_set_live_refresh)
     websocket_api.async_register_command(hass, ws_set_panel_modules)
     websocket_api.async_register_command(hass, ws_set_installation)
     websocket_api.async_register_command(hass, ws_set_household)
@@ -123,6 +127,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) ->
     cfg = parse(hass.data.get(DATA_YAML), dict(entry.options))
     coordinator = EnergyHubCoordinator(hass, entry, cfg)
     entry.async_on_unload(coordinator.tracker.stop)
+    entry.async_on_unload(coordinator.stop_live)
     await coordinator.async_setup()
     await coordinator.async_config_entry_first_refresh()
     coordinator.applied_options = _applied(entry)
@@ -143,6 +148,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -
     entry.runtime_data.closed = True
     await entry.runtime_data.async_shutdown()
     entry.runtime_data.tracker.stop()
+    entry.runtime_data.stop_live()
     if entry.disabled_by:
         # A mere reload (a setting saved) lets them run: they are followed again right after.
         await entry.runtime_data.sharing.async_stop()
@@ -163,7 +169,14 @@ async def async_remove_entry(hass: HomeAssistant, entry: EnergyHubConfigEntry) -
 
 
 # What is followed as it changes, without a reload.
-LIVE_OPTIONS = (CONF_PHONE_HEADER, CONF_FLOW_VIEW, CONF_PANEL_MODULES, CONF_USAGES, CONF_MUTE_ALERTS)
+LIVE_OPTIONS = (
+    CONF_PHONE_HEADER,
+    CONF_FLOW_VIEW,
+    CONF_LIVE_REFRESH,
+    CONF_PANEL_MODULES,
+    CONF_USAGES,
+    CONF_MUTE_ALERTS,
+)
 
 
 def _applied(entry: EnergyHubConfigEntry) -> dict[str, Any]:
@@ -270,25 +283,34 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         return
     _check_read(connection, coordinator)
     stop: Callable[[], None] | None = None
+    stop_live: Callable[[], None] | None = None
 
     @callback
     def unfollow() -> None:
-        nonlocal stop
+        nonlocal stop, stop_live
         if stop:
             stop()
             stop = None
+        if stop_live:
+            stop_live()
+            stop_live = None
 
     @callback
     def follow(followed: EnergyHubCoordinator) -> None:
-        nonlocal stop
+        nonlocal stop, stop_live
 
         @callback
         def forward() -> None:
             if followed.data is not None:
                 connection.send_message(websocket_api.event_message(msg["id"], followed.data))
 
+        @callback
+        def forward_live(patch: dict[str, Any]) -> None:
+            connection.send_message(websocket_api.event_message(msg["id"], patch))
+
         unfollow()
         stop = followed.async_add_listener(forward)
+        stop_live = followed.async_add_live_listener(forward_live)
         forward()
 
     @callback
@@ -339,6 +361,7 @@ def ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         ),
         CONF_PHONE_HEADER: coordinator.config_entry.options.get(CONF_PHONE_HEADER, "normal"),
         CONF_FLOW_VIEW: coordinator.config_entry.options.get(CONF_FLOW_VIEW, "detailed"),
+        CONF_LIVE_REFRESH: coordinator.config_entry.options.get(CONF_LIVE_REFRESH, UPDATE_SECONDS),
     }
     if not connection.user.is_admin:
         for secret_key in (
@@ -389,6 +412,26 @@ def ws_set_phone_header(hass: HomeAssistant, connection: websocket_api.ActiveCon
 def ws_set_flow_view(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Save the Overview's default energy flow view; the integration keeps running."""
     _ws_set_live_option(hass, connection, msg, CONF_FLOW_VIEW)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "energy_hub/set_live_refresh",
+        vol.Required(CONF_LIVE_REFRESH): vol.In(LIVE_REFRESH_SECONDS),
+    }
+)
+@callback
+def ws_set_live_refresh(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Save the panel's live refresh interval; the integration keeps running."""
+    entries = _loaded_entries(hass)
+    if not entries:
+        connection.send_error(msg["id"], "not_loaded", "Energy Hub is not loaded")
+        return
+    seconds = msg[CONF_LIVE_REFRESH]
+    hass.config_entries.async_update_entry(entries[0], options={**entries[0].options, CONF_LIVE_REFRESH: seconds})
+    entries[0].runtime_data.set_live_refresh(seconds)
+    connection.send_result(msg["id"], {CONF_LIVE_REFRESH: seconds})
 
 
 @websocket_api.require_admin

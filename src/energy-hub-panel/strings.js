@@ -32,6 +32,7 @@ export const EH_I18N = {
     discharging: 'Discharging',
     full: 'Full',
     energy_flow: 'Energy flow',
+    live_refresh: 'Live refresh',
     of_peak: '{v} of peak',
     solar_share: '{v} solar',
     full_at: 'full at {v}',

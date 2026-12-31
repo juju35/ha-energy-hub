@@ -47,7 +47,7 @@ const ehOfKva = (p, H) => (ehNoContract(H) ? '' : p._t('hv.of_kva', { v: H.kva }
 const ehBar = (name, value, share, colour, extra = '') => `<div class="barrow hbar"><span>${ehEsc(name)}</span><div class="meter"><div style="width:${Math.max(Math.min(share, 1) * 100, 0.5).toFixed(1)}%;background:${colour}"></div></div><span><b>${ehEsc(value)}</b>${extra ? ` <i>${ehEsc(extra)}</i>` : ''}</span></div>`;
 
 // ---------- live flow: grid → home → what draws the most (and the battery there is)
-const ehHomeFlow = (p) => {
+export const ehHomeFlow = (p) => {
   const d = p._data;
   const H = d.home;
   const t = H.tariff;

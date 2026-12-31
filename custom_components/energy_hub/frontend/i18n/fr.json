@@ -62,6 +62,7 @@
   "discharging": "Décharge",
   "full": "Pleine",
   "energy_flow": "Flux d’énergie",
+  "live_refresh": "Actualisation en direct",
   "of_peak": "{v} de la crête",
   "solar_share": "{v} solaire",
   "full_at": "pleine à {v}",

@@ -320,10 +320,12 @@ export function ehCompactFlow(p, { L, fleet, pvHome, pvBattery, homeBattery, gri
   const node = (key, icon, colour, title, value, caption, extra = '') =>
     `<div class="ui-node ${key}"><span class="pa" style="${ehTint(colour)}">${ehIcon(icon, 21)}</span><div><div class="t1">${ehEsc(title)}</div><strong>${ehMeasure(value)}</strong>${extra}<div class="t3">${ehEsc(caption)}</div></div></div>`;
   const wire = (path, kw, colour) => {
-    const active = Math.abs(kw) >= .02;
+    const mag = Math.abs(kw);
+    const active = mag >= .02;
     const paint = active ? colour : 'var(--divider-color)';
+    const dur = mag >= 3 ? 0.8 : mag >= 1.5 ? 1.2 : mag >= 0.5 ? 1.7 : 2.3;
     return `<g><title>${ehEsc(p._kw(kw))}</title><path d="${path}" stroke="${paint}" opacity="${active ? .34 : .8}" stroke-width="4" vector-effect="non-scaling-stroke"/>
-      ${active ? `<path class="ui-pulse" d="${path}" stroke="${paint}" stroke-width="4" vector-effect="non-scaling-stroke" style="animation-direction:${kw < 0 ? 'reverse' : 'normal'};animation-duration:${Math.max(.7, 2.4 - Math.abs(kw) * .3)}s"/>` : ''}</g>`;
+      ${active ? `<path class="ui-pulse" d="${path}" stroke="${paint}" stroke-width="4" vector-effect="non-scaling-stroke" style="animation-direction:${kw < 0 ? 'reverse' : 'normal'};animation-duration:${dur}s"/>` : ''}</g>`;
   };
   const gridState = grid < -.02 ? 'exporting' : grid > .02 ? 'importing' : 'idle';
   // Freeze positions after first appearance. A standby reading must not remove a row.

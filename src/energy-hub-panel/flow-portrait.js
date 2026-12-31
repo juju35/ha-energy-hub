@@ -23,12 +23,14 @@ export function ehFlowLength(path) {
 // same gap between the dots and the same speed on every link, short or long (#76). `track` adds attributes to the track
 // (the portrait's stretched drawing keeps its stroke width with vector-effect).
 export function ehFlowLink(path, kw, color, reverse = false, track = '') {
-  const w = Math.max(2, Math.min(8, 2 + Math.abs(kw) * 1.4));
-  if (Math.abs(kw) < 0.02) return `<path d="${path}" fill="none" stroke="var(--divider-color)" stroke-width="6" stroke-linecap="round"${track}/>`;
+  const mag = Math.abs(kw);
+  if (mag < 0.02) return `<path d="${path}" fill="none" stroke="var(--divider-color)" stroke-width="6" stroke-linecap="round"${track}/>`;
+  const band = mag >= 3 ? 3 : mag >= 1.5 ? 2 : mag >= 0.5 ? 1 : 0;
+  const w = [3, 4.5, 6, 7.5][band];
   const scale = ehFlowLength(path) / 84;
-  const speed = Math.max(1.2, 3 - Math.abs(kw) * 0.4).toFixed(2);
+  const speed = [2.6, 2.1, 1.6, 1.2][band];
   let dots = '';
-  const n = Math.max(1, Math.round(Math.min(5, 2 + Math.round(Math.abs(kw))) * scale));
+  const n = Math.max(1, Math.round((2 + band) * scale));
   const dur = (speed * scale).toFixed(2);
   for (let i = 0; i < n; i++) dots += `<circle r="${(w / 2).toFixed(1)}" fill="${color}"><animateMotion dur="${dur}s" begin="-${((i * dur) / n).toFixed(2)}s" repeatCount="indefinite" path="${path}" keyPoints="${reverse ? '1;0' : '0;1'}" keyTimes="0;1" calcMode="linear"/></circle>`;
   return `<path d="${path}" fill="none" stroke="var(--divider-color)" stroke-width="${w + 3}" stroke-linecap="round"${track}/>${dots}`;

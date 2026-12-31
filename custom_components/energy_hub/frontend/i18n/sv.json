@@ -62,6 +62,7 @@
   "discharging": "Laddar ur",
   "full": "Fullt",
   "energy_flow": "Energiflöde",
+  "live_refresh": "Liveuppdatering",
   "of_peak": "{v} av toppen",
   "solar_share": "{v} sol",
   "full_at": "fullt kl. {v}",

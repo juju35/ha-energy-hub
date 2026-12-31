@@ -1440,3 +1440,173 @@ test('compact flow shows live power badges on active links and omits idle ones',
   p._data.live = { pv_kw: 0.01, load_kw: 0.01, battery_kw: 0.01, grid_kw: -0.01 };
   assert.doesNotMatch(p._flow(true), /class="ui-fval /);
 });
+
+test('live refresh setting renders controls and merges live patches without full reload', async () => {
+  const p = panel('en');
+  p._settings = { ...settings, flow_view: 'detailed' };
+  const viewer = p._setSources();
+  for (const s of ['2', '5', '10', '30']) {
+    assert.match(viewer, new RegExp(`data-live-refresh="${s}" aria-pressed="${s === '30'}" disabled>${s} s</`));
+  }
+  p._hass = { ...p._hass, user: { is_admin: true } };
+  const admin = p._setSources();
+  assert.match(admin, /data-live-refresh="5" aria-pressed="false">5 s</);
+  assert.match(admin, /data-live-refresh="30" aria-pressed="true">30 s</);
+
+  const calls = [];
+  let push;
+  let usagesCalls = 0;
+  p._render = () => {};
+  p._hass.callWS = async (msg) => {
+    if (msg.type === 'energy_hub/usages') usagesCalls++;
+    calls.push(msg);
+    return msg.type === 'energy_hub/set_live_refresh' ? { live_refresh: msg.live_refresh } : { ...settings, live_refresh: 30 };
+  };
+  p._hass.connection = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    subscribeMessage: (cb) => ((push = cb), Promise.resolve(() => {})),
+  };
+  const btn = {
+    dataset: { liveRefresh: '5' },
+    addEventListener: (_t, fn) => {
+      btn.fire = fn;
+    },
+  };
+  p._tab = 'settings';
+  p.shadowRoot = {
+    activeElement: null,
+    querySelector: () => null,
+    querySelectorAll: (sel) => (sel === '[data-live-refresh]' ? [btn] : []),
+  };
+  p._bind();
+  await btn.fire();
+  assert.deepEqual(plain(calls), [{ type: 'energy_hub/set_live_refresh', live_refresh: 5 }]);
+  assert.equal(p._settings.live_refresh, 5);
+
+  await p._connect();
+  const baseData = structuredClone(snapshot);
+  const firstConsumer = baseData.consumers[0];
+  const firstBatt = baseData.batteries.items[0];
+  const todayBefore = structuredClone(baseData.today);
+  const curveBefore = structuredClone(baseData.curve);
+  const historyBefore = structuredClone(baseData.history);
+  p._tab = 'usages';
+  p._usages = { events: [] };
+  push(baseData);
+  push({
+    patch: true,
+    live: { pv_kw: 4.321, load_kw: 1.234, grid_kw: -2.0, battery_kw: 1.087, peak_share: 0.7 },
+    batteries: {
+      items: firstBatt ? { [firstBatt.key]: { soc: 88.5, power_kw: 1.087, state: 'charging', hours_to_full: 1.5, autonomy_h: 6.2 } } : {},
+      fleet: baseData.batteries.fleet ? { ...baseData.batteries.fleet, soc: 88.5, power_kw: 1.087 } : null,
+      autonomy_h: 6.2,
+    },
+    consumers: firstConsumer ? { [firstConsumer.key]: 2.222 } : {},
+    sub_consumers: {},
+    surplus: 2.0,
+  });
+  assert.equal(p._data.live.pv_kw, 4.321);
+  assert.equal(p._data.outlook.surplus, 2.0);
+  if (firstConsumer) assert.equal(p._data.consumers[0].kw, 2.222);
+  if (firstBatt) assert.equal(p._data.batteries.items[0].soc, 88.5);
+  assert.deepEqual(p._data.today, todayBefore);
+  assert.deepEqual(p._data.curve, curveBefore);
+  assert.deepEqual(p._data.history, historyBefore);
+  assert.equal(usagesCalls, 1);
+
+  p._tab = 'overview';
+  assert.match(p._overview(), /4\.3 kW|4,3 kW/);
+  p._uiCompact = true;
+  assert.match(p._overview(), /class="ui-flow"/);
+  assert.match(p._overview(), /4\.3 <small class="ui-unit">kW<\/small>/);
+});
+
+test('wire animations stay quantized within a band and live patches update in place', () => {
+  const flowAt = (pv_kw, compact) => {
+    const p = panel('en', { ...snapshot, live: { ...snapshot.live, pv_kw, load_kw: pv_kw, grid_kw: 0, battery_kw: 0 } });
+    return p._flow(compact);
+  };
+  const durCompact = (html) => html.match(/animation-duration:([\d.]+)s/)?.[1];
+  assert.equal(durCompact(flowAt(1.1, true)), durCompact(flowAt(1.18, true)));
+  assert.notEqual(durCompact(flowAt(0.2, true)), durCompact(flowAt(3.5, true)));
+
+  const durDetailed = (html) => html.match(/animateMotion dur="([\d.]+)s"/)?.[1];
+  const widthDetailed = (html) => html.match(/stroke="var\(--divider-color\)" stroke-width="([\d.]+)"/)?.[1];
+  assert.equal(durDetailed(flowAt(1.1, false)), durDetailed(flowAt(1.18, false)));
+  assert.equal(widthDetailed(flowAt(1.1, false)), widthDetailed(flowAt(1.18, false)));
+  assert.notEqual(durDetailed(flowAt(0.2, false)), durDetailed(flowAt(3.5, false)));
+
+  // CSSStyleSheet adoption omits inline <style> once adopted and preserves contrast sheet order.
+  const FakeSheet = class {
+    replaceSync(text) {
+      this.text = text;
+    }
+  };
+  const prevSheet = context.CSSStyleSheet;
+  const contrastSheet = new FakeSheet();
+  context.CSSStyleSheet = FakeSheet;
+  try {
+    const p = panel('en');
+    const scrollEl = { scrollTop: 0, scrollHeight: 0, clientHeight: 0, classList: { toggle: () => {} }, addEventListener: () => {}, removeEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [] };
+    p.shadowRoot = {
+      adoptedStyleSheets: [contrastSheet],
+      innerHTML: '',
+      activeElement: null,
+      querySelector: (sel) => (sel === '.scroll' ? scrollEl : null),
+      querySelectorAll: () => [],
+    };
+    p._render();
+    assert.equal(p.shadowRoot.adoptedStyleSheets.length, 2);
+    assert.equal(p.shadowRoot.adoptedStyleSheets[1], contrastSheet);
+    assert.doesNotMatch(p._drawn, /^<style>/);
+    // Second render reuses the singleton sheet without duplicating it.
+    p._render();
+    assert.equal(p.shadowRoot.adoptedStyleSheets.length, 2);
+  } finally {
+    if (prevSheet === undefined) delete context.CSSStyleSheet;
+    else context.CSSStyleSheet = prevSheet;
+  }
+
+  // Targeted _renderLive() updates .ui-diagram and banner text without calling _render().
+  const p = panel('en');
+  p._data = { ...structuredClone(snapshot), alerts: [], live: { pv_kw: 1.5, load_kw: 1.0, grid_kw: -0.5, battery_kw: 0, peak_share: 0.3, expected_kw: 1.6 } };
+  p._settings = { ...settings };
+  p._tab = 'overview';
+  p._bannerKey = p._liveBannerKey();
+  const els = {
+    '.ui-diagram': { innerHTML: '', childNodes: null, querySelector: () => null, querySelectorAll: () => [] },
+    '.banner .pill.state .long': { textContent: '' },
+    '.banner .pill.state .short': { textContent: '' },
+    '.banner .sub .long': { textContent: '' },
+    '.banner .sub .short': { textContent: '' },
+    '.ov-consumption': { innerHTML: '', childNodes: null, querySelector: () => null, querySelectorAll: () => [] },
+    '.moment': { innerHTML: '', childNodes: null, querySelector: () => null, querySelectorAll: () => [], getAttribute: () => '', setAttribute: () => {} },
+  };
+  let fullRenders = 0;
+  p._render = () => { fullRenders++; };
+  p._softRender = () => { fullRenders++; };
+  p.shadowRoot = { querySelector: (sel) => els[sel] || null, querySelectorAll: () => [] };
+  p._applyLive({
+    live: { pv_kw: 2.1, load_kw: 1.0, grid_kw: -1.1, battery_kw: 0, peak_share: 0.4 },
+    batteries: null,
+    consumers: {},
+    sub_consumers: {},
+    surplus: 1.1,
+  });
+  p._renderLive();
+  assert.equal(fullRenders, 0);
+  assert.match(els['.banner .pill.state .long'].textContent, /2\.1 kW/);
+  assert.match(els['.ui-diagram'].innerHTML, /2\.1 kW/);
+
+  // A discrete banner state change (producing -> night) falls back to _softRender().
+  p._applyLive({
+    live: { pv_kw: 0, load_kw: 1.0, grid_kw: 1.0, battery_kw: 0, peak_share: 0 },
+    batteries: null,
+    consumers: {},
+    sub_consumers: {},
+    surplus: 0,
+  });
+  p._renderLive();
+  assert.equal(fullRenders, 1);
+});
