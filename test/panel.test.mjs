@@ -1552,7 +1552,7 @@ test('wire animations stay quantized within a band and live patches update in pl
 
   // Targeted _renderLive() updates .ui-diagram and banner text without calling _render().
   const p = panel('en');
-  p._data = { ...structuredClone(snapshot), live: { pv_kw: 1.5, load_kw: 1.0, grid_kw: -0.5, battery_kw: 0, peak_share: 0.3, expected_kw: 1.6 } };
+  p._data = { ...structuredClone(snapshot), alerts: [], live: { pv_kw: 1.5, load_kw: 1.0, grid_kw: -0.5, battery_kw: 0, peak_share: 0.3, expected_kw: 1.6 } };
   p._settings = { ...settings };
   p._tab = 'overview';
   p._bannerKey = p._liveBannerKey();
