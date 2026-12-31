@@ -1422,3 +1422,21 @@ test('default energy flow view setting controls the initial flow mode and Source
   assert.match(admin, /data-flow-view="compact" aria-pressed="true">Compact view</);
   assert.match(admin, /data-flow-view="detailed" aria-pressed="false">Detailed flow</);
 });
+
+test('compact flow shows live power badges on active links and omits idle ones', () => {
+  const p = panel('en');
+  p._data.batteries.items = [{ dc_input_kw: 1.5, ac_input_kw: 0.5 }];
+  p._data.live = { pv_kw: 2.1, load_kw: 1.2, battery_kw: 1.8, grid_kw: 0.9 };
+  const all = p._flow(true);
+  assert.match(all, /ui-fval-pv-home"[^>]*aria-label="Solar → Home: 750 W"><span[^>]*>↓<\/span>750 W/);
+  assert.match(all, /ui-fval-pv-batt"[^>]*aria-label="Solar → Battery: 1\.4 kW"><span[^>]*>↙<\/span>1\.4 kW/);
+  assert.match(all, /ui-fval-batt"[^>]*aria-label="Home → Battery: 450 W"><span[^>]*>←<\/span>450 W/);
+  assert.match(all, /ui-fval-grid"[^>]*aria-label="Grid → Home: 900 W"><span[^>]*>←<\/span>900 W/);
+  p._data.live = { pv_kw: 0, load_kw: 0.5, battery_kw: -1.4, grid_kw: -0.9 };
+  const reverse = p._flow(true);
+  assert.doesNotMatch(reverse, /ui-fval-pv-home|ui-fval-pv-batt/);
+  assert.match(reverse, /ui-fval-batt"[^>]*aria-label="Battery → Home: 1\.4 kW"><span[^>]*>→<\/span>1\.4 kW/);
+  assert.match(reverse, /ui-fval-grid"[^>]*aria-label="Home → Grid: 900 W"><span[^>]*>→<\/span>900 W/);
+  p._data.live = { pv_kw: 0.01, load_kw: 0.01, battery_kw: 0.01, grid_kw: -0.01 };
+  assert.doesNotMatch(p._flow(true), /class="ui-fval /);
+});

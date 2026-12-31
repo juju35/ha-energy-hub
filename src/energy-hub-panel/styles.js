@@ -849,6 +849,12 @@ main[data-view=planner]{--pl-low:#159c7a;--pl-normal:#a7b6c8}
 .ui-flow>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .ui-pulse{stroke-dasharray:7 10;animation:travel 1.6s linear infinite}
 @keyframes travel{to{stroke-dashoffset:-51}}
+.ui-fval{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;white-space:nowrap;background:var(--surface);border:1px solid var(--edge);border-radius:10px;padding:1px 7px;font-size:11.5px;font-weight:500;line-height:1.35;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.06);pointer-events:none;z-index:1}
+.ui-fval-pv-home{left:50%;top:32.5%}
+.ui-fval-pv-batt{left:20.5%;top:24%}
+.ui-fval-batt{left:33%;top:47%}
+.ui-fval-grid{left:67%;top:47%}
+.no-pv :is(.ui-fval-batt,.ui-fval-grid){top:31%}
 .ui-node,.ui-house{position:absolute;display:flex;flex-direction:column;align-items:center;gap:5px;box-sizing:border-box}
 .ui-node{background:var(--surface);border:1px solid var(--edge);border-radius:15px;padding:10px 4px;box-shadow:var(--lift);min-width:22%;max-width:29%;overflow-wrap:anywhere}
 .ui-node .t1,.ui-house{font-size:13px;font-weight:500}
@@ -859,8 +865,8 @@ main[data-view=planner]{--pl-low:#159c7a;--pl-normal:#a7b6c8}
 .ui-house{left:50%;top:58%;transform:translate(-50%,-34%);width:35%;max-width:210px;gap:0}
 .ui-flow.no-pv{height:clamp(171px,19cqw,243px)}.no-pv :is(.ui-grid,.ui-storage,.ui-house){top:44.7%}
 .ui-house .ui-art{width:100%;margin-bottom:1px}.ui-house strong{font-size:clamp(23px,5cqw,32px);letter-spacing:-1px}
-@container flow (width < 490px){.ui-node{min-width:28%;padding:8px 3px}.ui-storage{left:0}.ui-grid{right:0}.ui-pv{padding:7px 14px}.ui-node .t1{font-size:12px}.ui-node strong{font-size:18px}}
-@container flow (width < 315px){.ui-node strong{font-size:16px}.ui-house strong{font-size:19px}.ui-node .pa{width:28px;height:28px}}
+@container flow (width < 490px){.ui-fval{font-size:10px;padding:1px 4px;gap:2px}.ui-fval-pv-home{top:32%}.ui-fval-batt{left:36.5%;top:44%}.ui-fval-grid{left:63.5%;top:44%}.no-pv :is(.ui-fval-batt,.ui-fval-grid){top:23%}.ui-node{min-width:28%;padding:8px 3px}.ui-storage{left:0}.ui-grid{right:0}.ui-pv{padding:7px 14px}.ui-node .t1{font-size:12px}.ui-node strong{font-size:18px}}
+@container flow (width < 315px){.ui-fval{font-size:9px;padding:1px 3px}.ui-node strong{font-size:16px}.ui-house strong{font-size:19px}.ui-node .pa{width:28px;height:28px}}
 .ui-load{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--edge)}
 .ui-load:last-child{padding-bottom:0}.ui-load>div:nth-child(2){flex:1;min-width:0}.ui-reading{text-align:right}
 .ui-load .meter{margin-top:6px;height:6px}.ui-load .strip{margin-top:6px}

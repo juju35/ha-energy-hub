@@ -1010,8 +1010,14 @@ test('the flow without solar: a link per consumer in its colour, and the compact
   p._uiCompact = true;
   const compact = render(p, 'overview');
   assert.match(compact, /class="ui-flow no-pv"/);
-  assert.doesNotMatch(compact, /ui-node ui-pv/);
+  assert.doesNotMatch(compact, /ui-node ui-pv|class="ui-fval ui-fval-pv-(?:home|batt)/);
   assert.match(compact, /class="ui-node ui-grid"/);
+  assert.match(compact, /ui-fval-grid"[^>]*aria-label="Grid → Home: 1\.2 kW"><span[^>]*>←<\/span>1\.2 kW/);
+  p._data.batteries = { fleet: { soc: 62 }, items: [{ power_kw: -0.65 }] };
+  p._data.live.battery_kw = -0.65;
+  const withBattery = render(p, 'overview');
+  assert.doesNotMatch(withBattery, /class="ui-fval ui-fval-pv-(?:home|batt)/);
+  assert.match(withBattery, /ui-fval-batt"[^>]*aria-label="Battery → Home: 650 W"><span[^>]*>→<\/span>650 W/);
 });
 
 test('what uses electricity: the solar share, and the devices inside a consumer on a press (#159)', () => {

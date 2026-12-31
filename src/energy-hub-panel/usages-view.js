@@ -349,18 +349,33 @@ export function ehCompactFlow(p, { L, fleet, pvHome, pvBattery, homeBattery, gri
   }).join('');
   const produced = p._data.today?.pv_kwh;
   const batteryInk = L.battery_kw < -.05 ? EH_BLUE : EH_TEAL;
+  const solarName = p._t('solar');
+  const homeName = p._t('home');
+  const gridName = p._t('grid');
+  const badge = (cls, kw, color, arrow, from, to) => {
+    if (Math.abs(kw) < .02) return '';
+    const val = p._kw(kw);
+    const label = `${from} → ${to}: ${val}`;
+    return `<span class="ui-fval ${cls}" role="img" title="${ehEsc(label)}" aria-label="${ehEsc(label)}"><span aria-hidden="true" style="color:${color}">${arrow}</span>${ehEsc(val)}</span>`;
+  };
+  const badges = [
+    p._data.home ? '' : badge('ui-fval-pv-home', pvHome, EH_AMBER, '↓', solarName, homeName),
+    !p._data.home && fleet ? badge('ui-fval-pv-batt', pvBattery, EH_TEAL, '↙', solarName, battName) : '',
+    fleet ? badge('ui-fval-batt', homeBattery, homeBattery < 0 ? EH_BLUE : EH_TEAL, homeBattery < 0 ? '→' : '←', homeBattery < 0 ? battName : homeName, homeBattery < 0 ? homeName : battName) : '',
+    badge('ui-fval-grid', grid, EH_BLUE, grid < 0 ? '→' : '←', grid < 0 ? homeName : gridName, grid < 0 ? gridName : homeName),
+  ].join('');
   // Without solar, the drawing starts lower: no room is kept for the solar node.
   return `<div class="ui-flow${p._data.home ? ' no-pv' : ''}">
     <svg viewBox="${p._data.home ? '0 54 360 170' : '0 0 360 224'}" preserveAspectRatio="none" fill="none" stroke-linecap="round" aria-hidden="true">
       ${p._data.home ? '' : wire('M180 48 V134', pvHome, EH_AMBER)}
-      ${fleet && pvBattery > 0 ? wire('M156 35 Q47 35 47 120', pvBattery, EH_TEAL) : ''}
+      ${!p._data.home && fleet && pvBattery > 0 ? wire('M156 35 Q47 35 47 120', pvBattery, EH_TEAL) : ''}
       ${fleet ? wire('M175 130 H46', homeBattery, homeBattery < 0 ? EH_BLUE : EH_TEAL) : ''}
       ${wire('M316 130 H184', grid, EH_BLUE)}
-    </svg>
-    ${p._data.home ? '' : node('ui-pv','white-balance-sunny',EH_AMBER,p._t('solar'),p._kw(L.pv_kw),produced == null ? '' : `${p._kwh(produced)} ${p._t('today')}`)}
+    </svg>${badges}
+    ${p._data.home ? '' : node('ui-pv','white-balance-sunny',EH_AMBER,solarName,p._kw(L.pv_kw),produced == null ? '' : `${p._kwh(produced)} ${p._t('today')}`)}
     ${fleet ? node('ui-storage','battery-70',batteryInk,battName,fleet.soc == null ? '–' : p._pct(fleet.soc / 100),full || battState,socBar) : ''}
-    <div class="ui-house">${ehIllustration(p, 'overview')}<div>${ehEsc(p._t('home'))}</div><strong>${ehMeasure(p._kw(L.load_kw))}</strong></div>
-    ${node('ui-grid','transmission-tower',EH_BLUE,p._t('grid'),p._kw(L.grid_kw),L.grid_kw == null ? '' : p._t(gridState))}
+    <div class="ui-house">${ehIllustration(p, 'overview')}<div>${ehEsc(homeName)}</div><strong>${ehMeasure(p._kw(L.load_kw))}</strong></div>
+    ${node('ui-grid','transmission-tower',EH_BLUE,gridName,p._kw(L.grid_kw),L.grid_kw == null ? '' : p._t(gridState))}
     </div>${active ? `<svg class="ov-feed" viewBox="0 0 12 26" fill="none" aria-hidden="true">${wire('M6 0 V26', L.load_kw || 0, EH_TEAL)}</svg><div class="ov-loads"><div>${active}</div>${toggle}</div>` : ''}`;
 }
 
