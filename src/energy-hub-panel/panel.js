@@ -4,11 +4,11 @@ import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehSubtabs, ehTicks, ehTint } from "./colours-helpers.js";
 import { ehBindEnergies, ehCalendarMonth, ehThisMonth, ehStrip } from "./energies-view.js";
 import { ehConsumerDay, ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
-import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
+import { ehAlertsTab, ehHeader, ehHeaderState, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
 import { ehAlertRow, ehBindHousehold, ehHouseholdSettings } from "./household-settings.js";
 import { ehLookAt, ehMoment } from "./now-view.js";
 import { ehHeating } from "./heating-view.js";
-import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHouseholdRules, ehHomeOverview, ehHour, ehSegments, ehStat, ehBindMeters, ehBindConsumption } from "./home-view.js";
+import { ehHomeBudget, ehHomeConsumption, ehHomeFlow, ehHomeMeters, ehHouseholdRules, ehHomeOverview, ehHour, ehSegments, ehStat, ehBindMeters, ehBindConsumption } from "./home-view.js";
 import { ehBindContracts, ehContracts, ehContractsTab } from "./contracts-view.js";
 import { ehBindPlan, ehPlanner, ehSimTab, ehSimulator, ehClock } from "./plan-view.js";
 import { EH_CSS, EH_UI_CSS } from "./styles.js";
@@ -42,6 +42,23 @@ function haPanelContrast(el, hass) {
     el._contrastSheet = sheet;
   } catch (_err) {
     // No constructable stylesheet (tests): the panel keeps its own styles
+  }
+}
+
+let EH_PANEL_SHEET = null;
+function ehAdoptStyles(root) {
+  if (!root || !Array.isArray(root.adoptedStyleSheets) || typeof CSSStyleSheet === 'undefined') return false;
+  try {
+    if (!EH_PANEL_SHEET) {
+      EH_PANEL_SHEET = new CSSStyleSheet();
+      EH_PANEL_SHEET.replaceSync(`${EH_CSS}${ENERGY_HUB_PHONE_CSS}${EH_UI_CSS}`);
+    }
+    if (!root.adoptedStyleSheets.includes(EH_PANEL_SHEET)) {
+      root.adoptedStyleSheets = [EH_PANEL_SHEET, ...root.adoptedStyleSheets];
+    }
+    return true;
+  } catch (_err) {
+    return false;
   }
 }
 
@@ -154,6 +171,83 @@ export class EnergyHubPanel extends HTMLElement {
     if (d.home && Object.hasOwn(patch, 'eur_per_hour')) d.home = { ...d.home, eur_per_hour: patch.eur_per_hour };
   }
 
+  _liveBannerKey() {
+    if (!this._data) return '';
+    const state = ehHeaderState(this);
+    const L = this._data.live || {};
+    const batt = (L.battery_kw || 0) > 0.05 ? 1 : (L.battery_kw || 0) < -0.05 ? -1 : 0;
+    const grid = (L.grid_kw || 0) < -0.05 ? -1 : (L.grid_kw || 0) > 0.05 ? 1 : 0;
+    return `${state.colour}|${!!state.producing}|${!!state.cloudy}|${batt}|${grid}`;
+  }
+
+  _bindLiveRegion(el) {
+    rcOn(el.querySelector('[data-loads-toggle]'), 'click', () => {
+      this._showAllLoads = !this._showAllLoads;
+      this._render();
+      this.shadowRoot.querySelector('[data-loads-toggle]')?.focus({ preventScroll: true });
+    });
+    rcOn(el.querySelector('[data-ui-mode]'), 'click', () => {
+      this._uiCompact = !this._compactFlow;
+      this._render();
+      this.shadowRoot.querySelector('[data-ui-mode]')?.focus({ preventScroll: true });
+    });
+    for (const tabEl of el.querySelectorAll('[data-tab]')) {
+      rcOn(tabEl, 'click', () => {
+        // The bell and the alerts of a home without solar open the alerts of the settings.
+        if ('alerts' in tabEl.dataset) this._sub = 'alerts';
+        this._setTab(tabEl.dataset.tab);
+      });
+    }
+  }
+
+  _renderLive() {
+    if (this._moduleDrag) return;
+    const root = this.shadowRoot;
+    if (!this._data || !this._settings || this._tab !== 'overview' || !root?.querySelector) return this._softRender();
+    const box = root.querySelector('.ui-diagram');
+    if (!box) return this._softRender();
+    if (this._liveBannerKey() !== this._bannerKey) return this._softRender();
+    const state = ehHeaderState(this);
+    const setText = (sel, text) => {
+      const el = root.querySelector(sel);
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    setText('.banner .pill.state .long', state.pill);
+    setText('.banner .pill.state .short', state.short);
+    setText('.banner .sub .long', state.sub.filter(Boolean).join(' · '));
+    setText('.banner .sub .short', state.brief.filter(Boolean).join(' · '));
+    rcMorph(box, this._flowCardBody(this._data.home ? ehHomeFlow : null));
+    this._bindLiveRegion(box);
+    if (!this._compactFlow && this._narrowQuery?.matches) this._fitPortrait?.();
+    if (!this._data.home) {
+      const devCard = root.querySelector('.ov-consumption');
+      const devices = ehDeviceList(this);
+      if (Boolean(devCard) !== Boolean(devices)) return this._softRender();
+      if (devCard && devices) {
+        const visible = ehTabs(this._data, this._hass?.user?.is_admin).some(([k]) => k === 'consumption');
+        const link = visible ? `<button class="ov-go" data-tab="consumption" aria-label="${ehEsc(this._t('tabs.consumption'))}">${ehIcon('chevron-right', 17)}</button>` : '';
+        rcMorph(devCard, `${devices}${link}`);
+        this._bindLiveRegion(devCard);
+      }
+      const momentEl = root.querySelector('.moment');
+      const momentHtml = ehMoment(this, '');
+      if (Boolean(momentEl) !== Boolean(momentHtml)) return this._softRender();
+      if (momentEl && momentHtml) {
+        const tmp = globalThis.document?.createElement?.('template');
+        if (tmp?.content) {
+          tmp.innerHTML = momentHtml;
+          const fresh = tmp.content.firstElementChild;
+          if (fresh) {
+            const nextStyle = fresh.getAttribute('style') || '';
+            if (momentEl.getAttribute('style') !== nextStyle) momentEl.setAttribute('style', nextStyle);
+            rcMorph(momentEl, fresh.innerHTML);
+          }
+        }
+      }
+    }
+    this._drawn = null;
+  }
+
   /** Draws the page again without interrupting what is being done on it. */
   _softRender() {
     // Typing in the Entities form: wait for the field to lose focus, or the 30-second push would wipe it.
@@ -185,7 +279,7 @@ export class EnergyHubPanel extends HTMLElement {
             if (!this._data) return;
             this._applyLive(data);
             if (!this._settings) return;
-            this._softRender();
+            this._renderLive();
             return;
           }
           this._data = data;
@@ -877,14 +971,18 @@ export class EnergyHubPanel extends HTMLElement {
       ${svg}<output class="ui-detail">${ehEsc(readout)}</output></section>`;
   }
 
-  _flowCard(homeFlow) {
+  _flowCardBody(homeFlow) {
     const detailed = !this._compactFlow;
     const title = ehEsc(this._t('energy_flow'));
     const mode = this._t(detailed ? 'ui.compact' : 'ui.detailed');
     const tool = `<button type="button" class="ui-mode" data-ui-mode title="${ehEsc(mode)}" aria-label="${ehEsc(mode)}">${ehIcon(detailed ? 'minus' : 'plus', 18)}</button>`;
     const visible = new Set(ehTabs(this._data, this._hass?.user?.is_admin).map(([k]) => k));
     const body = detailed && homeFlow ? homeFlow(this) : this._flow(!detailed, visible.has('consumption'));
-    return `<section class="box ui-diagram"><div class="hd"><h3>${title}</h3><span class="ui-status">${ehEsc(this._t('hs.live'))}</span>${tool}</div>${body}</section>`;
+    return `<div class="hd"><h3>${title}</h3><span class="ui-status">${ehEsc(this._t('hs.live'))}</span>${tool}</div>${body}`;
+  }
+
+  _flowCard(homeFlow) {
+    return `<section class="box ui-diagram">${this._flowCardBody(homeFlow)}</section>`;
   }
 
   _overview() {
@@ -2362,9 +2460,11 @@ export class EnergyHubPanel extends HTMLElement {
       }[this._tab];
       body = `${this._header()}<main data-view="${this._tab}" class="${this._data.home ? 'home' : ''}">${content.call(this, this)}</main>`;
     }
-    const html = `<style>${EH_CSS}${ENERGY_HUB_PHONE_CSS}${EH_UI_CSS}</style><div class="scroll ${this._narrow ? 'narrow' : ''}">${body}</div>`;
+    const styled = ehAdoptStyles(this.shadowRoot);
+    const html = `${styled ? '' : `<style>${EH_CSS}${ENERGY_HUB_PHONE_CSS}${EH_UI_CSS}</style>`}<div class="scroll ${this._narrow ? 'narrow' : ''}">${body}</div>`;
     if (soft && html === this._drawn) return;
     this._drawn = html;
+    this._bannerKey = this._liveBannerKey();
     const scroll = this.shadowRoot.querySelector('.scroll');
     const top = scroll?.scrollTop || 0;
     // Safari scrolls past the end for a moment, on its elastic edge.
@@ -2529,16 +2629,6 @@ export class EnergyHubPanel extends HTMLElement {
         matrix.nextElementSibling.textContent = el.dataset.uiPanel;
       });
     }
-    rcOn(root.querySelector('[data-loads-toggle]'), 'click', () => {
-      this._showAllLoads = !this._showAllLoads;
-      this._render();
-      this.shadowRoot.querySelector('[data-loads-toggle]')?.focus({ preventScroll: true });
-    });
-    rcOn(root.querySelector('[data-ui-mode]'), 'click', () => {
-      this._uiCompact = !this._compactFlow;
-      this._render();
-      this.shadowRoot.querySelector('[data-ui-mode]')?.focus({ preventScroll: true });
-    });
     for (const el of root.querySelectorAll('details[data-ui-open]')) {
       rcOn(el, 'toggle', () => {
         if (!el.isConnected) return;
@@ -2566,13 +2656,7 @@ export class EnergyHubPanel extends HTMLElement {
     }
     ehBindStats(this, root);
     ehBindInvoices(this, root);
-    for (const el of root.querySelectorAll('[data-tab]')) {
-      rcOn(el, 'click', () => {
-        // The bell and the alerts of a home without solar open the alerts of the settings.
-        if ('alerts' in el.dataset) this._sub = 'alerts';
-        this._setTab(el.dataset.tab);
-      });
-    }
+    this._bindLiveRegion(root);
     const bindSetting = (selector, type, key, read, after) => {
       for (const el of root.querySelectorAll(selector)) {
         rcOn(el, 'click', async () => {

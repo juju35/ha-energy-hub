@@ -1503,3 +1503,92 @@ test('live refresh setting renders controls and merges live patches without full
   assert.match(p._overview(), /class="ui-flow"/);
   assert.match(p._overview(), /4\.3 <small class="ui-unit">kW<\/small>/);
 });
+
+test('wire animations stay quantized within a band and live patches update in place', () => {
+  const flowAt = (pv_kw, compact) => {
+    const p = panel('en', { ...snapshot, live: { ...snapshot.live, pv_kw, load_kw: pv_kw, grid_kw: 0, battery_kw: 0 } });
+    return p._flow(compact);
+  };
+  const durCompact = (html) => html.match(/animation-duration:([\d.]+)s/)?.[1];
+  assert.equal(durCompact(flowAt(1.1, true)), durCompact(flowAt(1.18, true)));
+  assert.notEqual(durCompact(flowAt(0.2, true)), durCompact(flowAt(3.5, true)));
+
+  const durDetailed = (html) => html.match(/animateMotion dur="([\d.]+)s"/)?.[1];
+  const widthDetailed = (html) => html.match(/stroke="var\(--divider-color\)" stroke-width="([\d.]+)"/)?.[1];
+  assert.equal(durDetailed(flowAt(1.1, false)), durDetailed(flowAt(1.18, false)));
+  assert.equal(widthDetailed(flowAt(1.1, false)), widthDetailed(flowAt(1.18, false)));
+  assert.notEqual(durDetailed(flowAt(0.2, false)), durDetailed(flowAt(3.5, false)));
+
+  // CSSStyleSheet adoption omits inline <style> once adopted and preserves contrast sheet order.
+  const FakeSheet = class {
+    replaceSync(text) {
+      this.text = text;
+    }
+  };
+  const prevSheet = context.CSSStyleSheet;
+  const contrastSheet = new FakeSheet();
+  context.CSSStyleSheet = FakeSheet;
+  try {
+    const p = panel('en');
+    const scrollEl = { scrollTop: 0, scrollHeight: 0, clientHeight: 0, classList: { toggle: () => {} }, addEventListener: () => {}, removeEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [] };
+    p.shadowRoot = {
+      adoptedStyleSheets: [contrastSheet],
+      innerHTML: '',
+      activeElement: null,
+      querySelector: (sel) => (sel === '.scroll' ? scrollEl : null),
+      querySelectorAll: () => [],
+    };
+    p._render();
+    assert.equal(p.shadowRoot.adoptedStyleSheets.length, 2);
+    assert.equal(p.shadowRoot.adoptedStyleSheets[1], contrastSheet);
+    assert.doesNotMatch(p._drawn, /^<style>/);
+    // Second render reuses the singleton sheet without duplicating it.
+    p._render();
+    assert.equal(p.shadowRoot.adoptedStyleSheets.length, 2);
+  } finally {
+    if (prevSheet === undefined) delete context.CSSStyleSheet;
+    else context.CSSStyleSheet = prevSheet;
+  }
+
+  // Targeted _renderLive() updates .ui-diagram and banner text without calling _render().
+  const p = panel('en');
+  p._data = { ...structuredClone(snapshot), live: { pv_kw: 1.5, load_kw: 1.0, grid_kw: -0.5, battery_kw: 0, peak_share: 0.3, expected_kw: 1.6 } };
+  p._settings = { ...settings };
+  p._tab = 'overview';
+  p._bannerKey = p._liveBannerKey();
+  const els = {
+    '.ui-diagram': { innerHTML: '', childNodes: null, querySelector: () => null, querySelectorAll: () => [] },
+    '.banner .pill.state .long': { textContent: '' },
+    '.banner .pill.state .short': { textContent: '' },
+    '.banner .sub .long': { textContent: '' },
+    '.banner .sub .short': { textContent: '' },
+    '.ov-consumption': { innerHTML: '', childNodes: null, querySelector: () => null, querySelectorAll: () => [] },
+    '.moment': { innerHTML: '', childNodes: null, querySelector: () => null, querySelectorAll: () => [], getAttribute: () => '', setAttribute: () => {} },
+  };
+  let fullRenders = 0;
+  p._render = () => { fullRenders++; };
+  p._softRender = () => { fullRenders++; };
+  p.shadowRoot = { querySelector: (sel) => els[sel] || null, querySelectorAll: () => [] };
+  p._applyLive({
+    live: { pv_kw: 2.1, load_kw: 1.0, grid_kw: -1.1, battery_kw: 0, peak_share: 0.4 },
+    batteries: null,
+    consumers: {},
+    sub_consumers: {},
+    surplus: 1.1,
+  });
+  p._renderLive();
+  assert.equal(fullRenders, 0);
+  assert.match(els['.banner .pill.state .long'].textContent, /2\.1 kW/);
+  assert.match(els['.ui-diagram'].innerHTML, /2\.1 kW/);
+
+  // A discrete banner state change (producing -> night) falls back to _softRender().
+  p._applyLive({
+    live: { pv_kw: 0, load_kw: 1.0, grid_kw: 1.0, battery_kw: 0, peak_share: 0 },
+    batteries: null,
+    consumers: {},
+    sub_consumers: {},
+    surplus: 0,
+  });
+  p._renderLive();
+  assert.equal(fullRenders, 1);
+});
