@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Electricity meter known by its statistics only**: a grid source of the Energy dashboard without an entity (such as `linky:…`, imported once a day by [Linky](https://github.com/bokub/ha-linky)) now gives the days, the budget, the periods, the ranking of the devices and the offer comparator of a home without solar panels. The past of the devices is read from their own meter over the same days. The days not published yet are waited for, never counted as zero, and the **total costs** statistic of the dashboard is used when there is one. What needs a reading of the moment (power, standby, appliances without a plug) still takes a live meter, which goes first when there is one.
+
 ## 2.8.1 - 2026-12-30
 
 ### Fixes

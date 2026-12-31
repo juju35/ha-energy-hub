@@ -289,6 +289,8 @@ class History:
     told: dict[str, list[float]] = field(default_factory=dict)
     # The devices counted inside a consumer whose past was read from the recorder (#166).
     sub_filled: list[str] = field(default_factory=list)
+    # The consumers whose past was read with the grid's meter known by its statistics.
+    filled: list[str] = field(default_factory=list)
     _open: dict[str, Any] | None = None
     _last: Reading | None = None
     # Results computed from the history and kept until it changes (not stored).
@@ -313,6 +315,7 @@ class History:
                 "prices": self.prices,
                 "told": self.told,
                 "sub_filled": self.sub_filled,
+                "filled": self.filled,
             }
         )
 
@@ -336,6 +339,7 @@ class History:
             prices=data.get("prices", {}),
             told=data.get("told", {}),
             sub_filled=data.get("sub_filled", []),
+            filled=data.get("filled", []),
         )
 
     def merge_recorder_days(self, records: dict[str, dict[str, Any]], before: str) -> int:
@@ -375,6 +379,68 @@ class History:
         # The comparator is recomputed with the new days (a rebuild may replace days without changing their count).
         self.cache.pop("comparator_key", None)
         return written
+
+    def publish_grid(self, published: dict[str, dict[str, Any]], before: str, apart: set[str]) -> int:
+        """Put what the grid's meter counted, published late as statistics, in its days; returns how many changed.
+
+        ``published``: {day: record of ``recorder_days``}. The values replace those of the day, so that the same days
+        may be read again; everything else recorded that day (consumers, temperature, colour) is kept. The consumers
+        on their own meter (``apart``) are added, as when the draw is read live. Swapped in as a new dict, like
+        ``merge_recorder_days``."""
+        days = dict(self.days)
+        slot_days = set(sorted({*days, *published})[-IMPORT_SLOT_DAYS_KEPT:])
+        changed = 0
+        for key, record in published.items():
+            if key >= before:
+                continue
+            current = days.get(key)
+            day = dict(current or {**_empty_day(key), "source": RECORDER_SOURCE, "seconds": record["seconds"]})
+            rows = [row for name, row in (day.get("consumers") or {}).items() if name in apart]
+            drawn, paid = sum(row[0] - row[1] for row in rows), sum(row[2] for row in rows)
+            day["import"] = round(record["import"] + drawn, 4)
+            stored = sum(day["batt_in"].values()) - sum(day["batt_out"].values())
+            day["load"] = round(max(day["import"] - stored, 0.0), 4)
+            for name in ("import_eur", "load_eur", "imp48"):
+                day.pop(name, None)
+            if "import_eur" in record:
+                day["import_eur"] = day["load_eur"] = round(record["import_eur"] + paid, 4)
+            if "imp48" in record and key in slot_days:
+                day["imp48"] = record["imp48"]
+            day["published"] = True
+            if day != current:
+                days[key] = day
+                changed += 1
+        if changed:
+            for key in sorted(days)[:-DAYS_KEPT]:
+                del days[key]
+            self.days = days
+            self.cache.pop("comparator_key", None)
+        return changed
+
+    def fill_consumers(self, used: dict[str, dict[str, list[float]]]) -> int:
+        """Complete the consumers of the days the grid's meter published with what their own meter counted; returns how
+        many days changed.
+
+        ``used``: {day: {consumer: [kWh, EUR]}}. Only what is missing is added, at the mean price of the day's use, so
+        that the same days may be read again; never more than the grid gave that day (a meter replaced or reset)."""
+        days = dict(self.days)
+        changed = 0
+        for key, rows in used.items():
+            day = days.get(key)
+            if not day or not day.get("published"):
+                continue
+            consumers = dict(day.get("consumers") or {})
+            for name, (kwh, eur) in rows.items():
+                row = consumers.get(name) or [0.0, 0.0, 0.0]
+                added = min(kwh, day["import"]) - row[0]
+                if added > 0.0005:
+                    consumers[name] = [row[0] + added, row[1], row[2] + added * eur / kwh]
+            if consumers != (day.get("consumers") or {}):
+                days[key] = {**day, "consumers": consumers}
+                changed += 1
+        if changed:
+            self.days = days
+        return changed
 
     def observe_energy_left(self, entity: str, soc: float | None, value: float | None) -> list[float] | None:
         """Widen the SoC and value ranges seen for an "energy left" entity; returns them."""

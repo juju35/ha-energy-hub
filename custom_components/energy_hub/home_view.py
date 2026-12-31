@@ -45,7 +45,13 @@ def is_home_view(cfg: HubConfig, inst: Installation) -> bool:
     if cfg.view != "auto":
         return cfg.view == "home"
     metered = any(inst.roles.get(r) for r in ("grid_power", "grid_import_energy", "load_power"))
-    return metered and not has_solar(cfg, inst)
+    return (metered or bool(inst.grid_statistics)) and not has_solar(cfg, inst)
+
+
+def grid_known(inst: Installation, record: dict[str, Any]) -> bool:
+    """Whether what the grid gave that day is known: always with a live meter; with one known by its statistics, once
+    they are published (a day not published yet is not a day without use), or when a live meter was read then."""
+    return not inst.grid_statistics or bool(record.get("published")) or "grid_peak" in record
 
 
 # ---- tariff
@@ -209,16 +215,23 @@ def _today_hours(rec: dict[str, Any], now: datetime) -> list[float | None]:
     return [v if h <= now.hour else None for h, v in enumerate(_hours(rec.get("imp48")))]
 
 
-def _periods(history: History, cfg: HubConfig, offer: Offer | None, known: bool, today: date) -> dict[str, Any]:
+def _periods(
+    history: History, inst: Installation, cfg: HubConfig, offer: Offer | None, known: bool, today: date
+) -> dict[str, Any]:
     """Daily rows (7 and 30 days) and monthly rows (12 months): kWh drawn, off-peak part, energy cost, and in a
     month the kWh of the days whose off-peak part is not known (rebuilt from daily totals, or an EJP day or not)."""
     keys = [k for k in sorted(history.days) if k <= today.isoformat()]
     rows = []
     for k in keys:
         d = history.days[k]
+        if not grid_known(inst, d):
+            rows.append((k, None, None, None))
+            continue
         rows.append((k, d.get("import", 0.0), _cached_off_kwh(history, k, offer, today), day_eur(d, cfg, known)))
     months: dict[str, list[Any]] = {}
     for k, kwh, off, eur in rows:
+        if kwh is None:
+            continue
         m = months.setdefault(k[:7], [0.0, None, None, 0.0])
         m[0] += kwh
         if off is not None:
@@ -387,7 +400,9 @@ def subscriptions(cfg: HubConfig, offer: Offer | None) -> float | None:
     return sum(given) or None
 
 
-def _month(history: History, cfg: HubConfig, offer: Offer | None, known: bool, now: datetime) -> dict[str, Any] | None:
+def _month(
+    history: History, inst: Installation, cfg: HubConfig, offer: Offer | None, known: bool, now: datetime
+) -> dict[str, Any] | None:
     """The month so far, its projection and what is left of the budget (subscription included when it is known)."""
     if not known:
         return None
@@ -401,13 +416,18 @@ def _month(history: History, cfg: HubConfig, offer: Offer | None, known: bool, n
         d = history.days.get(key)
         spent += (day_eur(d, cfg, known) or 0.0) if d else 0.0
         points.append([n, _r(spent)])
-    past = [k for k in sorted(history.days) if k < today.isoformat()][-PROJECTION_DAYS:]
+    past = [k for k in sorted(history.days) if k < today.isoformat() and grid_known(inst, history.days[k])]
+    past = past[-PROJECTION_DAYS:]
     projected = None
+    # What the days not published yet will have cost: already used, so not left to spend.
+    waited = 0.0
     if len(past) >= PROJECTION_MIN_DAYS:
         daily = mean(day_eur(history.days[k], cfg, known) or 0.0 for k in past)
         so_far = day_eur(history.days[today.isoformat()], cfg, known) or 0.0
-        # The days of the month without a record (Energy Hub installed since, Home Assistant off) cost something too.
-        missing = sum(k not in history.days for k in span.keys[:-1])
+        # The days of the month without a record (Energy Hub installed since, Home Assistant off), or not published
+        # yet, cost something too.
+        missing = sum(k not in history.days or not grid_known(inst, history.days[k]) for k in span.keys[:-1])
+        waited = daily * missing if inst.grid_statistics else 0.0
         projected = spent + max(daily - so_far, 0.0) + daily * (length - span.day + missing)
     budget = cfg.budget
     return {
@@ -416,7 +436,7 @@ def _month(history: History, cfg: HubConfig, offer: Offer | None, known: bool, n
         "projected": _r(projected),
         "budget": budget,
         "over": _r(projected - budget) if budget and projected is not None else None,
-        "left_per_day": _r(max(budget - spent, 0.0) / (length - span.day + 1)) if budget else None,
+        "left_per_day": _r(max(budget - spent - waited, 0.0) / (length - span.day + 1)) if budget else None,
         "days": length,
         "points": points,
         "needed": PROJECTION_MIN_DAYS,
@@ -486,9 +506,10 @@ def has_utility_meters(inst: Installation) -> bool:
     return any(household.has_meter(inst, kind) for kind in household.KINDS)
 
 
-def _meter_day(history: History, kind: str, key: str) -> float | None:
+def _meter_day(history: History, inst: Installation, kind: str, key: str) -> float | None:
     if kind == "electricity":
-        return (history.days.get(key) or {}).get("import")
+        record = history.days.get(key) or {}
+        return record.get("import") if grid_known(inst, record) else None
     return meter_used(history, kind, key)
 
 
@@ -500,6 +521,22 @@ def _prices_now(inst: Installation, cfg: HubConfig, reading: Reading | None, hom
     told = [p for p in loads if p is not None]
     sold = reading.export_price if reading and reading.export_price is not None else cfg.export_price
     return {"home": [home, home], "after": [min(told), max(told)] if told else [None, None], "export": [sold, sold]}
+
+
+def last_published(history: History, inst: Installation) -> str | None:
+    """The last day the statistics of the grid's meter tell; None with a live meter."""
+    if not inst.grid_statistics:
+        return None
+    return max((k for k, d in history.days.items() if d.get("published")), default=None)
+
+
+def published_price(history: History, inst: Installation) -> float | None:
+    """The mean price of the last 30 days published, when the meter's integration counts what they cost."""
+    if not inst.grid_costs:
+        return None
+    days = [history.days[k] for k in sorted(history.days) if history.days[k].get("published")][-30:]
+    kwh = sum(d["import"] for d in days)
+    return sum(d.get("import_eur", 0.0) for d in days) / kwh if kwh > 0.1 else None
 
 
 def _meters_in_a_row(
@@ -572,14 +609,14 @@ def _meters(
     out = []
     for kind, role in METERS.items():
         entity_id = inst.roles.get(role)
-        if kind == "electricity" and not entity_id and not inst.roles.get("grid_power"):
+        if kind == "electricity" and not (entity_id or inst.roles.get("grid_power") or inst.grid_statistics):
             continue
         if kind != "electricity" and not household.has_meter(inst, kind):
             continue
-        used = partial(_meter_day, history, kind)
+        used = partial(_meter_day, history, inst, kind)
         value, unit = (reading.meters.get(kind) if reading else None) or (None, None)
         total = sum(used(k) or 0.0 for k in month)
-        last = household.last_reading(history, inst, kind) if kind != "electricity" else None
+        last = household.last_reading(history, inst, kind) if kind != "electricity" else last_published(history, inst)
         if kind == "electricity":
             unit = "kWh"
             cost = sum(day_eur(history.days.get(k) or {}, cfg, known) or 0.0 for k in month) if known else None
@@ -629,7 +666,8 @@ def build(
     tariff = _tariff(
         offer, colors, reading, cfg, now, bool(inst.roles.get("tariff_price") or inst.roles.get("price_forecast"))
     )
-    known = tariff["known"]
+    # The integration of the meter counts what its statistics cost: known, whatever the price of now.
+    known = tariff["known"] = tariff["known"] or bool(inst.grid_costs)
     ecowatt = None
     if reading and (days := {k: v for k, v in sorted(reading.ecowatt.items()) if k >= key}):
         first = days.get(key) or {}
@@ -644,7 +682,7 @@ def build(
         }
         if not ecowatt["hourly"]:
             ecowatt["hours"] = [None] * 24
-    recent = [d for k, d in history.days.items() if k < key][-30:]
+    recent = [history.days[k] for k in sorted(history.days) if k < key and grid_known(inst, history.days[k])][-30:]
     recent_kwh = sum(d.get("import", 0.0) for d in recent)
     avg_price = (
         (sum(day_eur(d, cfg, known) or 0.0 for d in recent) / recent_kwh if recent_kwh > 0.1 else tariff["price"])
@@ -657,9 +695,15 @@ def build(
     off = _off_kwh(history, key, offer)
     slots = sum(rec.get("imp48") or ())
     yesterday = history.days.get((today - timedelta(days=1)).isoformat())
-    month = _month(history, cfg, offer, known, now)
+    month = _month(history, inst, cfg, offer, known, now)
     since = billing.month(today, cfg.billing_start_day).first.isoformat()
-    month_days = [history.days[k] for k in ordered if k >= since]
+
+    # Ranked over the days whose total is known: the rest of the home would be missing from the others.
+    def told(keys: list[str]) -> list[dict[str, Any]]:
+        return [history.days[k] for k in [k for k in keys if grid_known(inst, history.days[k])] or keys]
+
+    published = last_published(history, inst)
+    month_days = told([k for k in ordered if k >= since])
     # The days whose off-peak part is known only: an EJP day or not, when not recorded, counts on neither side.
     month_off = [
         (off, sum(history.days[k].get("imp48") or ()))
@@ -681,6 +725,18 @@ def build(
         # A price of one's own and no contract: the power assumed for the EDF offers says nothing of this home (#174).
         **({"own_price": True} if views.own_price(cfg, inst) else {}),
         "unit": reading.grid_unit if reading else "W",
+        # A meter known by its statistics: the last day they tell.
+        **(
+            {
+                "published": {
+                    "d": published,
+                    "kwh": _r(history.days[published]["import"]) if published else None,
+                    "eur": _r(day_eur(history.days[published], cfg, known)) if published else None,
+                }
+            }
+            if inst.grid_statistics
+            else {}
+        ),
         "tariff": tariff,
         "ecowatt": ecowatt,
         "avg_price": _r(avg_price, 4),
@@ -688,8 +744,8 @@ def build(
         if kw is not None and tariff["price"] is not None
         else None,
         "today": {
-            "kwh": _r(rec["import"]),
-            "eur": _r(day_eur(rec, cfg, known)),
+            "kwh": _r(rec["import"]) if grid_known(inst, rec) else None,
+            "eur": _r(day_eur(rec, cfg, known)) if grid_known(inst, rec) else None,
             "off_share": _r(off / slots, 3) if off is not None and slots > 0.01 else None,
             "hours": _today_hours(rec, now),
             "yesterday": _hours(yesterday.get("imp48") if yesterday else None),
@@ -699,7 +755,7 @@ def build(
         "avg_day_kwh": _r(recent_kwh / len(recent), 1) if recent else None,
         "month_off_share": (_r(sum(off for off, _ in month_off) / month_slots, 3) if month_slots > 0.01 else None),
         "month": month,
-        "periods": _periods(history, cfg, offer, known, today),
+        "periods": _periods(history, inst, cfg, offer, known, today),
         "heat": [
             [k, _today_hours(history.days[k], now) if k == key else _hours(history.days[k].get("imp48"))]
             for k in ordered[-7:]
@@ -707,9 +763,9 @@ def build(
         "standby": standby,
         "ranking": {
             "today": _ranking([rec], inst, cfg, known, standby_kw),
-            "7d": _ranking([history.days[k] for k in ordered[-7:]], inst, cfg, known, standby_kw),
-            "30d": _ranking([history.days[k] for k in ordered[-30:]], inst, cfg, known, standby_kw),
-            "12m": _ranking([history.days[k] for k in ordered[-365:]], inst, cfg, known, standby_kw),
+            "7d": _ranking(told(ordered[-7:]), inst, cfg, known, standby_kw),
+            "30d": _ranking(told(ordered[-30:]), inst, cfg, known, standby_kw),
+            "12m": _ranking(told(ordered[-365:]), inst, cfg, known, standby_kw),
             "month": spend,
         },
         "advice": _advice(tariff, ecowatt, now),

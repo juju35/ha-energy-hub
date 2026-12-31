@@ -251,7 +251,7 @@ With [two meters in a row](complete-setup.md#large-consumers), the electricity i
 - **Electricity**: by **week, month or year**, or over the last 7, 14, 30 days or 12 months with the calendar button. The days are kept for 30 days: a month that began before is marked **Incomplete**.
 - **Subscribed power**: the highest power of the year, and whether a smaller subscription would do (after 60 days).
 - **Water**: the last 24 hours, and the litres per person and per day.
-- **A meter your supplier reads once a day**: the last reading and its date, often a few days old, instead of the index and today. The comparisons with last month and a year ago count the same days only. With [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur), the index and that integration's own forecasts of the month show too.
+- **A meter your supplier reads once a day** (electricity too, without a live meter): the last reading and its date, often a few days old, instead of the index and today. The comparisons with last month and a year ago count the same days only. With [Veolia Compteur](https://github.com/damien51/ha-veolia-compteur), the index and that integration's own forecasts of the month show too.
 - **Water and gas**: each by **week, month or year**, in volume or in money, with ‹ and › to go back to the first statistic of the meter in Home Assistant.
   - The dashed line is the week before, or the same days a year ago (the month before when last year is unknown).
   - Press a bar for its figures; in the year, it opens the month. A dashed frame is a day without a reading, a pale bar a month that is not complete.

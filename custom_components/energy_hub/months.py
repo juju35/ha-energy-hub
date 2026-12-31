@@ -62,7 +62,12 @@ def _month(
     out: dict[str, Any] = {}
     waiting = False
     records = [d for k in keys if (d := history.days.get(k)) and (d.get("import") or d.get("load"))]
-    if records and len(records) >= enough:
+    records = [d for d in records if home_view.grid_known(inst, d)]
+    # A meter known by its statistics publishes late: the month that just ended waits for its last days.
+    told = home_view.last_published(history, inst)
+    if told and told < keys[-1] and month == _before(today.isoformat()[:7], 1):
+        waiting = known
+    elif records and len(records) >= enough:
         eur = None
         if known:
             eur = sum(home_view.day_eur(d, cfg, known) or 0.0 for d in records)

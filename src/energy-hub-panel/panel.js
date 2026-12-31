@@ -2038,7 +2038,7 @@ export class EnergyHubPanel extends HTMLElement {
     const roles = d.roles || {};
     const checks = [
       ['pv', !!(roles.pv_power || roles.pv_energy), roles.pv_power || roles.pv_energy, null],
-      ['grid', !!(roles.grid_power || roles.grid_import_energy), roles.grid_power || roles.grid_import_energy, { link: '/config/energy' }],
+      ['grid', !!(roles.grid_power || roles.grid_import_energy || d.home?.published), roles.grid_power || roles.grid_import_energy || (d.home?.published && this._t('hs.daily')), { link: '/config/energy' }],
       ['battery', d.batteries.items.length > 0, this._t('batteries_n', { n: d.batteries.items.length }), { yaml: 'energy_hub:\n  batteries:\n    house:\n      soc: sensor.battery_soc\n      power: sensor.battery_power\n      capacity_kwh: 10\n' }],
       ['forecast', !!roles.forecast_power, roles.forecast_power, { link: '/config/integrations/dashboard/add?domain=forecast_solar' }],
       ['planes', !d.kwp_estimated, d.kwp_estimated ? this._t('kwp_estimated') : this._t('kwp', { v: this._num(d.kwp, 1) }), { sub: 'sources' }],
@@ -2578,6 +2578,7 @@ export class EnergyHubPanel extends HTMLElement {
     for (const el of root.querySelectorAll('[data-period]')) {
       rcOn(el, 'click', () => {
         this._period = el.dataset.period;
+        this._periodChosen = true;
         this._chartPin = null;
         this._chartHover = null;
         this._render();

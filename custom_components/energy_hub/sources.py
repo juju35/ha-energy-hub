@@ -347,6 +347,10 @@ class Installation:
     # statistics without an entity (``supplier:meter``), read from the recorder.
     more_meters: dict[str, list[str]] = field(default_factory=dict)
     meter_statistics: dict[str, list[str]] = field(default_factory=dict)
+    # The grid's meter known by statistics only (``supplier:meter``, imported a day late) and what they cost: read when
+    # no entity gives the draw, in a home without solar panels.
+    grid_statistics: list[str] = field(default_factory=list)
+    grid_costs: list[str] = field(default_factory=list)
     # What the statistics of a kind cost, when the Energy dashboard follows the costs of every one of them.
     meter_costs: dict[str, list[str]] = field(default_factory=dict)
     # The entities a supplier's integration gives beside these statistics, by statistic.
@@ -613,10 +617,17 @@ def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: H
                 ("flow_from", "stat_energy_from", "grid_import_energy"),
                 ("flow_to", "stat_energy_to", "grid_export_energy"),
             ):
-                entries_list = [f[field_key] for f in (source.get(flow_key) or []) if f.get(field_key)]
-                if not entries_list and _is_sensor(source.get(field_key)):
-                    entries_list = [source[field_key]]
-                for eid in entries_list:
+                flows = [f for f in (source.get(flow_key) or []) if f.get(field_key)]
+                if not flows and source.get(field_key):
+                    flows = [source]
+                for flow in flows:
+                    eid = flow[field_key]
+                    if not _is_sensor(eid):
+                        if role == "grid_import_energy" and eid not in inst.grid_statistics:
+                            inst.grid_statistics.append(eid)
+                            if flow.get("stat_cost"):
+                                inst.grid_costs.append(flow["stat_cost"])
+                        continue
                     if role not in inst.roles:
                         inst.roles[role] = eid
                     elif eid not in role_entities(inst, role):
@@ -668,6 +679,16 @@ def _suppliers(inst: Installation, profiles: list[Profile], by_platform: dict[st
                     SourceInfo(profile.key, profile.name, profile.platform, profile.status, profile.url, "prefs", {})
                 )
             next(s for s in inst.sources if s.key == profile.key).entities.extend(found.values())
+
+
+def settle_grid_statistics(cfg: HubConfig, inst: Installation) -> None:
+    """Leave out the statistics of the grid's meter when an entity gives the draw live, or with solar panels (what is
+    self-consumed needs readings of the moment); and their costs unless every one of them has its own."""
+    live = any(role_entities(inst, role) for role in ("grid_power", "grid_import_energy", "load_power"))
+    if live or has_solar(cfg, inst):
+        inst.grid_statistics = []
+    if len(inst.grid_costs) != len(inst.grid_statistics):
+        inst.grid_costs = []
 
 
 def has_solar(cfg: HubConfig, inst: Installation) -> bool:

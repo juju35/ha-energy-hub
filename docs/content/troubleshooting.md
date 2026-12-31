@@ -75,6 +75,17 @@ It needs a weather entity with a **daily** forecast (`weather:` in YAML to choos
 
 The integration does not give it (battery health, cycles, kWp…), so Energy Hub computes it. It becomes more precise with time. Give the real value in YAML if you know it (for example `capacity_kwh:` for a battery, `planes:` for the kWp).
 
+## My Linky shows no power, and today is empty
+
+Your meter is known by its **statistics** only: an app such as [Linky](https://github.com/bokub/ha-linky) imports yesterday's use once a day, and there is no sensor to read now. Energy Hub shows the last day published (**Read on…**), the month, the budget, the devices you measure and, after 14 days with their hours, the offer comparator. The days still awaited count at your average in the forecast of the month, never as zero.
+
+The power now, the standby use and the appliances without a plug need a meter read live (ZLinky, Teleinfo…). As soon as one is set, it is used instead.
+
+The devices of the Energy dashboard are completed from the statistics of their own meter, so what they drew before you added Energy Hub is not left in the *Rest of the home*. A plug added last week only counts from last week.
+
+> [!TIP]
+> In the Energy dashboard, edit the grid source and choose the **total costs** statistic of the same app: each day is then valued as it counted it, Tempo colours included. Without a tariff of yours, the devices are valued at its average price.
+
 ## How long before I see everything?
 
 | What | Needs |

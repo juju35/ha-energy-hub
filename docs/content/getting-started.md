@@ -11,7 +11,7 @@ subtitle: Install, add the integration, try the demo
 ## What you need
 
 - **Home Assistant 2024.12** or later.
-- **With solar panels, a production sensor**: the power or energy of your inverter, micro-inverters or solar battery, from any integration. **Without panels, a grid meter** (Linky, a meter on the main line…). See the [list of supported integrations](https://github.com/juju35/ha-energy-hub#supported-integrations).
+- **With solar panels, a production sensor**: the power or energy of your inverter, micro-inverters or solar battery, from any integration. **Without panels, a grid meter** (Linky, a meter on the main line…), or one the Energy dashboard knows by its statistics only, [read a day late](troubleshooting.md#my-linky-shows-no-power-and-today-is-empty). See the [list of supported integrations](https://github.com/juju35/ha-energy-hub#supported-integrations).
 - **Nice to have**: the [Energy dashboard](https://www.home-assistant.io/docs/energy/) already set up, a grid meter (Linky, smart plug on the main line…) and a solar forecast integration ([Forecast.Solar](https://www.home-assistant.io/integrations/forecast_solar) or Solcast). Energy Hub works without them, but shows more with them.
 
 > [!TIP]

@@ -4,6 +4,7 @@ import { EH_HOME_TABS, EH_TABS } from "./core.js";
 import { EH_RED, EH_SCARCE, ehEsc, ehIcon } from "./colours-helpers.js";
 import { ehSceneDrawing, ehSceneSky } from "./scene.js";
 import { ehHouseholdScene } from "./scene-tabs.js";
+import { ehDayShown } from "./home-view.js";
 
 // The colour of a state: on the white face of a light theme, on the navy face of a dark one.
 const EH_STATE = {
@@ -69,7 +70,9 @@ const ehHomeState = (p, d) => {
   const t = H.tariff;
   const kw = p._kw(d.live.grid_kw ?? d.live.load_kw);
   const soc = d.batteries.fleet?.soc;
-  const today = t.known ? p._t('hv.cost_today', { v: p._eur(H.today.eur) }) : p._t('hv.cost_today', { v: p._kwh(H.today.kwh) });
+  const [label, shown] = ehDayShown(p, H);
+  const cost = t.known ? p._eur(shown.eur) : p._kwh(shown.kwh);
+  const today = shown === H.today ? p._t('hv.cost_today', { v: cost }) : `${label} · ${cost}`;
   const colour = t.color ? p._t(`hv.day.${t.color}`) : '';
   const forecast = H.month?.projected != null ? p._t('hv.month_forecast', { v: p._eur(H.month.projected, 0) }) : '';
   const period = t.off == null ? '' : p._t(t.off ? 'hv.offpeak' : 'hv.peak');

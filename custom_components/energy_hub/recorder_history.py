@@ -24,7 +24,7 @@ from .analytics.planning import unit_factor
 from .config import HubConfig
 from .const import DAYS_KEPT
 from .history import METERS, History, HourTotals, meter_used, recorder_days
-from .sources import Installation, has_solar, role_entities
+from .sources import ConsumerSource, Installation, has_solar, role_entities
 from .views import contract_offer
 
 _LOGGER = logging.getLogger(__name__)
@@ -75,6 +75,8 @@ def statistic_ids(inst: Installation) -> dict[str, list[str]]:
     for key, role in (("import", "grid_import_energy"), ("export", "grid_export_energy")):
         if found := role_entities(inst, role)[:1]:
             ids[key] = found
+    if inst.grid_statistics:
+        ids["import"] = list(inst.grid_statistics)
     if ("import" not in ids or "export" not in ids) and (grid := role_entities(inst, "grid_power")[:1]):
         ids["grid_power"] = grid
     for b in inst.batteries:
@@ -123,7 +125,7 @@ def hours_from_statistics(
             hour.pv = (hour.pv or 0.0) + max(row["mean"], 0.0)
     for hour, row in rows(ids.get("import", [])):
         if row.get("change") is not None:
-            hour.grid_import = row["change"]
+            hour.grid_import = (hour.grid_import or 0.0) + row["change"]
     for hour, row in rows(ids.get("export", [])):
         if row.get("change") is not None:
             hour.grid_export = row["change"]
@@ -162,6 +164,161 @@ def hours_from_statistics(
     return hours
 
 
+def _contract_price(history: History, cfg: HubConfig, inst: Installation) -> Callable[[datetime], float | None]:
+    """The contract's price of an hour (the mean of its two half hours); None: the flat price."""
+    offer = contract_offer(cfg, inst)
+
+    def price_at(local: datetime) -> float | None:
+        if offer is None:
+            return None
+        day_key = local.date().isoformat()
+        prev_key = (local.date() - timedelta(days=1)).isoformat()
+        colors = {k: c for k in (day_key, prev_key) if (c := (history.days.get(k) or {}).get("color"))} or None
+        minute = local.hour * 60
+        return (
+            offer.slot_price(local.date(), minute, colors) + offer.slot_price(local.date(), minute + 30, colors)
+        ) / 2
+
+    return price_at
+
+
+def _price_factors(hass: HomeAssistant, ids: dict[str, list[str]]) -> dict[str, float]:
+    return {
+        k: unit_factor(state.attributes.get("unit_of_measurement"))
+        for k in ("import_price", "export_price")
+        if k in ids and (state := hass.states.get(ids[k][0]))
+    }
+
+
+def published_days(
+    hours: dict[float, HourTotals], costs: dict[str, float], price_at: Callable[[datetime], float | None]
+) -> dict[str, dict[str, Any]]:
+    """The days of a grid's meter known by its statistics, as ``recorder_days`` gives them, at the ``costs`` its
+    integration counted when it did.
+
+    A supplier that gives one total a day has it at the first hour: nothing tells when it was drawn. Such a day has no
+    half-hour detail, and is valued at the mean price of its hours."""
+    records = recorder_days(hours, dt_util.get_default_time_zone(), grid_expected=True, solar_expected=False)
+    counted: dict[str, int] = {}
+    prices: dict[str, list[float]] = {}
+    for t, hour in hours.items():
+        key = dt_util.as_local(dt_util.utc_from_timestamp(t)).date().isoformat()
+        counted[key] = counted.get(key, 0) + (hour.grid_import is not None)
+        if hour.import_price is not None:
+            prices.setdefault(key, []).append(hour.import_price)
+    for key, record in records.items():
+        if counted[key] == 1:
+            record.pop("imp48", None)
+            known = prices.get(key, [])
+            if len(known) < 2:
+                midnight = dt_util.start_of_local_day(date.fromisoformat(key))
+                known = [p for h in range(24) if (p := price_at(midnight.replace(hour=h))) is not None]
+            record.pop("import_eur", None)
+            if known:
+                record["import_eur"] = round(record["import"] * sum(known) / len(known), 4)
+        if key in costs:
+            record["import_eur"] = costs[key]
+    return records
+
+
+def hour_prices(hours: dict[float, HourTotals], records: dict[str, dict[str, Any]]) -> Callable[[float], float]:
+    """The price of each hour of the days published, to value what a device drew then.
+
+    The hours' own prices give the shape (off-peak hours, a Tempo red day), scaled so that the day costs what the
+    meter's integration counted: its hourly costs are too rounded to be divided. Without them: the day's mean."""
+    by_day: dict[str, list[HourTotals]] = {}
+    for t, hour in hours.items():
+        by_day.setdefault(dt_util.as_local(dt_util.utc_from_timestamp(t)).date().isoformat(), []).append(hour)
+    scales: dict[str, float] = {}
+    means: dict[str, float] = {}
+    for key, record in records.items():
+        eur, kwh = record.get("import_eur"), record["import"]
+        if eur is None or kwh <= 0:
+            continue
+        means[key] = eur / kwh
+        rows = by_day.get(key, [])
+        if any(hour.import_price is None for hour in rows):
+            continue
+        if "imp48" in record:
+            priced = sum((hour.grid_import or 0.0) * hour.import_price for hour in rows)
+        else:
+            priced = kwh * sum(hour.import_price for hour in rows) / len(rows)
+        if priced > 0:
+            scales[key] = eur / priced
+
+    def price(t: float) -> float:
+        key = dt_util.as_local(dt_util.utc_from_timestamp(t)).date().isoformat()
+        if key in scales and t in hours:
+            return hours[t].import_price * scales[key]
+        return means.get(key, 0.0)
+
+    return price
+
+
+def devices_to_fill(inst: Installation) -> list[ConsumerSource]:
+    """The consumers behind the grid's meter known by its statistics that have an energy meter of their own."""
+    return [c for c in inst.consumers if c.energy and not c.separate_meter] if inst.grid_statistics else []
+
+
+async def async_read_grid(
+    hass: HomeAssistant, history: History, inst: Installation, cfg: HubConfig, days: int | None = None
+) -> int:
+    """Read the grid's meter known by statistics only (an integration imports them, a day or two late, without any
+    entity) into the days before today: all of them, or the last ``days``. Returns how many days changed.
+
+    The consumers are completed from the statistics of their own meter over the same days: what they drew before Energy
+    Hub was added, or while it was stopped, would be counted in the rest of the home."""
+    from homeassistant.components.recorder import get_instance  # noqa: PLC0415
+    from homeassistant.components.recorder.statistics import statistics_during_period  # noqa: PLC0415
+
+    today = dt_util.now().date()
+    first = rebuild_start(cfg, today)
+    if days is not None:
+        first = max(first, today - timedelta(days=days))
+    if first >= today:
+        return 0
+    ids = {k: v for k, v in statistic_ids(inst).items() if k in ("import", "import_price")}
+    devices = devices_to_fill(inst)
+    wanted = {e for entity_ids in ids.values() for e in entity_ids} | set(inst.grid_costs) | {c.energy for c in devices}
+    stats = await get_instance(hass).async_add_executor_job(
+        statistics_during_period,
+        hass,
+        dt_util.start_of_local_day(first),
+        dt_util.start_of_local_day(today),
+        wanted,
+        "hour",
+        UNITS,
+        {"change", "mean"},
+    )
+    price_at = _contract_price(history, cfg, inst)
+    hours = hours_from_statistics(ids, stats, price_at=price_at, price_factors=_price_factors(hass, ids))
+    costs: dict[str, float] = {}
+    for statistic_id in inst.grid_costs:
+        _add_days(costs, stats.get(statistic_id, []))
+    apart = {c.key for c in inst.consumers if c.separate_meter}
+    records = published_days(hours, costs, price_at)
+    changed = history.publish_grid(records, today.isoformat(), apart)
+    if not records:
+        return changed
+    price = hour_prices(hours, records)
+    used: dict[str, dict[str, list[float]]] = {}
+    for c in devices:
+        for row in stats.get(c.energy, []):
+            if (kwh := row.get("change") or 0.0) > 0:
+                t = _timestamp(row)
+                key = dt_util.as_local(dt_util.utc_from_timestamp(t)).date().isoformat()
+                total = used.setdefault(key, {}).setdefault(c.key, [0.0, 0.0])
+                total[0] += kwh
+                total[1] += kwh * (price(t) if c.import_price is None else c.import_price)
+    if days is None:
+        new = {c.key for c in devices} - set(history.filled)
+        history.filled += sorted(new)
+        # What is counted inside them was limited to what they were known to draw: read again.
+        inside = {c.key for c in inst.sub_consumers if c.parent in new}
+        history.sub_filled = [key for key in history.sub_filled if key not in inside]
+    return max(changed, history.fill_consumers(used))
+
+
 async def async_rebuild(hass: HomeAssistant, history: History, inst: Installation, cfg: HubConfig) -> int:
     """Read the recorder's statistics and write the missing days; returns how many days were written.
 
@@ -188,39 +345,23 @@ async def async_rebuild(hass: HomeAssistant, history: History, inst: Installatio
         stats = await get_instance(hass).async_add_executor_job(
             statistics_during_period, hass, start, end, wanted, "hour", UNITS, {"change", "mean"}
         )
-        offer = contract_offer(cfg, inst)
-
-        def price_at(local: datetime) -> float | None:
-            """The contract's price of that hour (the mean of its two half hours); None: the flat price."""
-            if offer is None:
-                return None
-            day_key = local.date().isoformat()
-            prev_key = (local.date() - timedelta(days=1)).isoformat()
-            colors = {k: c for k in (day_key, prev_key) if (c := (history.days.get(k) or {}).get("color"))} or None
-            minute = local.hour * 60
-            return (
-                offer.slot_price(local.date(), minute, colors) + offer.slot_price(local.date(), minute + 30, colors)
-            ) / 2
-
         hours = hours_from_statistics(
             ids,
             stats,
             grid_export_positive=inst.signs.get("grid_power") == "export_positive",
-            price_at=price_at,
+            price_at=_contract_price(history, cfg, inst),
             volume_factors={
                 k: _volume_factor(hass, ids[f"meter:{k}"][0]) for k in ("water", "gas") if f"meter:{k}" in ids
             },
-            price_factors={
-                k: unit_factor(state.attributes.get("unit_of_measurement"))
-                for k in ("import_price", "export_price")
-                if k in ids and (state := hass.states.get(ids[k][0]))
-            },
+            price_factors=_price_factors(hass, ids),
         )
         grid_expected = any(k in ids for k in ("import", "export", "grid_power"))
         records = recorder_days(
             hours, dt_util.get_default_time_zone(), grid_expected=grid_expected, solar_expected=solar
         )
         written = history.merge_recorder_days(records, today.isoformat())
+        if inst.grid_statistics:
+            await async_read_grid(hass, history, inst, cfg)
         _LOGGER.info("Energy Hub: %s past days rebuilt from the recorder's statistics (since %s)", written, first)
     history.rebuilt = {"at": now.isoformat(), "start": first.isoformat(), "days": written, "solar": solar}
     return written
