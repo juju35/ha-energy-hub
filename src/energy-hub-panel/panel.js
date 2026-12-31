@@ -131,6 +131,29 @@ export class EnergyHubPanel extends HTMLElement {
     this._connection = null;
   }
 
+  _applyLive(patch) {
+    const d = this._data;
+    if (!d) return;
+    d.live = { ...d.live, ...patch.live };
+    if (patch.batteries && d.batteries) {
+      const items = patch.batteries.items || {};
+      d.batteries = {
+        ...d.batteries,
+        fleet: patch.batteries.fleet ?? d.batteries.fleet,
+        autonomy_h: patch.batteries.autonomy_h ?? d.batteries.autonomy_h,
+        items: (d.batteries.items || []).map((it) => (items[it.key] ? { ...it, ...items[it.key] } : it)),
+      };
+    }
+    if (patch.consumers && d.consumers) {
+      d.consumers = d.consumers.map((c) => (Object.hasOwn(patch.consumers, c.key) ? { ...c, kw: patch.consumers[c.key] } : c));
+    }
+    if (patch.sub_consumers && d.sub_consumers) {
+      d.sub_consumers = d.sub_consumers.map((c) => (Object.hasOwn(patch.sub_consumers, c.key) ? { ...c, kw: patch.sub_consumers[c.key] } : c));
+    }
+    if (d.outlook && Object.hasOwn(patch, 'surplus')) d.outlook = { ...d.outlook, surplus: patch.surplus };
+    if (d.home && Object.hasOwn(patch, 'eur_per_hour')) d.home = { ...d.home, eur_per_hour: patch.eur_per_hour };
+  }
+
   /** Draws the page again without interrupting what is being done on it. */
   _softRender() {
     // Typing in the Entities form: wait for the field to lose focus, or the 30-second push would wipe it.
@@ -158,6 +181,13 @@ export class EnergyHubPanel extends HTMLElement {
       const subPromise = this._hass.connection.subscribeMessage(
         (data) => {
           if (this.isConnected === false) return;
+          if (data?.patch) {
+            if (!this._data) return;
+            this._applyLive(data);
+            if (!this._settings) return;
+            this._softRender();
+            return;
+          }
           this._data = data;
           if (!this._settings) return;
           // The uses are read again with each snapshot: drawn once, when both are there.
@@ -1810,16 +1840,22 @@ export class EnergyHubPanel extends HTMLElement {
     const excl = Object.entries(d.excluded || {}).map(([e, why]) => `<tr><td>${ehEsc(this._t('excluded'))}</td><td><code class="muted">${ehEsc(e)}</code></td><td class="age">${ehEsc(this._t(`excluded_reason.${why}`))}</td></tr>`).join('');
     if (excl) o += this._box(this._t('excluded'), '', `<table class="roles">${excl}</table>`);
     const disabled = this._hass?.user?.is_admin ? '' : ' disabled';
-    const choiceBox = (title, attr, current, options) =>
+    const choiceBox = (title, attr, current, options, translate = true) =>
       this._box(
         this._t(title),
         '',
-        `<div class="seg">${options.map(([v, label]) => `<button class="${v === current ? 'on' : ''}" data-${attr}="${v}" aria-pressed="${v === current}"${disabled}>${ehEsc(this._t(label))}</button>`).join('')}</div>`,
+        `<div class="seg">${options.map(([v, label]) => `<button class="${v === current ? 'on' : ''}" data-${attr}="${v}" aria-pressed="${v === current}"${disabled}>${ehEsc(translate ? this._t(label) : label)}</button>`).join('')}</div>`,
       );
     o += choiceBox('energy_flow', 'flow-view', this._settings?.flow_view || 'detailed', [
       ['detailed', 'ui.detailed'],
       ['compact', 'ui.compact'],
     ]);
+    o += choiceBox('live_refresh', 'live-refresh', String(this._settings?.live_refresh ?? 30), [
+      ['2', '2 s'],
+      ['5', '5 s'],
+      ['10', '10 s'],
+      ['30', '30 s'],
+    ], false);
     o += choiceBox('phone_header', 'phone', this._settings?.phone_header || 'normal', [
       ['normal', 'phone_normal'],
       ['tall', 'phone_tall'],
@@ -2556,6 +2592,7 @@ export class EnergyHubPanel extends HTMLElement {
     bindSetting('[data-flow-view]', 'energy_hub/set_flow_view', 'flow_view', (el) => el.dataset.flowView, () => {
       this._uiCompact = null;
     });
+    bindSetting('[data-live-refresh]', 'energy_hub/set_live_refresh', 'live_refresh', (el) => Number(el.dataset.liveRefresh));
     for (const el of root.querySelectorAll('[data-battery]')) {
       rcOn(el, 'click', () => {
         this._battery = el.dataset.battery;

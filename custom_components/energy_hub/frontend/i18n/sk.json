@@ -62,6 +62,7 @@
   "discharging": "Vybíja",
   "full": "Plná",
   "energy_flow": "Tok energie",
+  "live_refresh": "Živá aktualizácia",
   "of_peak": "{v} špičky",
   "solar_share": "{v} zo slnka",
   "full_at": "plná o {v}",

@@ -1422,3 +1422,84 @@ test('default energy flow view setting controls the initial flow mode and Source
   assert.match(admin, /data-flow-view="compact" aria-pressed="true">Compact view</);
   assert.match(admin, /data-flow-view="detailed" aria-pressed="false">Detailed flow</);
 });
+
+test('live refresh setting renders controls and merges live patches without full reload', async () => {
+  const p = panel('en');
+  p._settings = { ...settings, flow_view: 'detailed' };
+  const viewer = p._setSources();
+  for (const s of ['2', '5', '10', '30']) {
+    assert.match(viewer, new RegExp(`data-live-refresh="${s}" aria-pressed="${s === '30'}" disabled>${s} s</`));
+  }
+  p._hass = { ...p._hass, user: { is_admin: true } };
+  const admin = p._setSources();
+  assert.match(admin, /data-live-refresh="5" aria-pressed="false">5 s</);
+  assert.match(admin, /data-live-refresh="30" aria-pressed="true">30 s</);
+
+  const calls = [];
+  let push;
+  let usagesCalls = 0;
+  p._render = () => {};
+  p._hass.callWS = async (msg) => {
+    if (msg.type === 'energy_hub/usages') usagesCalls++;
+    calls.push(msg);
+    return msg.type === 'energy_hub/set_live_refresh' ? { live_refresh: msg.live_refresh } : { ...settings, live_refresh: 30 };
+  };
+  p._hass.connection = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    subscribeMessage: (cb) => ((push = cb), Promise.resolve(() => {})),
+  };
+  const btn = {
+    dataset: { liveRefresh: '5' },
+    addEventListener: (_t, fn) => {
+      btn.fire = fn;
+    },
+  };
+  p._tab = 'settings';
+  p.shadowRoot = {
+    activeElement: null,
+    querySelector: () => null,
+    querySelectorAll: (sel) => (sel === '[data-live-refresh]' ? [btn] : []),
+  };
+  p._bind();
+  await btn.fire();
+  assert.deepEqual(plain(calls), [{ type: 'energy_hub/set_live_refresh', live_refresh: 5 }]);
+  assert.equal(p._settings.live_refresh, 5);
+
+  await p._connect();
+  const baseData = structuredClone(snapshot);
+  const firstConsumer = baseData.consumers[0];
+  const firstBatt = baseData.batteries.items[0];
+  const todayBefore = structuredClone(baseData.today);
+  const curveBefore = structuredClone(baseData.curve);
+  const historyBefore = structuredClone(baseData.history);
+  p._tab = 'usages';
+  p._usages = { events: [] };
+  push(baseData);
+  push({
+    patch: true,
+    live: { pv_kw: 4.321, load_kw: 1.234, grid_kw: -2.0, battery_kw: 1.087, peak_share: 0.7 },
+    batteries: {
+      items: firstBatt ? { [firstBatt.key]: { soc: 88.5, power_kw: 1.087, state: 'charging', hours_to_full: 1.5, autonomy_h: 6.2 } } : {},
+      fleet: baseData.batteries.fleet ? { ...baseData.batteries.fleet, soc: 88.5, power_kw: 1.087 } : null,
+      autonomy_h: 6.2,
+    },
+    consumers: firstConsumer ? { [firstConsumer.key]: 2.222 } : {},
+    sub_consumers: {},
+    surplus: 2.0,
+  });
+  assert.equal(p._data.live.pv_kw, 4.321);
+  assert.equal(p._data.outlook.surplus, 2.0);
+  if (firstConsumer) assert.equal(p._data.consumers[0].kw, 2.222);
+  if (firstBatt) assert.equal(p._data.batteries.items[0].soc, 88.5);
+  assert.deepEqual(p._data.today, todayBefore);
+  assert.deepEqual(p._data.curve, curveBefore);
+  assert.deepEqual(p._data.history, historyBefore);
+  assert.equal(usagesCalls, 1);
+
+  p._tab = 'overview';
+  assert.match(p._overview(), /4\.3 kW|4,3 kW/);
+  p._uiCompact = true;
+  assert.match(p._overview(), /class="ui-flow"/);
+  assert.match(p._overview(), /4\.3 kW|4,3 kW/);
+});

@@ -32,6 +32,9 @@ PANEL_MODULES: Final = (
 )
 PHONE_HEADERS: Final = ("normal", "tall")
 FLOW_VIEWS: Final = ("detailed", "compact")
+# Refresh cadence of live powers while a panel is open (seconds): 30 keeps the coordinator's own cycle.
+CONF_LIVE_REFRESH: Final = "live_refresh"
+LIVE_REFRESH_SECONDS: Final = (2, 5, 10, 30)
 
 # YAML keys
 CONF_PLANES: Final = "planes"

@@ -62,6 +62,7 @@
   "discharging": "Se descarcă",
   "full": "Plină",
   "energy_flow": "Flux de energie",
+  "live_refresh": "Actualizare live",
   "of_peak": "{v} din vârf",
   "solar_share": "{v} solar",
   "full_at": "plină la {v}",

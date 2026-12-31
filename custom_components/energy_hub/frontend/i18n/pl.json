@@ -62,6 +62,7 @@
   "discharging": "Rozładowanie",
   "full": "Pełna",
   "energy_flow": "Przepływ energii",
+  "live_refresh": "Odświeżanie na żywo",
   "of_peak": "{v} szczytu",
   "solar_share": "{v} ze słońca",
   "full_at": "pełna o {v}",

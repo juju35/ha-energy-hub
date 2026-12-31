@@ -62,6 +62,7 @@
   "discharging": "Разряд",
   "full": "Полная",
   "energy_flow": "Поток энергии",
+  "live_refresh": "Обновление в реальном времени",
   "of_peak": "{v} от пика",
   "solar_share": "{v} от солнца",
   "full_at": "полная в {v}",

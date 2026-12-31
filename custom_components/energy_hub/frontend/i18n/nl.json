@@ -62,6 +62,7 @@
   "discharging": "Ontladen",
   "full": "Vol",
   "energy_flow": "Energiestroom",
+  "live_refresh": "Live vernieuwen",
   "of_peak": "{v} van de piek",
   "solar_share": "{v} zon",
   "full_at": "vol om {v}",

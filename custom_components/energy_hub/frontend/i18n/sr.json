@@ -62,6 +62,7 @@
   "discharging": "Празни се",
   "full": "Пуна",
   "energy_flow": "Ток енергије",
+  "live_refresh": "Освежавање уживо",
   "of_peak": "{v} врха",
   "solar_share": "{v} из сунца",
   "full_at": "пуна у {v}",
