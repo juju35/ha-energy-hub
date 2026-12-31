@@ -859,7 +859,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         consumers = self._consumers(inst.consumers, t, mutate=False)
         sub_consumers = self._consumers(inst.sub_consumers, t, mutate=False)
         grid, load = self._balance_powers(pv, batt, consumers)
-        load_now = load if load else None
+        load_now = load or None
         batt_items = {
             key: {
                 "soc": _r(soc, 1),
@@ -1114,9 +1114,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if cfg.import_entity in held:
             cfg.import_price_set = True
 
-    def _consumers(
-        self, sources: list[ConsumerSource], t: float, *, mutate: bool = True
-    ) -> dict[str, ConsumerReading]:
+    def _consumers(self, sources: list[ConsumerSource], t: float, *, mutate: bool = True) -> dict[str, ConsumerReading]:
         """Each large consumer's power now: its power entity, else the slope of its energy entity between two of its
         changes (timed by the state's own ``last_changed``, not by when it was read)."""
         get = self.hass.states.get
@@ -1124,7 +1122,11 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for c in sources:
             kw = power_kw(get(c.power)) if c.power else None
             if kw is None and c.energy and (state := get(c.energy)) and (kwh := energy_kwh(state)) is not None:
-                kw = self._energy_slope(c.key, kwh, state.last_changed.timestamp(), t, mutate=mutate)
+                kw = (
+                    self._energy_slope(c.key, kwh, state.last_changed.timestamp(), t)
+                    if mutate
+                    else self._energy_slope(c.key, kwh, state.last_changed.timestamp(), t, mutate=False)
+                )
             out[c.key] = ConsumerReading(kw, c.import_price, c.separate_meter, c.solar_after_home)
         return out
 

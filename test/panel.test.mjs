@@ -1501,5 +1501,5 @@ test('live refresh setting renders controls and merges live patches without full
   assert.match(p._overview(), /4\.3 kW|4,3 kW/);
   p._uiCompact = true;
   assert.match(p._overview(), /class="ui-flow"/);
-  assert.match(p._overview(), /4\.3 kW|4,3 kW/);
+  assert.match(p._overview(), /4\.3 <small class="ui-unit">kW<\/small>/);
 });
