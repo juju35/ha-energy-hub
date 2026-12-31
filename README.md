@@ -13,6 +13,9 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/custom_components/energy_hub/brand/icon.png" alt="Energy Hub" width="120"></p>
 
+<p align="center">💛 <b>Free and open source.</b> Support my work with a coffee or a <a href="https://github.com/juju35/ha-energy-hub">star on GitHub ⭐</a><br>
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="36"></a></p>
+
 A Home Assistant integration that adds an **Energy Hub** panel to the sidebar for the energy of your home, **with or without solar panels**: what your panels produce, what your home uses (electricity, water, gas, heating), what it costs, when to run your appliances and how much you save.
 
 It works with the solar, battery and meter integrations you already have and finds them by itself: install it, and the panel fills in.
