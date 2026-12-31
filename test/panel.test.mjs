@@ -1422,3 +1422,29 @@ test('default energy flow view setting controls the initial flow mode and Source
   assert.match(admin, /data-flow-view="compact" aria-pressed="true">Compact view</);
   assert.match(admin, /data-flow-view="detailed" aria-pressed="false">Detailed flow</);
 });
+
+test('overview machines card hides devices strictly at zero consumption', () => {
+  const consumers = [
+    { key: 'a', name: 'Water heater', kind: 'water_heater', kwh: 2.4, kw: 0 },
+    { key: 'b', name: 'Washer', kind: 'other', kwh: 0, kw: 0.015 },
+    { key: 'c', name: 'Dryer', kind: 'other', kwh: 0, kw: 0 },
+    { key: 'd', name: 'Oven', kind: 'other', kwh: 0, kw: null },
+  ];
+  const p = panel('en', { ...snapshot, consumers });
+  const html = p._overview();
+  const box = html.match(/<section class="box"><div class="hd"><h3>Machines<\/h3>[\s\S]*?<\/section>/)?.[0];
+  assert.ok(box);
+  assert.match(box, /Water heater/);
+  assert.match(box, /Washer/);
+  assert.doesNotMatch(box, /Dryer/);
+  assert.doesNotMatch(box, /Oven/);
+
+  const idle = panel('en', {
+    ...snapshot,
+    consumers: [
+      { key: 'c', name: 'Dryer', kind: 'other', kwh: 0, kw: 0 },
+      { key: 'd', name: 'Oven', kind: 'other', kwh: 0, kw: null },
+    ],
+  });
+  assert.doesNotMatch(idle._overview(), /<h3>Machines<\/h3>/);
+});
