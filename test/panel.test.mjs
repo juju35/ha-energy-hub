@@ -1599,7 +1599,11 @@ test('wire animations stay quantized within a band and live patches update in pl
   assert.match(els['.banner .pill.state .long'].textContent, /2\.1 kW/);
   assert.match(els['.ui-diagram'].innerHTML, /2\.1 kW/);
 
-  // A discrete banner state change (producing -> night) falls back to _softRender().
+  // A change of what the header's scene shows (producing -> night) redraws the header alone.
+  const banner = { style: '', getAttribute: () => banner.style, setAttribute: (_n, v) => { banner.style = v; } };
+  const scene = { outerHTML: '' };
+  els['.banner'] = banner;
+  els['.banner .scene'] = scene;
   p._applyLive({
     live: { pv_kw: 0, load_kw: 1.0, grid_kw: 1.0, battery_kw: 0, peak_share: 0 },
     batteries: null,
@@ -1608,7 +1612,69 @@ test('wire animations stay quantized within a band and live patches update in pl
     surplus: 0,
   });
   p._renderLive();
-  assert.equal(fullRenders, 1);
+  assert.equal(fullRenders, 0);
+  assert.match(scene.outerHTML, /^<div class="scene/);
+  assert.match(banner.style, /^--state:/);
+  scene.outerHTML = '';
+  p._renderLive();
+  assert.equal(scene.outerHTML, '');
+});
+
+test('a live patch moves nothing on the page and leaves the other tabs to the snapshot', () => {
+  const region = () => ({ innerHTML: '', childNodes: null, querySelector: () => null, querySelectorAll: () => [] });
+  const open = (tab, extra = {}) => {
+    const p = panel('en');
+    p._data = { ...structuredClone(snapshot), alerts: [], outlook: { ...snapshot.outlook, surplus: 0, price_level: null } };
+    p._settings = { ...settings };
+    p._tab = tab;
+    const els = { '.ui-diagram': region(), ...extra };
+    p._render = p._softRender = () => assert.fail('no full drawing for a live patch');
+    p.shadowRoot = { querySelector: (sel) => els[sel] || null, querySelectorAll: () => [] };
+    return [p, els];
+  };
+  const patch = (pv_kw, surplus) => ({ live: { pv_kw }, batteries: { items: {}, fleet: snapshot.batteries.fleet, autonomy_h: null }, consumers: {}, sub_consumers: {}, surplus });
+
+  // Another tab: its header only.
+  const pill = { textContent: '' };
+  const [other, otherEls] = open('finances', { '.banner .pill.state .long': pill });
+  other._applyLive(patch(2.1, 0));
+  other._renderLive();
+  assert.match(pill.textContent, /2\.1 kW/);
+  assert.equal(otherEls['.ui-diagram'].innerHTML, '');
+  // Null is a reading: the autonomy of before is not kept.
+  assert.equal(other._data.batteries.autonomy_h, null);
+
+  // A surplus appearing between two snapshots adds no block above the flow.
+  const [over, overEls] = open('overview');
+  over._applyLive(patch(2.1, 2));
+  over._renderLive();
+  assert.match(overEls['.ui-diagram'].innerHTML, /2\.1 kW/);
+
+  // Scrolled past, the flow is left as it is, and the page where it was.
+  const scroll = { scrollTop: 900, scrollHeight: 2000, clientHeight: 600 };
+  const [past, pastEls] = open('overview', { '.scroll': scroll });
+  pastEls['.ui-diagram'].getBoundingClientRect = () => ({ bottom: -20 });
+  past._applyLive(patch(2.1, 0));
+  past._renderLive();
+  assert.equal(pastEls['.ui-diagram'].innerHTML, '');
+  assert.equal(scroll.scrollTop, 900);
+});
+
+test('the rows of the machines stay the same between two snapshots', () => {
+  const consumers = [
+    { key: 'a', name: 'Water heater', kind: 'water_heater', kwh: 2.4, kw: 0 },
+    { key: 'b', name: 'Washer', kind: 'other', kwh: 0, kw: 0.001 },
+    { key: 'c', name: 'Dryer', kind: 'other', kwh: 0, kw: 0 },
+  ];
+  const p = panel('en', { ...snapshot, consumers });
+  assert.match(p._devicesCard(), /Washer/);
+  p._data.consumers = consumers.map((c) => ({ ...c, kw: c.key === 'c' ? 0.001 : 0 }));
+  const live = p._devicesCard(true);
+  assert.match(live, /Washer/);
+  assert.doesNotMatch(live, /Dryer/);
+  const next = p._devicesCard();
+  assert.doesNotMatch(next, /Washer/);
+  assert.match(next, /Dryer/);
 });
 
 test('overview machines card hides devices that display zero consumption', () => {

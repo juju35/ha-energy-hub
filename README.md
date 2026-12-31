@@ -45,7 +45,7 @@ A ready-made sidebar panel (no dashboard to build), with these tabs in a home wi
 | **Heating** | The [7 days ahead](#heating) and two winters compared, when the heating is measured |
 | **Planner** | The [best moment](#planner) of each machine in the 24 hours ahead, once a price is known |
 | **Uses** | The [journal of uses](#uses) and the machines, for administrators |
-| **Settings** | [Modules](#choosing-the-tabs), detected sources, installation layout, configuration checks, tariffs, prices and budgets, a switch per alert, the YAML to copy, **Energy flow** (the view the Overview opens on: detailed or compact), and **Header on phones** (Normal, or Tall: 118 px, with the scene under the title) |
+| **Settings** | [Modules](#choosing-the-tabs), detected sources, installation layout, configuration checks, tariffs, prices and budgets, a switch per alert, the YAML to copy, **Energy flow** (the view the Overview opens on: detailed or compact), **Live refresh** (how often the powers of the Overview are updated while the panel is open: 2, 5, 10 or 30 s), and **Header on phones** (Normal, or Tall: 118 px, with the scene under the title) |
 
 And also:
 

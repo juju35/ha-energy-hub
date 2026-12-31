@@ -4,7 +4,7 @@ import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehSubtabs, ehTicks, ehTint } from "./colours-helpers.js";
 import { ehBindEnergies, ehCalendarMonth, ehThisMonth, ehStrip } from "./energies-view.js";
 import { ehConsumerDay, ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
-import { ehAlertsTab, ehHeader, ehHeaderState, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
+import { ehAlertsTab, ehHeader, ehHeaderScene, ehHeaderState, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
 import { ehAlertRow, ehBindHousehold, ehHouseholdSettings } from "./household-settings.js";
 import { ehLookAt, ehMoment } from "./now-view.js";
 import { ehHeating } from "./heating-view.js";
@@ -16,7 +16,7 @@ import { ehBindInvoices, ehInvoices } from "./invoices-view.js";
 import { ehBindStats, ehDayOf, ehSpell } from "./stats-view.js";
 import { ehAppliances, ehBindUsages, ehLoadUsages, ehUsages, ehCompactFlow, ehConsumerBadge, ehDisplayName, ehMeasure, ehDeviceList, ehSolarNumber, ehSolarProfile, ehFeature, ehSolarEnergy, ehBindSolar } from "./usages-view.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
-import { rcMorph, rcOn, rcSet, ehHoldScroll } from "./in-place-redraw.js";
+import { ehMorphNode, rcMorph, rcOn, rcSet, ehHoldScroll } from "./in-place-redraw.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
 // light theme (deeper soft shadow, rows tinted from the text colour) as in a dark one (cards raised a step with a thin
@@ -156,8 +156,9 @@ export class EnergyHubPanel extends HTMLElement {
       const items = patch.batteries.items || {};
       d.batteries = {
         ...d.batteries,
-        fleet: patch.batteries.fleet ?? d.batteries.fleet,
-        autonomy_h: patch.batteries.autonomy_h ?? d.batteries.autonomy_h,
+        // Null is an answer too: no autonomy to tell while the home draws nothing.
+        fleet: patch.batteries.fleet,
+        autonomy_h: patch.batteries.autonomy_h,
         items: (d.batteries.items || []).map((it) => (items[it.key] ? { ...it, ...items[it.key] } : it)),
       };
     }
@@ -200,52 +201,72 @@ export class EnergyHubPanel extends HTMLElement {
     }
   }
 
+  // What the header says between two snapshots, written in place. Its scene is drawn again only when what it shows
+  // changes (charging, selling...): a grid kept around zero by a battery changes side all the time.
+  _liveBanner() {
+    const root = this.shadowRoot;
+    const state = ehHeaderState(this);
+    const setText = (sel, parts) => {
+      const el = root.querySelector(sel);
+      const text = parts.filter(Boolean).join(' · ');
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    setText('.banner .pill.state .long', [state.pill]);
+    setText('.banner .pill.state .short', [state.short]);
+    setText('.banner .sub .long', state.sub);
+    setText('.banner .sub .short', state.brief);
+    const key = this._liveBannerKey();
+    if (key === this._bannerKey) return;
+    this._bannerKey = key;
+    const banner = root.querySelector('.banner');
+    const scene = root.querySelector('.banner .scene');
+    if (!banner || !scene) return;
+    const { style, drawing } = ehHeaderScene(this, state);
+    rcSet(banner, 'style', style);
+    ehMorphNode(scene, drawing);
+  }
+
+  // Between two snapshots, only what tells a power now is written, and only on the Overview: the other tabs keep their
+  // header live and wait for the snapshot. No block comes or goes here, the page would move under the reader.
   _renderLive() {
     if (this._moduleDrag) return;
     const root = this.shadowRoot;
-    if (!this._data || !this._settings || this._tab !== 'overview' || !root?.querySelector) return this._softRender();
-    const box = root.querySelector('.ui-diagram');
-    if (!box) return this._softRender();
-    if (this._liveBannerKey() !== this._bannerKey) return this._softRender();
-    const state = ehHeaderState(this);
-    const setText = (sel, text) => {
-      const el = root.querySelector(sel);
-      if (el && el.textContent !== text) el.textContent = text;
-    };
-    setText('.banner .pill.state .long', state.pill);
-    setText('.banner .pill.state .short', state.short);
-    setText('.banner .sub .long', state.sub.filter(Boolean).join(' · '));
-    setText('.banner .sub .short', state.brief.filter(Boolean).join(' · '));
-    rcMorph(box, this._flowCardBody(this._data.home ? ehHomeFlow : null));
-    this._bindLiveRegion(box);
-    if (!this._compactFlow && this._narrowQuery?.matches) this._fitPortrait?.();
-    if (!this._data.home) {
-      const devCard = root.querySelector('.ov-consumption');
-      const devices = ehDeviceList(this);
-      if (Boolean(devCard) !== Boolean(devices)) return this._softRender();
-      if (devCard && devices) {
-        const visible = ehTabs(this._data, this._hass?.user?.is_admin).some(([k]) => k === 'consumption');
-        const link = visible ? `<button class="ov-go" data-tab="consumption" aria-label="${ehEsc(this._t('tabs.consumption'))}">${ehIcon('chevron-right', 17)}</button>` : '';
-        rcMorph(devCard, `${devices}${link}`);
-        this._bindLiveRegion(devCard);
-      }
-      const momentEl = root.querySelector('.moment');
-      const momentHtml = ehMoment(this, '');
-      if (Boolean(momentEl) !== Boolean(momentHtml)) return this._softRender();
-      if (momentEl && momentHtml) {
-        const tmp = globalThis.document?.createElement?.('template');
-        if (tmp?.content) {
-          tmp.innerHTML = momentHtml;
-          const fresh = tmp.content.firstElementChild;
-          if (fresh) {
-            const nextStyle = fresh.getAttribute('style') || '';
-            if (momentEl.getAttribute('style') !== nextStyle) momentEl.setAttribute('style', nextStyle);
-            rcMorph(momentEl, fresh.innerHTML);
-          }
-        }
-      }
-    }
+    // In a tab of the browser that is not shown, the next snapshot is soon enough.
+    if (!this._data || !this._settings || !root?.querySelector || globalThis.document?.hidden) return;
+    // Read before anything is written: no layout is forced for it.
+    const scroll = root.querySelector('.scroll');
+    const top = scroll?.scrollTop || 0;
+    const end = scroll && top > 0 ? scroll.scrollHeight - scroll.clientHeight : 0;
+    const box = this._tab === 'overview' ? root.querySelector('.ui-diagram') : null;
+    // Scrolled past, the flow waits for the snapshot: a row more or less in it would move what is being read.
+    const past = box?.getBoundingClientRect?.().bottom <= 0;
+    this._liveBanner();
+    // The page is no longer the one of the last full drawing.
     this._drawn = null;
+    if (!box) return;
+    if (!past) {
+      const portrait = root.querySelector('.flow-portrait');
+      rcMorph(box, this._flowCardBody(this._data.home ? ehHomeFlow : null));
+      this._bindLiveRegion(box);
+      // Kept in place, the portrait is still followed by its observer, and drawn for its last width.
+      if (root.querySelector('.flow-portrait') !== portrait) this._fitPortrait();
+    }
+    if (!this._data.home) {
+      const devices = root.querySelector('.ov-consumption');
+      const list = devices && this._devicesCard(true);
+      if (list) {
+        ehMorphNode(devices, list);
+        this._bindLiveRegion(devices);
+      }
+      const moment = root.querySelector('.moment');
+      const now = moment && ehMoment(this, '');
+      if (now) ehMorphNode(moment, now);
+    }
+    // A page that got shorter at its end would be pulled up by the browser.
+    if (top > 0) {
+      ehHoldScroll(scroll, Math.min(top, end));
+      if (scroll.scrollTop !== top) scroll.scrollTop = top;
+    }
   }
 
   /** Draws the page again without interrupting what is being done on it. */
@@ -985,25 +1006,30 @@ export class EnergyHubPanel extends HTMLElement {
     return `<section class="box ui-diagram">${this._flowCardBody(homeFlow)}</section>`;
   }
 
+  // A card of the Overview, with the button that opens its tab when there is one.
+  _overviewCard(tab, html) {
+    if (!html) return '';
+    const visible = ehTabs(this._data, this._hass?.user?.is_admin).some(([k]) => k === tab);
+    const link = visible ? `<button class="ov-go" data-tab="${tab}" aria-label="${ehEsc(this._t(`tabs.${tab}`))}">${ehIcon('chevron-right', 17)}</button>` : '';
+    return `<div class="ov-card ov-${tab}">${html}${link}</div>`;
+  }
+
+  _devicesCard(live = false) {
+    return this._overviewCard('consumption', ehDeviceList(this, live));
+  }
+
   _overview() {
     const detailed = !this._compactFlow;
-    const visible = new Set(ehTabs(this._data, this._hass?.user?.is_admin).map(([k]) => k));
-    const card = (tab, html) => {
-      if (!html) return '';
-      const link = visible.has(tab) ? `<button class="ov-go" data-tab="${tab}" aria-label="${ehEsc(this._t(`tabs.${tab}`))}">${ehIcon('chevron-right', 17)}</button>` : '';
-      return `<div class="ov-card ov-${tab}">${html}${link}</div>`;
-    };
     const flow = this._flowCard();
     const { look, month } = ehLookAt(this, true);
-    const devices = ehDeviceList(this);
     const hourly = this._uiHourly && this._period === 'today' ? this._hourly() : '';
     if (hourly) this._curveMeta = null;
     const chart = hourly || this._curve();
     const switcher = chart && this._period === 'today' ? `<button type="button" class="ui-chart-mode" data-ui-chart>${ehIcon(hourly ? 'chart-line':'chart-bar',16)}${ehEsc(this._t(hourly ? 'power':'hv.hourly'))} · ${hourly ? 'kW':'kWh'}</button>` : '';
     return `${ehMoment(this, '')}${ehAppliances(this)}${look}
       <div class="ov-layout${detailed ? ' ov-detailed' : ''}">
-        <div class="ov-top">${flow}<div class="ov-side">${this._kpis()}${card('budget',month)}</div></div>
-        <div class="ov-bottom">${chart ? `<div class="ui-chart">${chart}${switcher}</div>` : ''}${card('consumption',devices)}</div>
+        <div class="ov-top">${flow}<div class="ov-side">${this._kpis()}${this._overviewCard('budget',month)}</div></div>
+        <div class="ov-bottom">${chart ? `<div class="ui-chart">${chart}${switcher}</div>` : ''}${this._devicesCard()}</div>
       </div>`;
   }
 

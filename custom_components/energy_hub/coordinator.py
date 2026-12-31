@@ -794,6 +794,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def async_add_live_listener(self, listener: Callable[[dict[str, Any]], None]) -> Callable[[], None]:
         """Register a WebSocket panel listener for lightweight live power patches."""
         self._live_listeners.append(listener)
+        # It starts from the last snapshot, up to 30 seconds old: the next patch is sent even if the others have it.
+        self._last_live = None
         self._sync_live_timer()
 
         @callback
@@ -820,7 +822,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._live_unsub = None
         if not self.closed and not self.demo and self._live_listeners and self._live_refresh < UPDATE_SECONDS:
             self._live_unsub = async_track_time_interval(
-                self.hass, self._push_live, timedelta(seconds=self._live_refresh)
+                self.hass, self._push_live, timedelta(seconds=self._live_refresh), cancel_on_shutdown=True
             )
 
     @callback
@@ -1122,11 +1124,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for c in sources:
             kw = power_kw(get(c.power)) if c.power else None
             if kw is None and c.energy and (state := get(c.energy)) and (kwh := energy_kwh(state)) is not None:
-                kw = (
-                    self._energy_slope(c.key, kwh, state.last_changed.timestamp(), t)
-                    if mutate
-                    else self._energy_slope(c.key, kwh, state.last_changed.timestamp(), t, mutate=False)
-                )
+                kw = self._energy_slope(c.key, kwh, state.last_changed.timestamp(), t, mutate=mutate)
             out[c.key] = ConsumerReading(kw, c.import_price, c.separate_meter, c.solar_after_home)
         return out
 

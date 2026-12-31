@@ -108,6 +108,17 @@ export const rcMorph = (el, html) => {
   rcMorphChildren(el, next.content);
 };
 
+// The node itself brought in line with `html`, a single element: its attributes, then its content.
+export const ehMorphNode = (el, html) => {
+  const next = globalThis.document?.createElement?.("template");
+  if (!next?.content) {
+    el.outerHTML = html;
+    return;
+  }
+  next.innerHTML = html;
+  if (next.content.firstElementChild) rcPatchNode(el, next.content.firstElementChild);
+};
+
 // A page that gets shorter while it is scrolled to its end (a chart lower than the one before, an alert gone) would be
 // pulled down by the browser, away from what was pressed. The missing height is left empty under it instead, and goes
 // as soon as the page is scrolled up past it.

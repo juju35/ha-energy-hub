@@ -154,20 +154,25 @@ export const ehSceneModel = (p, state) => {
   };
 };
 
+/** The scene of the header and the colours that go with it, for its state now. */
+export const ehHeaderScene = (p, state) => {
+  const scene = ehSceneModel(p, state);
+  const [top, bottom] = ehSceneSky(scene);
+  return { style: `--state:${EH_STATE[state.colour][p._dark ? 1 : 0]};--sky:${top};--sky2:${bottom}`, drawing: ehSceneDrawing(scene) };
+};
+
 export const ehHeader = (p) => {
   const d = p._data;
   const state = ehHeaderState(p);
-  const scene = ehSceneModel(p, state);
-  const [top, bottom] = ehSceneSky(scene);
-  const dark = p._dark ? 1 : 0;
+  const { style, drawing } = ehHeaderScene(p, state);
   const tabs = ehTabs(d, p._hass?.user?.is_admin);
   const alertsTab = ehAlertsTab(d);
   const mark = (key) => key === alertsTab && d.alerts.length;
   const pills = tabs.map(([key, icon]) => `<button class="tabpill ${p._tab === key ? 'on' : ''}" data-tab="${key}" title="${ehEsc(p._t(`tabs.${key}`))}" aria-label="${ehEsc(p._t(`tabs.${key}`))}">${ehIcon(icon, 20)}${mark(key) && p._tab !== key ? '<span class="dot"></span>' : ''}</button>`).join('');
   const join = (parts) => ehEsc(parts.filter(Boolean).join(' · '));
   return `
-      <header class="banner ${p._collapsed ? 'collapsed' : ''}${dark ? ' dark' : ''}" style="--state:${EH_STATE[state.colour][dark]};--sky:${top};--sky2:${bottom}">
-        ${ehSceneDrawing(scene)}
+      <header class="banner ${p._collapsed ? 'collapsed' : ''}${p._dark ? ' dark' : ''}" style="${style}">
+        ${drawing}
         <div class="fade"></div>
         <div class="bar">
           <button class="round menu" data-action="menu" aria-label="Menu">${ehIcon('menu', 20)}</button>

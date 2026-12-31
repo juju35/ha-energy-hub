@@ -424,14 +424,9 @@ def ws_set_flow_view(hass: HomeAssistant, connection: websocket_api.ActiveConnec
 @callback
 def ws_set_live_refresh(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Save the panel's live refresh interval; the integration keeps running."""
-    entries = _loaded_entries(hass)
-    if not entries:
-        connection.send_error(msg["id"], "not_loaded", "Energy Hub is not loaded")
-        return
-    seconds = msg[CONF_LIVE_REFRESH]
-    hass.config_entries.async_update_entry(entries[0], options={**entries[0].options, CONF_LIVE_REFRESH: seconds})
-    entries[0].runtime_data.set_live_refresh(seconds)
-    connection.send_result(msg["id"], {CONF_LIVE_REFRESH: seconds})
+    for entry in _loaded_entries(hass)[:1]:
+        entry.runtime_data.set_live_refresh(msg[CONF_LIVE_REFRESH])
+    _ws_set_live_option(hass, connection, msg, CONF_LIVE_REFRESH)
 
 
 @websocket_api.require_admin

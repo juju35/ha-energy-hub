@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.core import HomeAssistant
 
 from custom_components.energy_hub.config import parse
@@ -151,3 +153,64 @@ async def test_v2_empty_devices_and_legacy_fallback(hass: HomeAssistant) -> None
     assert inst_legacy.roles["grid_import_energy"] == "sensor.old_grid"
     assert [c.energy for c in inst_legacy.consumers] == ["sensor.old_dev"]
     assert any(s.key == "energy" and s.name == "Energy dashboard" for s in inst_legacy.sources)
+
+
+# What Home Assistant 2027.1 turns each source into when it migrates the preferences.
+_MIGRATED = {
+    "solar": ("electricity", "production"),
+    "grid": ("electricity", "meter"),
+    "battery": ("electricity", "storage"),
+    "gas": ("gas", "meter"),
+    "water": ("water", "meter"),
+}
+
+
+def _migrate(prefs: dict[str, Any]) -> dict[str, Any]:
+    sources = []
+    for source in prefs["energy_sources"]:
+        resource, kind = _MIGRATED[source["type"]]
+        migrated = {**source, "resource": resource, "type": kind}
+        if "power_config" in migrated:
+            migrated["rate_config"] = migrated.pop("power_config")
+        sources.append(migrated)
+    devices = [{"resource": "electricity", **d} for d in prefs["device_consumption"]]
+    devices += [{"resource": "water", **d} for d in prefs["device_consumption_water"]]
+    return {"sources": sources, "devices": devices, "fixed_costs": []}
+
+
+async def test_same_installation_before_and_after_the_migration(hass: HomeAssistant) -> None:
+    """The same dashboard gives the same installation on Home Assistant 2027.1 as on the versions before it."""
+    legacy = {
+        "energy_sources": [
+            {"type": "solar", "stat_energy_from": "sensor.pv_energy", "stat_rate": "sensor.pv_power"},
+            {"type": "solar", "stat_energy_from": "sensor.pv2_energy"},
+            {
+                "type": "grid",
+                "stat_energy_from": "sensor.grid_in",
+                "stat_energy_to": "sensor.grid_out",
+                "stat_rate": "sensor.grid_power_inverted",
+                "power_config": {"stat_rate_inverted": "sensor.grid_power"},
+            },
+            {"type": "grid", "stat_energy_from": "sensor.grid_in_offpeak", "stat_energy_to": None},
+            {
+                "type": "battery",
+                "stat_energy_to_home": "sensor.bat_out",
+                "stat_energy_from_solar": "sensor.bat_in",
+                "stat_soc": "sensor.bat_soc",
+                "stat_rate": "sensor.bat_power",
+                "entity_capacity": "sensor.bat_capacity",
+            },
+            {"type": "gas", "stat_energy_from": "sensor.gas", "number_energy_price": 0.12},
+            {"type": "water", "stat_energy_from": "veolia:water", "stat_cost": "veolia:water_cost"},
+        ],
+        "device_consumption": [
+            {"stat_consumption": "sensor.kitchen", "name": "Kitchen", "stat_rate": "sensor.kitchen_power"},
+            {"stat_consumption": "sensor.oven", "included_in_stat": "sensor.kitchen"},
+        ],
+        "device_consumption_water": [{"stat_consumption": "sensor.garden"}],
+    }
+    before = discover(hass, parse({}, {}), legacy, load_profiles())
+    after = discover(hass, parse({}, {}), _migrate(legacy), load_profiles())
+    assert before.roles["grid_power"] == "sensor.grid_power_inverted"
+    assert [c.name for c in before.consumers] == ["Kitchen"]
+    assert before == after

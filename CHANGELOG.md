@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.9.0 - 2026-12-31
+
+### Features
+- **Settings → Sources → Live refresh**: an administrator chooses how often the powers of the Overview and of the header are updated while the panel is open: 2, 5, 10 or 30 seconds (30 by default, as before). The history, the sensors and the other tabs keep their 30 seconds (#204).
+- **Compact flow**: each active link shows its power now and the way it goes (#204).
+- **Machines**: the devices at 0 kWh and 0 W today are no longer listed on the Overview (#204).
+- **Energy dashboard**: the power of the home meter it can hold is used as the home's power (#204).
+
+### Fixes
+- **Home Assistant 2027.1**: the sources and the devices of the Energy dashboard are found again: this version stores them in another form. The versions before it are still read as they were (#204).
+
+### Performance
+- The panel's styles are read once, no longer at each drawing, and the animations of the flow no longer start over at each small change of power (#204).
+
 ## 2.8.1 - 2026-12-30
 
 ### Fixes

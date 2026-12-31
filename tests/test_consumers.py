@@ -248,7 +248,7 @@ def _energy_reader(states: dict):
         installation=Installation(consumers=[ConsumerSource("hp", "Heat pump", "yaml", energy="sensor.hp_energy")]),
         _energy_seen={},
     )
-    fake._energy_slope = lambda *a: EnergyHubCoordinator._energy_slope(fake, *a)
+    fake._energy_slope = lambda *a, **k: EnergyHubCoordinator._energy_slope(fake, *a, **k)
     return lambda t: EnergyHubCoordinator._consumers(fake, fake.installation.consumers, t)["hp"].kw
 
 

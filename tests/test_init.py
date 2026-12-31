@@ -349,6 +349,20 @@ async def test_live_refresh_pushes_patches_only_while_subscribed(hass: HomeAssis
     await client.send_json_auto_id({"type": "ping"})
     assert (await client.receive_json())["type"] == "pong"
 
+    # A panel opened now starts from the snapshot: it gets the powers of now, even unchanged for the first one.
+    second = await hass_ws_client(hass)
+    await second.send_json_auto_id({"type": "energy_hub/subscribe"})
+    assert (await second.receive_json())["success"] is True
+    assert (await second.receive_json())["event"]["live"]["pv_kw"] == 1.5
+    freezer.tick(2)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert (await second.receive_json())["event"]["live"]["pv_kw"] == 2.5
+    assert (await client.receive_json())["event"]["patch"] is True
+    await second.close()
+    await hass.async_block_till_done()
+    assert coordinator._live_unsub is not None
+
     # Unsubscribing stops the live timer completely.
     await client.send_json_auto_id({"type": "unsubscribe_events", "subscription": sub_id})
     assert (await client.receive_json())["success"] is True

@@ -381,10 +381,14 @@ export function ehCompactFlow(p, { L, fleet, pvHome, pvBattery, homeBattery, gri
     </div>${active ? `<svg class="ov-feed" viewBox="0 0 12 26" fill="none" aria-hidden="true">${wire('M6 0 V26', L.load_kw || 0, EH_TEAL)}</svg><div class="ov-loads"><div>${active}</div>${toggle}</div>` : ''}`;
 }
 
-export function ehDeviceList(p) {
+// A machine that would read 0 kWh and 0 W is left out. `live`: between two snapshots the rows stay the same, or a
+// standby power around 1 W would add and remove its row every few seconds.
+export function ehDeviceList(p, live = false) {
+  const used = (c) => Math.round((c.kwh || 0) * 10) > 0 || Math.round((c.kw || 0) * 1000) > 0;
   const list = p._consumers()
-    .filter((c) => Math.round((c.kwh || 0) * 10) > 0 || Math.round((c.kw || 0) * 1000) > 0)
+    .filter((c) => (live && p._machines ? p._machines.has(c.key) : used(c)))
     .sort((a, b) => (b.kwh ?? 0) - (a.kwh ?? 0));
+  if (!live) p._machines = new Set(list.map((c) => c.key));
   if (!list.length) return '';
   const max = Math.max(.001, ...list.map(c => c.kwh || 0));
   const lines = list.map(c => {
