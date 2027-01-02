@@ -88,6 +88,13 @@ async def test_the_meter_is_found_unless_the_draw_is_read_live(hass: HomeAssista
         assert not _found(hass, GRID, {"entities": {role: "sensor.mine"}}).grid_statistics
     solar = _found(hass, GRID, {"planes": [{"kwp": 3}]})
     assert not solar.grid_statistics and not solar.grid_costs
+    assert not solar.roles.get("grid_import_energy")
+    # ... the flows listed by older versions included: the past of a solar home is rebuilt from them
+    sold = {**old, "flow_to": [{"stat_energy_to": "supplier:sold"}]}
+    solar = _found(hass, sold, {"planes": [{"kwp": 3}]})
+    assert not solar.grid_statistics
+    ids = recorder_history.statistic_ids(solar)
+    assert (ids["import"], ids["export"]) == ([METER], ["supplier:sold"])
 
 
 async def test_the_days_published_are_read(hass: HomeAssistant):
@@ -227,6 +234,16 @@ def test_a_day_not_published_is_not_a_day_without_use(late: int):
     # The oven is weighed against the days whose total is known
     rows = {row["key"]: row["kwh"] for row in home["ranking"]["7d"]}
     assert rows["oven"] == pytest.approx(3.0) and sum(rows.values()) == pytest.approx(10.0 * (7 - late))
+
+
+def test_the_subscribed_power_waits_for_no_peak():
+    history = History()
+    history.publish_grid(_published(40, 1), _day(0), set())
+    cfg = parse({"tariff": {"contract": "base", "kva": 9}})
+    late = Installation(grid_statistics=[METER], grid_costs=[COST])
+    assert build_snapshot(history, late, cfg, None, NOW)["utilities"]["power"] is None
+    live = Installation(roles={"grid_power": "sensor.grid"})
+    assert build_snapshot(history, live, cfg, None, NOW)["utilities"]["power"]["verdict"] is None
 
 
 def test_the_month_that_just_ended_waits_for_its_last_days():

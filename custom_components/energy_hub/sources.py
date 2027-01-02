@@ -355,6 +355,9 @@ class Installation:
     # no entity gives the draw, in a home without solar panels.
     grid_statistics: list[str] = field(default_factory=list)
     grid_costs: list[str] = field(default_factory=list)
+    # The statistics listed per flow by older versions of Home Assistant, by role: a home with solar panels rebuilds its
+    # past from them.
+    flow_statistics: list[tuple[str, str]] = field(default_factory=list)
     # What the statistics of a kind cost, when the Energy dashboard follows the costs of every one of them.
     meter_costs: dict[str, list[str]] = field(default_factory=dict)
     # The entities a supplier's integration gives beside these statistics, by statistic.
@@ -665,6 +668,8 @@ def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: H
                     if (entry := ent_reg.async_get(eid)) and entry.platform == market_offers.PLATFORM:
                         continue
                     if not _is_sensor(eid):
+                        if flow is not source:
+                            inst.flow_statistics.append((role, eid))
                         if role == "grid_import_energy" and eid not in inst.grid_statistics:
                             inst.grid_statistics.append(eid)
                             if flow.get("stat_cost"):
@@ -729,7 +734,12 @@ def settle_grid_statistics(cfg: HubConfig, inst: Installation) -> None:
     """Leave out the statistics of the grid's meter when an entity gives the draw live, or with solar panels (what is
     self-consumed needs readings of the moment); and their costs unless every one of them has its own."""
     live = any(role_entities(inst, role) for role in ("grid_power", "grid_import_energy", "load_power"))
-    if live or has_solar(cfg, inst):
+    solar = has_solar(cfg, inst)
+    if solar:
+        for role, statistic_id in inst.flow_statistics:
+            if inst.roles.setdefault(role, statistic_id) != statistic_id:
+                inst.alternatives.setdefault(role, []).append(statistic_id)
+    if live or solar:
         inst.grid_statistics = []
     if len(inst.grid_costs) != len(inst.grid_statistics):
         inst.grid_costs = []
