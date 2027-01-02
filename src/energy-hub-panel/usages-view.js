@@ -320,10 +320,12 @@ export function ehCompactFlow(p, { L, fleet, pvHome, pvBattery, homeBattery, gri
   const node = (key, icon, colour, title, value, caption, extra = '') =>
     `<div class="ui-node ${key}"><span class="pa" style="${ehTint(colour)}">${ehIcon(icon, 21)}</span><div><div class="t1">${ehEsc(title)}</div><strong>${ehMeasure(value)}</strong>${extra}<div class="t3">${ehEsc(caption)}</div></div></div>`;
   const wire = (path, kw, colour) => {
-    const active = Math.abs(kw) >= .02;
+    const mag = Math.abs(kw);
+    const active = mag >= .02;
     const paint = active ? colour : 'var(--divider-color)';
+    const dur = mag >= 3 ? 0.8 : mag >= 1.5 ? 1.2 : mag >= 0.5 ? 1.7 : 2.3;
     return `<g><title>${ehEsc(p._kw(kw))}</title><path d="${path}" stroke="${paint}" opacity="${active ? .34 : .8}" stroke-width="4" vector-effect="non-scaling-stroke"/>
-      ${active ? `<path class="ui-pulse" d="${path}" stroke="${paint}" stroke-width="4" vector-effect="non-scaling-stroke" style="animation-direction:${kw < 0 ? 'reverse' : 'normal'};animation-duration:${Math.max(.7, 2.4 - Math.abs(kw) * .3)}s"/>` : ''}</g>`;
+      ${active ? `<path class="ui-pulse" d="${path}" stroke="${paint}" stroke-width="4" vector-effect="non-scaling-stroke" style="animation-direction:${kw < 0 ? 'reverse' : 'normal'};animation-duration:${dur}s"/>` : ''}</g>`;
   };
   const gridState = grid < -.02 ? 'exporting' : grid > .02 ? 'importing' : 'idle';
   // Freeze positions after first appearance. A standby reading must not remove a row.
@@ -349,23 +351,44 @@ export function ehCompactFlow(p, { L, fleet, pvHome, pvBattery, homeBattery, gri
   }).join('');
   const produced = p._data.today?.pv_kwh;
   const batteryInk = L.battery_kw < -.05 ? EH_BLUE : EH_TEAL;
+  const solarName = p._t('solar');
+  const homeName = p._t('home');
+  const gridName = p._t('grid');
+  const badge = (cls, kw, color, arrow, from, to) => {
+    if (Math.abs(kw) < .02) return '';
+    const val = p._kw(kw);
+    const label = `${from} → ${to}: ${val}`;
+    return `<span class="ui-fval ${cls}" role="img" title="${ehEsc(label)}" aria-label="${ehEsc(label)}"><span aria-hidden="true" style="color:${color}">${arrow}</span>${ehEsc(val)}</span>`;
+  };
+  const badges = [
+    p._data.home ? '' : badge('ui-fval-pv-home', pvHome, EH_AMBER, '↓', solarName, homeName),
+    !p._data.home && fleet ? badge('ui-fval-pv-batt', pvBattery, EH_TEAL, '↙', solarName, battName) : '',
+    fleet ? badge('ui-fval-batt', homeBattery, homeBattery < 0 ? EH_BLUE : EH_TEAL, homeBattery < 0 ? '→' : '←', homeBattery < 0 ? battName : homeName, homeBattery < 0 ? homeName : battName) : '',
+    badge('ui-fval-grid', grid, EH_BLUE, grid < 0 ? '→' : '←', grid < 0 ? homeName : gridName, grid < 0 ? gridName : homeName),
+  ].join('');
   // Without solar, the drawing starts lower: no room is kept for the solar node.
   return `<div class="ui-flow${p._data.home ? ' no-pv' : ''}">
     <svg viewBox="${p._data.home ? '0 54 360 170' : '0 0 360 224'}" preserveAspectRatio="none" fill="none" stroke-linecap="round" aria-hidden="true">
       ${p._data.home ? '' : wire('M180 48 V134', pvHome, EH_AMBER)}
-      ${fleet && pvBattery > 0 ? wire('M156 35 Q47 35 47 120', pvBattery, EH_TEAL) : ''}
+      ${!p._data.home && fleet && pvBattery > 0 ? wire('M156 35 Q47 35 47 120', pvBattery, EH_TEAL) : ''}
       ${fleet ? wire('M175 130 H46', homeBattery, homeBattery < 0 ? EH_BLUE : EH_TEAL) : ''}
       ${wire('M316 130 H184', grid, EH_BLUE)}
-    </svg>
-    ${p._data.home ? '' : node('ui-pv','white-balance-sunny',EH_AMBER,p._t('solar'),p._kw(L.pv_kw),produced == null ? '' : `${p._kwh(produced)} ${p._t('today')}`)}
+    </svg>${badges}
+    ${p._data.home ? '' : node('ui-pv','white-balance-sunny',EH_AMBER,solarName,p._kw(L.pv_kw),produced == null ? '' : `${p._kwh(produced)} ${p._t('today')}`)}
     ${fleet ? node('ui-storage','battery-70',batteryInk,battName,fleet.soc == null ? '–' : p._pct(fleet.soc / 100),full || battState,socBar) : ''}
-    <div class="ui-house">${ehIllustration(p, 'overview')}<div>${ehEsc(p._t('home'))}</div><strong>${ehMeasure(p._kw(L.load_kw))}</strong></div>
-    ${node('ui-grid','transmission-tower',EH_BLUE,p._t('grid'),p._kw(L.grid_kw),L.grid_kw == null ? '' : p._t(gridState))}
+    <div class="ui-house">${ehIllustration(p, 'overview')}<div>${ehEsc(homeName)}</div><strong>${ehMeasure(p._kw(L.load_kw))}</strong></div>
+    ${node('ui-grid','transmission-tower',EH_BLUE,gridName,p._kw(L.grid_kw),L.grid_kw == null ? '' : p._t(gridState))}
     </div>${active ? `<svg class="ov-feed" viewBox="0 0 12 26" fill="none" aria-hidden="true">${wire('M6 0 V26', L.load_kw || 0, EH_TEAL)}</svg><div class="ov-loads"><div>${active}</div>${toggle}</div>` : ''}`;
 }
 
-export function ehDeviceList(p) {
-  const list = p._consumers().sort((a,b) => (b.kwh ?? 0) - (a.kwh ?? 0));
+// A machine that would read 0 kWh and 0 W is left out. `live`: between two snapshots the rows stay the same, or a
+// standby power around 1 W would add and remove its row every few seconds.
+export function ehDeviceList(p, live = false) {
+  const used = (c) => Math.round((c.kwh || 0) * 10) > 0 || Math.round((c.kw || 0) * 1000) > 0;
+  const list = p._consumers()
+    .filter((c) => (live && p._machines ? p._machines.has(c.key) : used(c)))
+    .sort((a, b) => (b.kwh ?? 0) - (a.kwh ?? 0));
+  if (!live) p._machines = new Set(list.map((c) => c.key));
   if (!list.length) return '';
   const max = Math.max(.001, ...list.map(c => c.kwh || 0));
   const lines = list.map(c => {

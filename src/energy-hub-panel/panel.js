@@ -4,11 +4,11 @@ import { EH_I18N, EH_LANGS } from "./strings.js";
 import { EH_AMBER, EH_BLUE, EH_GREEN, EH_OK, EH_RED, EH_REST, EH_TEAL, EH_VIOLET, ehEsc, ehIcon, ehInk, ehPill, ehSubtabs, ehTicks, ehTint } from "./colours-helpers.js";
 import { ehBindEnergies, ehCalendarMonth, ehThisMonth, ehStrip } from "./energies-view.js";
 import { ehConsumerDay, ehFlowLink, ehFlowPortrait } from "./flow-portrait.js";
-import { ehAlertsTab, ehHeader, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
+import { ehAlertsTab, ehHeader, ehHeaderScene, ehHeaderState, ehModuleChoice, ehModuleLayout, ehTabs } from "./header.js";
 import { ehAlertRow, ehBindHousehold, ehHouseholdSettings } from "./household-settings.js";
 import { ehLookAt, ehMoment } from "./now-view.js";
 import { ehHeating } from "./heating-view.js";
-import { ehHomeBudget, ehHomeConsumption, ehHomeMeters, ehHouseholdRules, ehHomeOverview, ehHour, ehSegments, ehStat, ehBindMeters, ehBindConsumption } from "./home-view.js";
+import { ehHomeBudget, ehHomeConsumption, ehHomeFlow, ehHomeMeters, ehHouseholdRules, ehHomeOverview, ehHour, ehSegments, ehStat, ehBindMeters, ehBindConsumption } from "./home-view.js";
 import { ehBindContracts, ehContracts, ehContractsTab } from "./contracts-view.js";
 import { ehBindPlan, ehPlanner, ehSimTab, ehSimulator, ehClock } from "./plan-view.js";
 import { EH_CSS, EH_UI_CSS } from "./styles.js";
@@ -16,7 +16,7 @@ import { ehBindInvoices, ehInvoices } from "./invoices-view.js";
 import { ehBindStats, ehDayOf, ehSpell } from "./stats-view.js";
 import { ehAppliances, ehBindUsages, ehLoadUsages, ehUsages, ehCompactFlow, ehConsumerBadge, ehDisplayName, ehMeasure, ehDeviceList, ehSolarNumber, ehSolarProfile, ehFeature, ehSolarEnergy, ehBindSolar } from "./usages-view.js";
 import { ENERGY_HUB_PHONE_CSS } from "./phone.js";
-import { rcMorph, rcOn, rcSet, ehHoldScroll } from "./in-place-redraw.js";
+import { ehMorphNode, rcMorph, rcOn, rcSet, ehHoldScroll } from "./in-place-redraw.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
 // light theme (deeper soft shadow, rows tinted from the text colour) as in a dark one (cards raised a step with a thin
@@ -42,6 +42,23 @@ function haPanelContrast(el, hass) {
     el._contrastSheet = sheet;
   } catch (_err) {
     // No constructable stylesheet (tests): the panel keeps its own styles
+  }
+}
+
+let EH_PANEL_SHEET = null;
+function ehAdoptStyles(root) {
+  if (!root || !Array.isArray(root.adoptedStyleSheets) || typeof CSSStyleSheet === 'undefined') return false;
+  try {
+    if (!EH_PANEL_SHEET) {
+      EH_PANEL_SHEET = new CSSStyleSheet();
+      EH_PANEL_SHEET.replaceSync(`${EH_CSS}${ENERGY_HUB_PHONE_CSS}${EH_UI_CSS}`);
+    }
+    if (!root.adoptedStyleSheets.includes(EH_PANEL_SHEET)) {
+      root.adoptedStyleSheets = [EH_PANEL_SHEET, ...root.adoptedStyleSheets];
+    }
+    return true;
+  } catch (_err) {
+    return false;
   }
 }
 
@@ -131,6 +148,127 @@ export class EnergyHubPanel extends HTMLElement {
     this._connection = null;
   }
 
+  _applyLive(patch) {
+    const d = this._data;
+    if (!d) return;
+    d.live = { ...d.live, ...patch.live };
+    if (patch.batteries && d.batteries) {
+      const items = patch.batteries.items || {};
+      d.batteries = {
+        ...d.batteries,
+        // Null is an answer too: no autonomy to tell while the home draws nothing.
+        fleet: patch.batteries.fleet,
+        autonomy_h: patch.batteries.autonomy_h,
+        items: (d.batteries.items || []).map((it) => (items[it.key] ? { ...it, ...items[it.key] } : it)),
+      };
+    }
+    if (patch.consumers && d.consumers) {
+      d.consumers = d.consumers.map((c) => (Object.hasOwn(patch.consumers, c.key) ? { ...c, kw: patch.consumers[c.key] } : c));
+    }
+    if (patch.sub_consumers && d.sub_consumers) {
+      d.sub_consumers = d.sub_consumers.map((c) => (Object.hasOwn(patch.sub_consumers, c.key) ? { ...c, kw: patch.sub_consumers[c.key] } : c));
+    }
+    if (d.outlook && Object.hasOwn(patch, 'surplus')) d.outlook = { ...d.outlook, surplus: patch.surplus };
+    if (d.home && Object.hasOwn(patch, 'eur_per_hour')) d.home = { ...d.home, eur_per_hour: patch.eur_per_hour };
+  }
+
+  _liveBannerKey() {
+    if (!this._data) return '';
+    const state = ehHeaderState(this);
+    const L = this._data.live || {};
+    const batt = (L.battery_kw || 0) > 0.05 ? 1 : (L.battery_kw || 0) < -0.05 ? -1 : 0;
+    const grid = (L.grid_kw || 0) < -0.05 ? -1 : (L.grid_kw || 0) > 0.05 ? 1 : 0;
+    return `${state.colour}|${!!state.producing}|${!!state.cloudy}|${batt}|${grid}`;
+  }
+
+  _bindLiveRegion(el) {
+    rcOn(el.querySelector('[data-loads-toggle]'), 'click', () => {
+      this._showAllLoads = !this._showAllLoads;
+      this._render();
+      this.shadowRoot.querySelector('[data-loads-toggle]')?.focus({ preventScroll: true });
+    });
+    rcOn(el.querySelector('[data-ui-mode]'), 'click', () => {
+      this._uiCompact = !this._compactFlow;
+      this._render();
+      this.shadowRoot.querySelector('[data-ui-mode]')?.focus({ preventScroll: true });
+    });
+    for (const tabEl of el.querySelectorAll('[data-tab]')) {
+      rcOn(tabEl, 'click', () => {
+        // The bell and the alerts of a home without solar open the alerts of the settings.
+        if ('alerts' in tabEl.dataset) this._sub = 'alerts';
+        this._setTab(tabEl.dataset.tab);
+      });
+    }
+  }
+
+  // What the header says between two snapshots, written in place. Its scene is drawn again only when what it shows
+  // changes (charging, selling...): a grid kept around zero by a battery changes side all the time.
+  _liveBanner() {
+    const root = this.shadowRoot;
+    const state = ehHeaderState(this);
+    const setText = (sel, parts) => {
+      const el = root.querySelector(sel);
+      const text = parts.filter(Boolean).join(' · ');
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    setText('.banner .pill.state .long', [state.pill]);
+    setText('.banner .pill.state .short', [state.short]);
+    setText('.banner .sub .long', state.sub);
+    setText('.banner .sub .short', state.brief);
+    const key = this._liveBannerKey();
+    if (key === this._bannerKey) return;
+    this._bannerKey = key;
+    const banner = root.querySelector('.banner');
+    const scene = root.querySelector('.banner .scene');
+    if (!banner || !scene) return;
+    const { style, drawing } = ehHeaderScene(this, state);
+    rcSet(banner, 'style', style);
+    ehMorphNode(scene, drawing);
+  }
+
+  // Between two snapshots, only what tells a power now is written, and only on the Overview: the other tabs keep their
+  // header live and wait for the snapshot. No block comes or goes here, the page would move under the reader.
+  _renderLive() {
+    if (this._moduleDrag) return;
+    const root = this.shadowRoot;
+    // In a tab of the browser that is not shown, the next snapshot is soon enough.
+    if (!this._data || !this._settings || !root?.querySelector || globalThis.document?.hidden) return;
+    // Read before anything is written: no layout is forced for it.
+    const scroll = root.querySelector('.scroll');
+    const top = scroll?.scrollTop || 0;
+    const end = scroll && top > 0 ? scroll.scrollHeight - scroll.clientHeight : 0;
+    const box = this._tab === 'overview' ? root.querySelector('.ui-diagram') : null;
+    // Scrolled past, the flow waits for the snapshot: a row more or less in it would move what is being read.
+    const past = box?.getBoundingClientRect?.().bottom <= 0;
+    this._liveBanner();
+    // The page is no longer the one of the last full drawing.
+    this._drawn = null;
+    if (!box) return;
+    if (!past) {
+      const portrait = root.querySelector('.flow-portrait');
+      rcMorph(box, this._flowCardBody(this._data.home ? ehHomeFlow : null));
+      this._bindLiveRegion(box);
+      // Kept in place, the portrait is still followed by its observer, and drawn for its last width.
+      if (root.querySelector('.flow-portrait') !== portrait) this._fitPortrait();
+    }
+    if (!this._data.home) {
+      const devices = root.querySelector('.ov-consumption');
+      const list = devices && this._devicesCard(true);
+      if (list) {
+        ehMorphNode(devices, list);
+        this._bindLiveRegion(devices);
+      }
+      const moment = root.querySelector('.moment');
+      const now = moment && ehMoment(this, '');
+      if (now) ehMorphNode(moment, now);
+    }
+    // A page that got shorter at its end would be pulled up by the browser.
+    if (top > 0) {
+      ehHoldScroll(scroll, Math.min(top, end));
+      if (scroll.scrollTop !== top) scroll.scrollTop = top;
+    }
+  }
+
   /** Draws the page again without interrupting what is being done on it. */
   _softRender() {
     // Typing in the Entities form: wait for the field to lose focus, or the 30-second push would wipe it.
@@ -158,6 +296,13 @@ export class EnergyHubPanel extends HTMLElement {
       const subPromise = this._hass.connection.subscribeMessage(
         (data) => {
           if (this.isConnected === false) return;
+          if (data?.patch) {
+            if (!this._data) return;
+            this._applyLive(data);
+            if (!this._settings) return;
+            this._renderLive();
+            return;
+          }
           this._data = data;
           if (!this._settings) return;
           // The uses are read again with each snapshot: drawn once, when both are there.
@@ -847,35 +992,44 @@ export class EnergyHubPanel extends HTMLElement {
       ${svg}<output class="ui-detail">${ehEsc(readout)}</output></section>`;
   }
 
-  _flowCard(homeFlow) {
+  _flowCardBody(homeFlow) {
     const detailed = !this._compactFlow;
     const title = ehEsc(this._t('energy_flow'));
     const mode = this._t(detailed ? 'ui.compact' : 'ui.detailed');
     const tool = `<button type="button" class="ui-mode" data-ui-mode title="${ehEsc(mode)}" aria-label="${ehEsc(mode)}">${ehIcon(detailed ? 'minus' : 'plus', 18)}</button>`;
     const visible = new Set(ehTabs(this._data, this._hass?.user?.is_admin).map(([k]) => k));
     const body = detailed && homeFlow ? homeFlow(this) : this._flow(!detailed, visible.has('consumption'));
-    return `<section class="box ui-diagram"><div class="hd"><h3>${title}</h3><span class="ui-status">${ehEsc(this._t('hs.live'))}</span>${tool}</div>${body}</section>`;
+    return `<div class="hd"><h3>${title}</h3><span class="ui-status">${ehEsc(this._t('hs.live'))}</span>${tool}</div>${body}`;
+  }
+
+  _flowCard(homeFlow) {
+    return `<section class="box ui-diagram">${this._flowCardBody(homeFlow)}</section>`;
+  }
+
+  // A card of the Overview, with the button that opens its tab when there is one.
+  _overviewCard(tab, html) {
+    if (!html) return '';
+    const visible = ehTabs(this._data, this._hass?.user?.is_admin).some(([k]) => k === tab);
+    const link = visible ? `<button class="ov-go" data-tab="${tab}" aria-label="${ehEsc(this._t(`tabs.${tab}`))}">${ehIcon('chevron-right', 17)}</button>` : '';
+    return `<div class="ov-card ov-${tab}">${html}${link}</div>`;
+  }
+
+  _devicesCard(live = false) {
+    return this._overviewCard('consumption', ehDeviceList(this, live));
   }
 
   _overview() {
     const detailed = !this._compactFlow;
-    const visible = new Set(ehTabs(this._data, this._hass?.user?.is_admin).map(([k]) => k));
-    const card = (tab, html) => {
-      if (!html) return '';
-      const link = visible.has(tab) ? `<button class="ov-go" data-tab="${tab}" aria-label="${ehEsc(this._t(`tabs.${tab}`))}">${ehIcon('chevron-right', 17)}</button>` : '';
-      return `<div class="ov-card ov-${tab}">${html}${link}</div>`;
-    };
     const flow = this._flowCard();
     const { look, month } = ehLookAt(this, true);
-    const devices = ehDeviceList(this);
     const hourly = this._uiHourly && this._period === 'today' ? this._hourly() : '';
     if (hourly) this._curveMeta = null;
     const chart = hourly || this._curve();
     const switcher = chart && this._period === 'today' ? `<button type="button" class="ui-chart-mode" data-ui-chart>${ehIcon(hourly ? 'chart-line':'chart-bar',16)}${ehEsc(this._t(hourly ? 'power':'hv.hourly'))} · ${hourly ? 'kW':'kWh'}</button>` : '';
     return `${ehMoment(this, '')}${ehAppliances(this)}${look}
       <div class="ov-layout${detailed ? ' ov-detailed' : ''}">
-        <div class="ov-top">${flow}<div class="ov-side">${this._kpis()}${card('budget',month)}</div></div>
-        <div class="ov-bottom">${chart ? `<div class="ui-chart">${chart}${switcher}</div>` : ''}${card('consumption',devices)}</div>
+        <div class="ov-top">${flow}<div class="ov-side">${this._kpis()}${this._overviewCard('budget',month)}</div></div>
+        <div class="ov-bottom">${chart ? `<div class="ui-chart">${chart}${switcher}</div>` : ''}${this._devicesCard()}</div>
       </div>`;
   }
 
@@ -1810,16 +1964,22 @@ export class EnergyHubPanel extends HTMLElement {
     const excl = Object.entries(d.excluded || {}).map(([e, why]) => `<tr><td>${ehEsc(this._t('excluded'))}</td><td><code class="muted">${ehEsc(e)}</code></td><td class="age">${ehEsc(this._t(`excluded_reason.${why}`))}</td></tr>`).join('');
     if (excl) o += this._box(this._t('excluded'), '', `<table class="roles">${excl}</table>`);
     const disabled = this._hass?.user?.is_admin ? '' : ' disabled';
-    const choiceBox = (title, attr, current, options) =>
+    const choiceBox = (title, attr, current, options, translate = true) =>
       this._box(
         this._t(title),
         '',
-        `<div class="seg">${options.map(([v, label]) => `<button class="${v === current ? 'on' : ''}" data-${attr}="${v}" aria-pressed="${v === current}"${disabled}>${ehEsc(this._t(label))}</button>`).join('')}</div>`,
+        `<div class="seg">${options.map(([v, label]) => `<button class="${v === current ? 'on' : ''}" data-${attr}="${v}" aria-pressed="${v === current}"${disabled}>${ehEsc(translate ? this._t(label) : label)}</button>`).join('')}</div>`,
       );
     o += choiceBox('energy_flow', 'flow-view', this._settings?.flow_view || 'detailed', [
       ['detailed', 'ui.detailed'],
       ['compact', 'ui.compact'],
     ]);
+    o += choiceBox('live_refresh', 'live-refresh', String(this._settings?.live_refresh ?? 30), [
+      ['2', '2 s'],
+      ['5', '5 s'],
+      ['10', '10 s'],
+      ['30', '30 s'],
+    ], false);
     o += choiceBox('phone_header', 'phone', this._settings?.phone_header || 'normal', [
       ['normal', 'phone_normal'],
       ['tall', 'phone_tall'],
@@ -2217,7 +2377,7 @@ export class EnergyHubPanel extends HTMLElement {
     const F = d.finances;
     const row = (label, value) => `<tr><td>${ehEsc(label)}</td><td>${value}</td></tr>`;
     const C = F.comparator || {};
-    const offerName = (C.offers || []).find((r) => r.key === C.contract)?.name || d.home?.offer?.name || C.contract;
+    const offerName = (C.offers || []).find((r) => r.key === C.contract)?.name || d.home?.offer?.name || C.name || C.contract;
     const assumed = (flag) => (flag ? ` <span class="pill small">${ehEsc(this._t('assumed'))}</span>` : '');
     const ent = (role) => (d.roles?.[role] ? `<code>${ehEsc(d.roles[role])}</code>` : '–');
     // A price held by an entity comes with each snapshot: the settings are only read once (#151).
@@ -2235,7 +2395,8 @@ export class EnergyHubPanel extends HTMLElement {
       own && !d.roles?.tariff_price ? '' : row(this._t('price_entity'), ent('tariff_price')),
       own && !d.roles?.tariff_color ? '' : row(this._t('color_entity'), ent('tariff_color')),
     ].join('');
-    const snippet = own ? '' : this._snip(`energy_hub:\n  tariff:\n    contract: ${C.contract || 'hphc'}\n    kva: ${C.kva || 6}\n    offpeak: "${C.offpeak || '22:00-06:00'}"\n`);
+    // A contract read from EDF Offres de marché has nothing to write.
+    const snippet = own || C.contract_source === 'market_offers' ? '' : this._snip(`energy_hub:\n  tariff:\n    contract: ${C.contract || 'hphc'}\n    kva: ${C.kva || 6}\n    offpeak: "${C.offpeak || '22:00-06:00'}"\n`);
     o += this._box(this._t('contract_box'), C.contract_source ? this._t(`contract_source.${C.contract_source}`) : '', `<table class="roles">${contract}</table>${snippet}`);
     o += this._box(this._t('tariff_box'), d.currency, `<table class="roles">${C.contract && !t.flat ? '' : row(this._t('import_price'), `${this._eur(live.import, 4)} /kWh${from(t.import_entity)}`)}${row(this._t('export_price'), `${this._eur(live.export, 4)} /kWh${from(t.export_entity)}`)}</table>${this._snip(`energy_hub:\n  tariff:\n    import: ${t.import_entity ?? t.import ?? F.import_price}\n    export: ${t.export_entity ?? t.export ?? F.export_price}\n    currency: ${d.currency}\n`)}`);
     // Large consumers: their own price of the kWh drawn, and their meter.
@@ -2326,9 +2487,11 @@ export class EnergyHubPanel extends HTMLElement {
       }[this._tab];
       body = `${this._header()}<main data-view="${this._tab}" class="${this._data.home ? 'home' : ''}">${content.call(this, this)}</main>`;
     }
-    const html = `<style>${EH_CSS}${ENERGY_HUB_PHONE_CSS}${EH_UI_CSS}</style><div class="scroll ${this._narrow ? 'narrow' : ''}">${body}</div>`;
+    const styled = ehAdoptStyles(this.shadowRoot);
+    const html = `${styled ? '' : `<style>${EH_CSS}${ENERGY_HUB_PHONE_CSS}${EH_UI_CSS}</style>`}<div class="scroll ${this._narrow ? 'narrow' : ''}">${body}</div>`;
     if (soft && html === this._drawn) return;
     this._drawn = html;
+    this._bannerKey = this._liveBannerKey();
     const scroll = this.shadowRoot.querySelector('.scroll');
     const top = scroll?.scrollTop || 0;
     // Safari scrolls past the end for a moment, on its elastic edge.
@@ -2493,16 +2656,6 @@ export class EnergyHubPanel extends HTMLElement {
         matrix.nextElementSibling.textContent = el.dataset.uiPanel;
       });
     }
-    rcOn(root.querySelector('[data-loads-toggle]'), 'click', () => {
-      this._showAllLoads = !this._showAllLoads;
-      this._render();
-      this.shadowRoot.querySelector('[data-loads-toggle]')?.focus({ preventScroll: true });
-    });
-    rcOn(root.querySelector('[data-ui-mode]'), 'click', () => {
-      this._uiCompact = !this._compactFlow;
-      this._render();
-      this.shadowRoot.querySelector('[data-ui-mode]')?.focus({ preventScroll: true });
-    });
     for (const el of root.querySelectorAll('details[data-ui-open]')) {
       rcOn(el, 'toggle', () => {
         if (!el.isConnected) return;
@@ -2530,13 +2683,7 @@ export class EnergyHubPanel extends HTMLElement {
     }
     ehBindStats(this, root);
     ehBindInvoices(this, root);
-    for (const el of root.querySelectorAll('[data-tab]')) {
-      rcOn(el, 'click', () => {
-        // The bell and the alerts of a home without solar open the alerts of the settings.
-        if ('alerts' in el.dataset) this._sub = 'alerts';
-        this._setTab(el.dataset.tab);
-      });
-    }
+    this._bindLiveRegion(root);
     const bindSetting = (selector, type, key, read, after) => {
       for (const el of root.querySelectorAll(selector)) {
         rcOn(el, 'click', async () => {
@@ -2556,6 +2703,7 @@ export class EnergyHubPanel extends HTMLElement {
     bindSetting('[data-flow-view]', 'energy_hub/set_flow_view', 'flow_view', (el) => el.dataset.flowView, () => {
       this._uiCompact = null;
     });
+    bindSetting('[data-live-refresh]', 'energy_hub/set_live_refresh', 'live_refresh', (el) => Number(el.dataset.liveRefresh));
     for (const el of root.querySelectorAll('[data-battery]')) {
       rcOn(el, 'click', () => {
         this._battery = el.dataset.battery;

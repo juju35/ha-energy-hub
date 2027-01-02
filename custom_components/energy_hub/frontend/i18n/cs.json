@@ -62,6 +62,7 @@
   "discharging": "Vybíjí",
   "full": "Plná",
   "energy_flow": "Tok energie",
+  "live_refresh": "Živá aktualizace",
   "of_peak": "{v} špičky",
   "solar_share": "{v} ze slunce",
   "full_at": "plná v {v}",
@@ -1099,6 +1100,7 @@
   "reference": "Reference výroby",
   "contract_source": {
     "tarif_edf": "Tarif EDF",
+    "market_offers": "EDF Offres de marché",
     "yaml": "YAML"
   },
   "reference_kind": {

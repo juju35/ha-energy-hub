@@ -6,6 +6,8 @@ import asyncio
 import logging
 import math
 import time
+from collections.abc import Callable
+from dataclasses import asdict
 from datetime import date, datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -17,6 +19,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfTemperat
 from homeassistant.core import CoreState, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.translation import async_get_translations
@@ -24,8 +27,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from . import demo, demo_usages, recorder_history
-from .analytics.battery import energy_left_kind
+from . import demo, demo_usages, market_offers, recorder_history
+from .analytics.battery import BatteryState, autonomy_hours, energy_left_kind, fleet, hours_to_full
 from .analytics.clearsky import (
     CONDITION_CLOUDS,
     Plane,
@@ -41,11 +44,13 @@ from .analytics.usages import MAX_CYCLE_GAP
 from .config import ANNOUNCED_ROLES, HOME_ROLES, MULTI_ROLES, TANK_FUELS, HubConfig, follow_gas_unit
 from .const import (
     CONF_ENTITIES,
+    CONF_LIVE_REFRESH,
     CONF_MUTE_ALERTS,
     CONF_PANEL_MODULES,
     CONF_USAGES,
     DOMAIN,
     EVENT_ALERT,
+    LIVE_REFRESH_SECONDS,
     NOTIFY_HUB,
     STALE_SECONDS,
     STORAGE_KEY,
@@ -58,6 +63,7 @@ from .engine import build_snapshot, estimate_kwp
 from .history import METERS, BatteryReading, ConsumerReading, History, Reading
 from .home_view import is_home_view, published_price
 from .sources import (
+    DEFAULT_CAPACITY_KWH,
     PROFILES_DIR,
     BatterySource,
     ConsumerSource,
@@ -99,6 +105,10 @@ DISCOVER_SECONDS = 3600
 GRID_DAYS_READ = 30
 # A home that produced within its last recorded days stays a solar home, whatever the detection finds now.
 SOLAR_DAYS = 7
+
+
+def _r(value: float | None, digits: int = 2) -> float | None:
+    return None if value is None else round(value, digits)
 
 
 def _number(state: State | None) -> float | None:
@@ -289,6 +299,11 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.closed = False
         # A save asked again would only be put off: with a refresh every 30 seconds, it would never come.
         self._save_pending = False
+        refresh = entry.options.get(CONF_LIVE_REFRESH, UPDATE_SECONDS)
+        self._live_refresh: int = refresh if refresh in LIVE_REFRESH_SECONDS else UPDATE_SECONDS
+        self._live_listeners: list[Callable[[dict[str, Any]], None]] = []
+        self._live_unsub: Callable[[], None] | None = None
+        self._last_live: dict[str, Any] | None = None
 
     @property
     def demo(self) -> bool:
@@ -355,6 +370,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         meters += [e for ids in inst.more_meters.values() for e in ids]
         inst.meter_names = {e: state.name for e in meters if e and (state := self.hass.states.get(e))}
         settle_grid_statistics(self.cfg, inst)
+        # Until the prices of a market offer answer again, the last ones known stand.
+        inst.offers = self.installation.offers
         self.installation = inst
         if inst.grid_statistics and "recorder" in self.hass.config.components:
             await self._async_read_grid()
@@ -520,6 +537,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             if time.monotonic() - self._discovered_at > DISCOVER_SECONDS:
                 await self._async_discover()
+            if self.installation.market_offers:
+                read = market_offers.read(self.hass, self.installation.market_offers)
+                self.installation.offers = {**self.installation.offers, **read}
             reading, ages = self._read(now)
             # Asked again sooner while there is none: the weather loads after this integration.
             if time.monotonic() - self._forecast_at > (FORECAST_SECONDS if self._forecast else FORECAST_RETRY):
@@ -568,6 +588,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         snapshot["alerts"] = [a for a in snapshot["alerts"] if a["kind"] not in muted]
         snapshot["muted"] = sorted(muted)
         await self._async_alerts(snapshot)
+        self._last_live = None
         return snapshot
 
     def _configured_entities(self) -> dict[str, list[str]]:
@@ -616,45 +637,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._down_since = {e: self._down_since.get(e, t) for e in stale}
         down = sorted(e for e, since in self._down_since.items() if t - since >= STALE_SECONDS)
 
-        def role_kw(role: str) -> float | None:
-            """The first entity of the role that answers: that is the alternative-source fallback."""
-            for entity_id in role_entities(inst, role):
-                value = power_kw(get(entity_id))
-                if value is not None:
-                    return value
-            return None
-
-        def role_sum_kw(role: str) -> float | None:
-            """Every entity of the role added up: two PV arrays, two inverters."""
-            values = [v for v in (power_kw(get(e)) for e in role_entities(inst, role)) if v is not None]
-            return round(sum(values), 4) if values else None
-
         units = self._units(inst.units)
         strings = self._units(inst.strings)
-        pv = role_sum_kw("pv_power")
-        if pv is not None:
-            pv = max(pv, 0.0)
-        if pv is None and (strings or units):
-            kept = inst.strings if strings else inst.units
-            values = strings or units
-            pv = sum(values[u.name] for u in kept if u.name in values and u.count_in_total is not False)
-        elif pv is not None:
-            # A unit of its own the user asked to add (count_in_total: true) and the pv_power role does not read
-            # (an inverter's string next to the plant's meter) adds to the total. This is the only place it is
-            # added: the history integrates this total, the snapshot reads it as is.
-            covered = set(role_entities(inst, "pv_power"))
-            extra = 0.0
-            for unit in (*inst.strings, *inst.units):
-                if not unit.standalone or unit.count_in_total is not True or unit.power in covered:
-                    continue
-                kw = self._unit_kw(unit)
-                if kw is not None:
-                    extra += kw
-            if extra:
-                pv = round(pv + extra, 4)
-        grid = role_kw("grid_power")
-        if grid is not None and inst.signs.get("grid_power") == "export_positive":
-            grid = -grid
+        pv = self._pv_power(units, strings)
         batteries = []
         for b in inst.batteries:
             p = self._battery_kw(b)
@@ -695,20 +680,11 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
             )
         batt = sum(b.power_kw or 0.0 for b in batteries)
-        load = role_kw("load_power")
-        # Without solar panels, nothing produced is a fact, not a missing reading.
-        produced = pv if pv is not None or has_solar(self.cfg, inst) else 0.0
-        if grid is None and load is not None and produced is not None:
-            grid = load + batt - produced
-        if load is None and grid is not None and produced is not None:
-            load = max(produced + grid - batt, 0.0)
         self._follow_prices()
         consumers = self._consumers(inst.consumers, now.timestamp())
-        if load is not None:
-            # A consumer on its own meter is not seen by the main meter: added to the home's consumption.
-            load += sum(c.kw or 0.0 for c in consumers.values() if c.separate_meter)
+        grid, load = self._balance_powers(pv, batt, consumers)
         clear = self._clearsky(now)
-        expected, reference = self._expected(now, clear, role_kw("forecast_power"))
+        expected, reference = self._expected(now, clear, self._role_kw("forecast_power"))
         grid_state = self._role_state("grid_power")
         apparent = grid_state is not None and grid_state.attributes.get("unit_of_measurement") in ("VA", "kVA")
         color = normalize_color(st.state) if (st := self._role_state("tariff_color")) else None
@@ -769,6 +745,192 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ),
             ages,
         )
+
+    def _role_kw(self, role: str) -> float | None:
+        """The first entity of the role that answers: that is the alternative-source fallback."""
+        get = self.hass.states.get
+        for entity_id in role_entities(self.installation, role):
+            value = power_kw(get(entity_id))
+            if value is not None:
+                return value
+        return None
+
+    def _role_sum_kw(self, role: str) -> float | None:
+        """Every entity of the role added up: two PV arrays, two inverters."""
+        get = self.hass.states.get
+        values = [v for v in (power_kw(get(e)) for e in role_entities(self.installation, role)) if v is not None]
+        return round(sum(values), 4) if values else None
+
+    def _pv_power(self, units: dict[str, float], strings: dict[str, float]) -> float | None:
+        """Total solar power in kW across pv_power entities, units/strings fallback, and standalone additions."""
+        inst = self.installation
+        pv = self._role_sum_kw("pv_power")
+        if pv is not None:
+            pv = max(pv, 0.0)
+        if pv is None and (strings or units):
+            kept = inst.strings if strings else inst.units
+            values = strings or units
+            pv = sum(values[u.name] for u in kept if u.name in values and u.count_in_total is not False)
+        elif pv is not None:
+            # A unit of its own the user asked to add (count_in_total: true) and the pv_power role does not read
+            # (an inverter's string next to the plant's meter) adds to the total. This is the only place it is
+            # added: the history integrates this total, the snapshot reads it as is.
+            covered = set(role_entities(inst, "pv_power"))
+            extra = 0.0
+            for unit in (*inst.strings, *inst.units):
+                if not unit.standalone or unit.count_in_total is not True or unit.power in covered:
+                    continue
+                kw = self._unit_kw(unit)
+                if kw is not None:
+                    extra += kw
+            if extra:
+                pv = round(pv + extra, 4)
+        return pv
+
+    def _balance_powers(
+        self, pv: float | None, batt: float, consumers: dict[str, ConsumerReading]
+    ) -> tuple[float | None, float | None]:
+        """Grid and home power in kW, cross-filling a missing meter and adding separately metered consumers."""
+        inst = self.installation
+        grid = self._role_kw("grid_power")
+        if grid is not None and inst.signs.get("grid_power") == "export_positive":
+            grid = -grid
+        load = self._role_kw("load_power")
+        # Without solar panels, nothing produced is a fact, not a missing reading.
+        produced = pv if pv is not None or has_solar(self.cfg, inst) else 0.0
+        if grid is None and load is not None and produced is not None:
+            grid = load + batt - produced
+        if load is None and grid is not None and produced is not None:
+            load = max(produced + grid - batt, 0.0)
+        if load is not None:
+            # A consumer on its own meter is not seen by the main meter: added to the home's consumption.
+            load += sum(c.kw or 0.0 for c in consumers.values() if c.separate_meter)
+        return grid, load
+
+    @callback
+    def set_live_refresh(self, seconds: int) -> None:
+        """Update the live push interval (seconds) and reschedule the subscriber timer."""
+        self._live_refresh = seconds
+        self._sync_live_timer()
+
+    @callback
+    def async_add_live_listener(self, listener: Callable[[dict[str, Any]], None]) -> Callable[[], None]:
+        """Register a WebSocket panel listener for lightweight live power patches."""
+        self._live_listeners.append(listener)
+        # It starts from the last snapshot, up to 30 seconds old: the next patch is sent even if the others have it.
+        self._last_live = None
+        self._sync_live_timer()
+
+        @callback
+        def remove() -> None:
+            if listener in self._live_listeners:
+                self._live_listeners.remove(listener)
+            self._sync_live_timer()
+
+        return remove
+
+    @callback
+    def stop_live(self) -> None:
+        """Cancel the live timer and drop all live listeners on unload."""
+        if self._live_unsub is not None:
+            self._live_unsub()
+            self._live_unsub = None
+        self._live_listeners.clear()
+        self._last_live = None
+
+    @callback
+    def _sync_live_timer(self) -> None:
+        if self._live_unsub is not None:
+            self._live_unsub()
+            self._live_unsub = None
+        if not self.closed and not self.demo and self._live_listeners and self._live_refresh < UPDATE_SECONDS:
+            self._live_unsub = async_track_time_interval(
+                self.hass, self._push_live, timedelta(seconds=self._live_refresh), cancel_on_shutdown=True
+            )
+
+    @callback
+    def _push_live(self, _now: datetime) -> None:
+        patch = self.live_patch()
+        if patch is None or patch == self._last_live:
+            return
+        self._last_live = patch
+        for listener in list(self._live_listeners):
+            listener(patch)
+
+    def live_patch(self) -> dict[str, Any] | None:
+        """Read current live powers from in-memory states without mutating history or coordinator data."""
+        if self.demo or self.closed or self.data is None:
+            return None
+        inst = self.installation
+        get = self.hass.states.get
+        t = dt_util.now().timestamp()
+        pv = self._pv_power(self._units(inst.units), self._units(inst.strings))
+        existing = {it["key"]: it for it in (self.data.get("batteries") or {}).get("items") or []}
+        rows: list[tuple[str, BatteryState, float | None, float | None, float | None, float | None, str]] = []
+        for b in inst.batteries:
+            p = self._battery_kw(b)
+            soc = _number(get(b.soc)) if b.soc else None
+            dc_in, ac_in = self.power_of(b.dc_input), self.power_of(b.ac_input)
+            prev = existing.get(b.key) or {}
+            cap = prev.get("capacity_kwh") or b.capacity_kwh or DEFAULT_CAPACITY_KWH
+            reserve = prev["reserve"] if prev.get("reserve") is not None else b.reserve
+            st = BatteryState(b.key, cap, soc or 0.0, p or 0.0, reserve)
+            state = "charging" if (p or 0) > 0.05 else "discharging" if (p or 0) < -0.05 else "idle"
+            if (soc or 0) >= 99.5 and state == "idle":
+                state = "full"
+            rows.append((b.key, st, soc, p, dc_in, ac_in, state))
+        states = [row[1] for row in rows]
+        batt = sum((row[3] or 0.0) for row in rows)
+        consumers = self._consumers(inst.consumers, t, mutate=False)
+        sub_consumers = self._consumers(inst.sub_consumers, t, mutate=False)
+        grid, load = self._balance_powers(pv, batt, consumers)
+        load_now = load or None
+        batt_items = {
+            key: {
+                "soc": _r(soc, 1),
+                "power_kw": _r(p, 3),
+                "state": state,
+                "hours_to_full": _r(hours_to_full(st), 2),
+                "autonomy_h": _r(autonomy_hours([st], load_now or 0.0), 1),
+                **(
+                    {"dc_input_kw": _r(dc_in, 3), "ac_input_kw": _r(ac_in, 3)}
+                    if dc_in is not None and ac_in is not None
+                    else {}
+                ),
+            }
+            for key, st, soc, p, dc_in, ac_in, state in rows
+        }
+        fl = fleet(states) if states else None
+        sub_kw: dict[str, float | None] = {}
+        for c in inst.sub_consumers:
+            kw = sub_consumers[c.key].kw
+            if kw is not None and not c.power and (above := consumers.get(c.parent or "")) and above.kw is not None:
+                kw = min(kw, max(above.kw, 0.0))
+            sub_kw[c.key] = _r(kw, 3)
+        kwp = self.data.get("kwp")
+        patch: dict[str, Any] = {
+            "patch": True,
+            "live": {
+                "pv_kw": _r(pv, 3),
+                "load_kw": _r(load_now, 3),
+                "grid_kw": _r(grid, 3),
+                "battery_kw": _r(batt, 3) if inst.batteries else None,
+                "peak_share": _r(pv / kwp, 3) if pv is not None and kwp else None,
+            },
+            "batteries": {
+                "items": batt_items,
+                "fleet": asdict(fl) if fl else None,
+                "autonomy_h": _r(autonomy_hours(states, load_now or 0.0), 2) if states else None,
+            },
+            "consumers": {c.key: _r(consumers[c.key].kw, 3) for c in inst.consumers},
+            "sub_consumers": sub_kw,
+            "surplus": _r(max(-grid, 0.0), 3) if grid is not None else None,
+        }
+        if home := self.data.get("home"):
+            price = (home.get("tariff") or {}).get("price")
+            kw = grid if grid is not None else load
+            patch["eur_per_hour"] = _r(max(kw, 0.0) * price, 3) if kw is not None and price is not None else None
+        return patch
 
     def _battery_kw(self, b: BatterySource) -> float | None:
         """The power of a battery now, positive when it charges."""
@@ -977,7 +1139,7 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if cfg.import_entity in held:
             cfg.import_price_set = True
 
-    def _consumers(self, sources: list[ConsumerSource], t: float) -> dict[str, ConsumerReading]:
+    def _consumers(self, sources: list[ConsumerSource], t: float, *, mutate: bool = True) -> dict[str, ConsumerReading]:
         """Each large consumer's power now: its power entity, else the slope of its energy entity between two of its
         changes (timed by the state's own ``last_changed``, not by when it was read)."""
         get = self.hass.states.get
@@ -985,21 +1147,23 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for c in sources:
             kw = power_kw(get(c.power)) if c.power else None
             if kw is None and c.energy and (state := get(c.energy)) and (kwh := energy_kwh(state)) is not None:
-                kw = self._energy_slope(c.key, kwh, state.last_changed.timestamp(), t)
+                kw = self._energy_slope(c.key, kwh, state.last_changed.timestamp(), t, mutate=mutate)
             out[c.key] = ConsumerReading(kw, c.import_price, c.separate_meter, c.solar_after_home)
         return out
 
-    def _energy_slope(self, key: str, kwh: float, changed: float, now: float) -> float | None:
+    def _energy_slope(self, key: str, kwh: float, changed: float, now: float, *, mutate: bool = True) -> float | None:
         seen = self._energy_seen.get(key)
         if seen is None or kwh < seen[1]:
             # First look, or a counter reset: no slope yet.
-            self._energy_seen[key] = (changed, kwh, None, None)
+            if mutate:
+                self._energy_seen[key] = (changed, kwh, None, None)
             return None
         at, last_kwh, last_kw, interval = seen
         if kwh > last_kwh:
             gap = max(changed - at, 1.0)
             kw = (kwh - last_kwh) * 3600 / gap
-            self._energy_seen[key] = (changed, kwh, kw, gap)
+            if mutate:
+                self._energy_seen[key] = (changed, kwh, kw, gap)
             return kw
         idle = max(ENERGY_IDLE_SECONDS, 2 * interval) if interval else ENERGY_IDLE_SECONDS
         return 0.0 if now - at > idle else last_kw
@@ -1042,6 +1206,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return offer.slot_price(now.date(), now.hour * 60 + now.minute, colors)
         if self.cfg.import_entity and not self.cfg.import_price_set:
             return None
+        if self.installation.tariff.get("source") and not self.cfg.contract:
+            return None  # the prices of the market offer have not answered yet
         if not self.cfg.import_price_set and (price := published_price(self.history, self.installation)) is not None:
             # No tariff given: what the grid's meter costs on average values the devices better than a default price.
             return price

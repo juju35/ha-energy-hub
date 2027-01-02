@@ -13,6 +13,9 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/custom_components/energy_hub/brand/icon.png" alt="Energy Hub" width="120"></p>
 
+<p align="center">💛 <b>Free and open source.</b> Support my work with a coffee or a <a href="https://github.com/juju35/ha-energy-hub">star on GitHub ⭐</a><br>
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="36"></a></p>
+
 A Home Assistant integration that adds an **Energy Hub** panel to the sidebar for the energy of your home, **with or without solar panels**: what your panels produce, what your home uses (electricity, water, gas, heating), what it costs, when to run your appliances and how much you save.
 
 It works with the solar, battery and meter integrations you already have and finds them by itself: install it, and the panel fills in.
@@ -42,7 +45,7 @@ A ready-made sidebar panel (no dashboard to build), with these tabs in a home wi
 | **Heating** | The [7 days ahead](#heating) and two winters compared, when the heating is measured |
 | **Planner** | The [best moment](#planner) of each machine in the 24 hours ahead, once a price is known |
 | **Uses** | The [journal of uses](#uses) and the machines, for administrators |
-| **Settings** | [Modules](#choosing-the-tabs), detected sources, installation layout, configuration checks, tariffs, prices and budgets, a switch per alert, the YAML to copy, **Energy flow** (the view the Overview opens on: detailed or compact), and **Header on phones** (Normal, or Tall: 118 px, with the scene under the title) |
+| **Settings** | [Modules](#choosing-the-tabs), detected sources, installation layout, configuration checks, tariffs, prices and budgets, a switch per alert, the YAML to copy, **Energy flow** (the view the Overview opens on: detailed or compact), **Live refresh** (how often the powers of the Overview are updated while the panel is open: 2, 5, 10 or 30 s), and **Header on phones** (Normal, or Tall: 118 px, with the scene under the title) |
 
 And also:
 
@@ -149,6 +152,7 @@ Each integration below is detected automatically.
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/forecast_solar.png" alt="" width="16"> [Forecast.Solar](https://www.home-assistant.io/integrations/forecast_solar) | forecast | | | |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/solcast_solar.png" alt="" width="16"> [Solcast PV Forecast](https://github.com/BJReplay/ha-solcast-solar) | forecast | | | |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/tarif_edf.png" alt="" width="16"> [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) | | tariff | | contract, price now, Tempo colour |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/edf_offres_marche.png" alt="" width="16"> [EDF Offres de marché](https://github.com/Melvilh/ha-edf-offres-marche) | | tariff | | contract (Zen Online, Zen Fixe, Zen Week-End, Vert Électrique…), prices, subscription |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/rtetempo.png" alt="" width="16"> [RTE Tempo](https://github.com/hekmon/rtetempo) | | tariff | | Tempo colour |
 | [EDF Zen Flex](https://github.com/AuroreVgn/edf-zen-flex) | | tariff | | eco / sobriety day |
 | [My EcoWatt by RTE](https://github.com/kamaradclimber/rte-ecowatt), [EcoWatt](https://github.com/adetante/ha-ecowatt), [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_import) (MQTT) | | | | EcoWatt: tense hours of the grid (view without solar) |

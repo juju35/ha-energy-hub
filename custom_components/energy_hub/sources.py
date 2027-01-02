@@ -26,6 +26,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import slugify
 
+from . import market_offers
 from .config import MULTI_ROLES, BatteryConfig, ConsumerConfig, HubConfig, UnitConfig
 
 _LOGGER = logging.getLogger(__name__)
@@ -339,6 +340,9 @@ class Installation:
     suggestions: list[dict[str, Any]] = field(default_factory=list)
     # Contract and power read from Tarif EDF's price entity (``tarif_actuel_tempo_9kva_ttc``).
     tariff: dict[str, Any] = field(default_factory=dict)
+    # The contracts set up in EDF Offres de marché, and what their sensors say, as the YAML's ``offers:`` (by key).
+    market_offers: list[market_offers.MarketOffer] = field(default_factory=list)
+    offers: dict[str, dict[str, Any]] = field(default_factory=dict)
     # Every solar source's energy in the Energy dashboard (two systems: two meters), for the recorder rebuild (#71).
     solar_energy: list[str] = field(default_factory=list)
     # Price of a unit of the water and gas meters, when the Energy dashboard gives a fixed one.
@@ -598,17 +602,52 @@ def _is_sensor(statistic_id: str | None) -> bool:
     return bool(statistic_id) and statistic_id.startswith("sensor.")
 
 
+# Home Assistant 2027.1 (storage v2) tags each source with (resource, type) instead of a legacy type.
+_V2_SOURCE_KIND: dict[tuple[str, str], str] = {
+    ("electricity", "production"): "solar",
+    ("electricity", "meter"): "grid",
+    ("electricity", "storage"): "battery",
+    ("electricity", "home"): "home",
+    ("water", "meter"): "water",
+    ("gas", "meter"): "gas",
+}
+
+
+def _pref_sources(prefs: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Sources from Energy dashboard prefs (v2 ``sources`` or legacy ``energy_sources``)."""
+    if not prefs:
+        return []
+    return list(prefs.get("sources") or prefs.get("energy_sources") or [])
+
+
+def _source_kind(source: dict[str, Any]) -> str | None:
+    """Normalize a v2 ``(resource, type)`` or legacy source ``type`` to Energy Hub's internal kind."""
+    if (resource := source.get("resource")) is not None:
+        return _V2_SOURCE_KIND.get((str(resource), str(source.get("type") or "")))
+    return source.get("type")
+
+
+def _pref_devices(prefs: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Individual electricity devices from Energy dashboard prefs (v2 ``devices`` or legacy ``device_consumption``)."""
+    if not prefs:
+        return []
+    if "devices" in prefs:
+        return [d for d in (prefs.get("devices") or []) if d.get("resource", "electricity") == "electricity"]
+    return list(prefs.get("device_consumption") or [])
+
+
 def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: HomeAssistant) -> None:
     """Roles from the Energy dashboard's preferences: the user already said which entity is what there."""
     if not prefs:
         return
     ent_reg = er.async_get(hass)
-    for source in prefs.get("energy_sources", []):
-        kind = source.get("type")
+    for source in _pref_sources(prefs):
+        kind = _source_kind(source)
         if kind == "solar":
-            inst.roles.setdefault("pv_energy", source["stat_energy_from"])
-            if source["stat_energy_from"] not in inst.solar_energy:
-                inst.solar_energy.append(source["stat_energy_from"])
+            if energy := source.get("stat_energy_from"):
+                inst.roles.setdefault("pv_energy", energy)
+                if energy not in inst.solar_energy:
+                    inst.solar_energy.append(energy)
             if source.get("stat_rate"):
                 inst.roles.setdefault("pv_power", source["stat_rate"])
         elif kind == "grid":
@@ -622,6 +661,9 @@ def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: H
                     flows = [source]
                 for flow in flows:
                     eid = flow[field_key]
+                    # The made-up meter that bills a subscription in the Energy dashboard measures nothing.
+                    if (entry := ent_reg.async_get(eid)) and entry.platform == market_offers.PLATFORM:
+                        continue
                     if not _is_sensor(eid):
                         if role == "grid_import_energy" and eid not in inst.grid_statistics:
                             inst.grid_statistics.append(eid)
@@ -638,6 +680,8 @@ def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: H
                     inst.signs.setdefault("grid_power", "import_positive")
         elif kind == "battery":
             _battery_from_prefs(source, inst, ent_reg)
+        elif kind == "home" and source.get("stat_rate"):
+            inst.roles.setdefault("load_power", source["stat_rate"])
         elif kind in ("water", "gas") and (meter := source.get("stat_energy_from")):
             if not _is_sensor(meter):
                 inst.meter_statistics.setdefault(kind, []).append(meter)
@@ -745,7 +789,7 @@ def _consumers_from_prefs(prefs: dict[str, Any] | None, inst: Installation, hass
     (``included_in_stat``) is kept apart: its energy is already in its parent's. The key comes from the entity, not
     from the position in the list, so that reordering the devices keeps each one's history and colour."""
     taken = {c.key for c in inst.consumers}
-    devices = (prefs or {}).get("device_consumption") or []
+    devices = _pref_devices(prefs)
     above = {d["stat_consumption"]: d.get("included_in_stat") for d in devices if d.get("stat_consumption")}
     for device in devices:
         energy = device.get("stat_consumption")
@@ -1002,6 +1046,24 @@ def _tariff(inst: Installation) -> None:
         inst.tariff = {"contract": m.group(1), "kva": int(m.group(2))}
 
 
+def _market_offers(hass: HomeAssistant, inst: Installation, entries: list[er.RegistryEntry]) -> None:
+    """EDF's market offers (Zen Online, Vert Électrique…): a single one is the contract, unless Tarif EDF or a price
+    entity already tells it. Several are only compared: which one is the home's is for the YAML to say."""
+    inst.market_offers = market_offers.find(hass, entries)
+    if not inst.market_offers:
+        return
+    if len(inst.market_offers) == 1 and not inst.tariff and "tariff_price" not in inst.roles:
+        offer = inst.market_offers[0]
+        inst.tariff = {"contract": offer.key, "kva": offer.kva, "source": "market_offers"}
+    ids = [e for offer in inst.market_offers for e in offer.entities]
+    name, url = market_offers.NAME, market_offers.URL
+    inst.sources.append(
+        SourceInfo(
+            "edf_offres_marche", name, market_offers.PLATFORM, "beta", url, "tariff", {"tariff": "provided"}, ids
+        )
+    )
+
+
 def _title(platform: str) -> str:
     return platform.replace("_", " ").title()
 
@@ -1161,7 +1223,10 @@ def discover(
     _distinct_names(inst.units)
     _from_energy_prefs(prefs, inst, hass)
     _consumers_from_prefs(prefs, inst, hass)
-    if prefs and any(s.get("type") in ("solar", "grid", "battery") for s in prefs.get("energy_sources", [])):
+    if prefs and (
+        any(_source_kind(s) in ("solar", "grid", "battery", "home") for s in _pref_sources(prefs))
+        or bool(_pref_devices(prefs))
+    ):
         inst.sources.append(SourceInfo("energy", "Energy dashboard", "energy", "core", "", "prefs", {}, []))
     all_ids = [e.entity_id for e in entries] + [s.entity_id for s in hass.states.async_all("sensor")]
     _apply_yaml(cfg, inst, sorted(set(all_ids)), {e.entity_id: e.platform for e in entries})
@@ -1170,6 +1235,7 @@ def discover(
     _zendure_modules(inst, by_platform.get("zendure_ha", []), dev_reg)
     _weather(hass, cfg, inst, entries)
     _tariff(inst)
+    _market_offers(hass, inst, by_platform.get(market_offers.PLATFORM, []))
     _ecowatt(inst, entries)
     # A charge input already counted by an inverter's battery: listed as excluded for the Settings tab.
     for entry in entries:

@@ -47,7 +47,7 @@ const ehOfKva = (p, H) => (ehNoContract(H) ? '' : p._t('hv.of_kva', { v: H.kva }
 const ehBar = (name, value, share, colour, extra = '') => `<div class="barrow hbar"><span>${ehEsc(name)}</span><div class="meter"><div style="width:${Math.max(Math.min(share, 1) * 100, 0.5).toFixed(1)}%;background:${colour}"></div></div><span><b>${ehEsc(value)}</b>${extra ? ` <i>${ehEsc(extra)}</i>` : ''}</span></div>`;
 
 // ---------- live flow: grid → home → what draws the most (and the battery there is)
-const ehHomeFlow = (p) => {
+export const ehHomeFlow = (p) => {
   const d = p._data;
   const H = d.home;
   const t = H.tariff;
@@ -90,7 +90,7 @@ const ehHomeFlow = (p) => {
   const hx = fleet ? 245 : 370;
   const mid = hx + 105;
   let o = `<svg class="flow" viewBox="0 0 680 ${shown.length ? 172 : 84}" role="img" aria-label="${ehEsc(p._t('energy_flow'))}">`;
-  o += ehFlowLink(`M${gx + 190} 40 L${hx} 40`, grid, gridColour, grid < 0);
+  o += ehFlowLink(`M${gx + 190} 40 L${hx} 40`, known ? grid : 0, gridColour, grid < 0);
   if (fleet) o += ehFlowLink(`M${hx + 210} 40 L490 40`, batt, EH_TEAL, batt < 0);
   const mw = 156;
   const step = mw + 12;
@@ -112,7 +112,7 @@ const ehHomeFlow = (p) => {
   const fit = p._portraitWidth ? width / p._portraitWidth : 1;
   const cx = width / 2;
   const boxes = [];
-  let lines = ehStretchedLink(`M${cx} 90 L${cx} 124`, grid, gridColour, grid < 0, fit);
+  let lines = ehStretchedLink(`M${cx} 90 L${cx} 124`, known ? grid : 0, gridColour, grid < 0, fit);
   const top = { x: 60, y: 4, w: 240, h: 86 };
   boxes.push(ehPortraitCard(width, top, 'transmission-tower', gridColour, gridName, gridValue, `<div class="fp-meta">${ehEsc(gridSub)}</div>`));
   const home = { ...top, y: 124 };

@@ -5,6 +5,25 @@
 ### Features
 - **Electricity meter known by its statistics only**: a grid source of the Energy dashboard without an entity (such as `linky:…`, imported once a day by [Linky](https://github.com/bokub/ha-linky)) now gives the days, the budget, the periods, the ranking of the devices and the offer comparator of a home without solar panels. The past of the devices is read from their own meter over the same days. The days not published yet are waited for, never counted as zero, and the **total costs** statistic of the dashboard is used when there is one. What needs a reading of the moment (power, standby, appliances without a plug) still takes a live meter, which goes first when there is one.
 
+## 2.10.0 - 2027-01-02
+
+### Features
+- **EDF market offers** ([EDF Offres de marché](https://github.com/Melvilh/ha-edf-offres-marche)): the contract chosen in that integration (Zen Online, Zen Fixe, Zen Week-End, Vert Électrique and their week-end, off-peak and Flex options) is read by itself: its prices, its subscription and the subscribed power give the price of the kWh, the costs and the offer comparator. Several contracts are compared, none is taken for yours. Tarif EDF, a price entity or a `contract:` in YAML come first (#208).
+
+## 2.9.0 - 2026-12-31
+
+### Features
+- **Settings → Sources → Live refresh**: an administrator chooses how often the powers of the Overview and of the header are updated while the panel is open: 2, 5, 10 or 30 seconds (30 by default, as before). The history, the sensors and the other tabs keep their 30 seconds (#204).
+- **Compact flow**: each active link shows its power now and the way it goes (#204).
+- **Machines**: the devices at 0 kWh and 0 W today are no longer listed on the Overview (#204).
+- **Energy dashboard**: the power of the home meter it can hold is used as the home's power (#204).
+
+### Fixes
+- **Home Assistant 2027.1**: the sources and the devices of the Energy dashboard are found again: this version stores them in another form. The versions before it are still read as they were (#204).
+
+### Performance
+- The panel's styles are read once, no longer at each drawing, and the animations of the flow no longer start over at each small change of power (#204).
+
 ## 2.8.1 - 2026-12-30
 
 ### Fixes

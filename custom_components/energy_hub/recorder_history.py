@@ -11,8 +11,8 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
-from functools import partial
+from datetime import date, datetime, timedelta, tzinfo
+from functools import lru_cache, partial
 from typing import Any
 
 from homeassistant.const import UnitOfApparentPower, UnitOfEnergy, UnitOfPower, UnitOfVolume
@@ -190,6 +190,17 @@ def _price_factors(hass: HomeAssistant, ids: dict[str, list[str]]) -> dict[str, 
     }
 
 
+@lru_cache(maxsize=DAYS_KEPT * 24)
+def _local_day(t: float, _zone: tzinfo) -> str:
+    """The local day of an hour: asked again for each device of each hour, over years at the first reading."""
+    return dt_util.as_local(dt_util.utc_from_timestamp(t)).date().isoformat()
+
+
+def day_of(t: float) -> str:
+    """The local day (ISO) an hour of the statistics belongs to."""
+    return _local_day(t, dt_util.get_default_time_zone())
+
+
 def published_days(
     hours: dict[float, HourTotals], costs: dict[str, float], price_at: Callable[[datetime], float | None]
 ) -> dict[str, dict[str, Any]]:
@@ -202,7 +213,7 @@ def published_days(
     counted: dict[str, int] = {}
     prices: dict[str, list[float]] = {}
     for t, hour in hours.items():
-        key = dt_util.as_local(dt_util.utc_from_timestamp(t)).date().isoformat()
+        key = day_of(t)
         counted[key] = counted.get(key, 0) + (hour.grid_import is not None)
         if hour.import_price is not None:
             prices.setdefault(key, []).append(hour.import_price)
@@ -228,7 +239,7 @@ def hour_prices(hours: dict[float, HourTotals], records: dict[str, dict[str, Any
     meter's integration counted: its hourly costs are too rounded to be divided. Without them: the day's mean."""
     by_day: dict[str, list[HourTotals]] = {}
     for t, hour in hours.items():
-        by_day.setdefault(dt_util.as_local(dt_util.utc_from_timestamp(t)).date().isoformat(), []).append(hour)
+        by_day.setdefault(day_of(t), []).append(hour)
     scales: dict[str, float] = {}
     means: dict[str, float] = {}
     for key, record in records.items():
@@ -247,7 +258,7 @@ def hour_prices(hours: dict[float, HourTotals], records: dict[str, dict[str, Any
             scales[key] = eur / priced
 
     def price(t: float) -> float:
-        key = dt_util.as_local(dt_util.utc_from_timestamp(t)).date().isoformat()
+        key = day_of(t)
         if key in scales and t in hours:
             return hours[t].import_price * scales[key]
         return means.get(key, 0.0)
@@ -306,7 +317,7 @@ async def async_read_grid(
         for row in stats.get(c.energy, []):
             if (kwh := row.get("change") or 0.0) > 0:
                 t = _timestamp(row)
-                key = dt_util.as_local(dt_util.utc_from_timestamp(t)).date().isoformat()
+                key = day_of(t)
                 total = used.setdefault(key, {}).setdefault(c.key, [0.0, 0.0])
                 total[0] += kwh
                 total[1] += kwh * (price(t) if c.import_price is None else c.import_price)

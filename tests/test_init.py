@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 
 from custom_components.energy_hub import settings_yaml
 from custom_components.energy_hub.config import DECLARED_UNIT_SCHEMA, parse
@@ -274,6 +274,100 @@ async def test_websocket_set_flow_view_keeps_running(hass: HomeAssistant, hass_w
     assert (await client.receive_json())["result"]["flow_view"] == "compact"
     await client.send_json_auto_id({"type": "energy_hub/set_flow_view", "flow_view": "house"})
     assert (await client.receive_json())["success"] is False
+
+
+async def test_websocket_set_live_refresh_keeps_running(hass: HomeAssistant, hass_ws_client) -> None:
+    from homeassistant.auth.const import GROUP_ID_USER
+
+    entry = await _setup_demo(hass)
+    coordinator = entry.runtime_data
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "energy_hub/settings"})
+    assert (await client.receive_json())["result"]["live_refresh"] == 30
+    await client.send_json_auto_id({"type": "energy_hub/set_live_refresh", "live_refresh": 2})
+    assert (await client.receive_json())["result"] == {"live_refresh": 2}
+    await hass.async_block_till_done()
+    assert entry.runtime_data is coordinator
+    await client.send_json_auto_id({"type": "energy_hub/settings"})
+    assert (await client.receive_json())["result"]["live_refresh"] == 2
+    for invalid in (1, 60, "fast"):
+        await client.send_json_auto_id({"type": "energy_hub/set_live_refresh", "live_refresh": invalid})
+        assert (await client.receive_json())["success"] is False
+    user = await hass.auth.async_create_user("viewer", group_ids=[GROUP_ID_USER])
+    token = hass.auth.async_create_access_token(await hass.auth.async_create_refresh_token(user, "test"))
+    limited = await hass_ws_client(hass, token)
+    await limited.send_json_auto_id({"type": "energy_hub/set_live_refresh", "live_refresh": 5})
+    assert (await limited.receive_json())["error"]["code"] == "unauthorized"
+
+
+async def test_live_refresh_pushes_patches_only_while_subscribed(hass: HomeAssistant, hass_ws_client, freezer) -> None:
+    for entity_id, value in (
+        ("sensor.pv_power", "1500"),
+        ("sensor.grid_power", "500"),
+        ("sensor.load_power", "2000"),
+        ("sensor.ev_power", "1000"),
+    ):
+        hass.states.async_set(entity_id, value, {"unit_of_measurement": "W"})
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, options={"show_panel": False})
+    entry.add_to_hass(hass)
+    cfg = {
+        "entities": {
+            "pv_power": "sensor.pv_power",
+            "grid_power": "sensor.grid_power",
+            "load_power": "sensor.load_power",
+        },
+        "consumers": {"ev": {"power": "sensor.ev_power", "kind": "ev_charger"}},
+    }
+    assert await async_setup_component(hass, DOMAIN, {DOMAIN: cfg})
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "energy_hub/subscribe"})
+    sub_id = (await client.receive_json())["id"]
+    assert (await client.receive_json())["event"]["live"]["pv_kw"] == 1.5
+    assert coordinator._live_unsub is None
+
+    await client.send_json_auto_id({"type": "energy_hub/set_live_refresh", "live_refresh": 2})
+    assert (await client.receive_json())["result"] == {"live_refresh": 2}
+    assert coordinator._live_unsub is not None
+
+    hass.states.async_set("sensor.pv_power", "2500", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.ev_power", "1800", {"unit_of_measurement": "W"})
+    freezer.tick(2)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    msg = await client.receive_json()
+    assert msg["event"]["patch"] is True
+    assert msg["event"]["live"]["pv_kw"] == 2.5
+    assert msg["event"]["consumers"]["ev"] == 1.8
+    assert coordinator.data["live"]["pv_kw"] == 1.5
+
+    # Unchanged readings must not resend a duplicate patch.
+    freezer.tick(2)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    await client.send_json_auto_id({"type": "ping"})
+    assert (await client.receive_json())["type"] == "pong"
+
+    # A panel opened now starts from the snapshot: it gets the powers of now, even unchanged for the first one.
+    second = await hass_ws_client(hass)
+    await second.send_json_auto_id({"type": "energy_hub/subscribe"})
+    assert (await second.receive_json())["success"] is True
+    assert (await second.receive_json())["event"]["live"]["pv_kw"] == 1.5
+    freezer.tick(2)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert (await second.receive_json())["event"]["live"]["pv_kw"] == 2.5
+    assert (await client.receive_json())["event"]["patch"] is True
+    await second.close()
+    await hass.async_block_till_done()
+    assert coordinator._live_unsub is not None
+
+    # Unsubscribing stops the live timer completely.
+    await client.send_json_auto_id({"type": "unsubscribe_events", "subscription": sub_id})
+    assert (await client.receive_json())["success"] is True
+    await hass.async_block_till_done()
+    assert coordinator._live_unsub is None
 
 
 async def test_panel_modules_and_automatic_reset(hass: HomeAssistant, hass_ws_client) -> None:

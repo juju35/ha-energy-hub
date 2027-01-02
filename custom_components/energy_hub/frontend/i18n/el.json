@@ -62,6 +62,7 @@
   "discharging": "Εκφόρτιση",
   "full": "Γεμάτη",
   "energy_flow": "Ροή ενέργειας",
+  "live_refresh": "Ζωντανή ανανέωση",
   "of_peak": "{v} της κορυφής",
   "solar_share": "{v} ηλιακά",
   "full_at": "γεμάτη στις {v}",
@@ -1099,6 +1100,7 @@
   "reference": "Αναφορά παραγωγής",
   "contract_source": {
     "tarif_edf": "Tarif EDF",
+    "market_offers": "EDF Offres de marché",
     "yaml": "YAML"
   },
   "reference_kind": {

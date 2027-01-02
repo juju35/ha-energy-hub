@@ -68,11 +68,14 @@ const ehTenseEnd = (p, home) => {
 const ehHomeState = (p, d) => {
   const H = d.home;
   const t = H.tariff;
-  const kw = p._kw(d.live.grid_kw ?? d.live.load_kw);
+  const live = d.live.grid_kw ?? d.live.load_kw;
   const soc = d.batteries.fleet?.soc;
   const [label, shown] = ehDayShown(p, H);
   const cost = t.known ? p._eur(shown.eur) : p._kwh(shown.kwh);
   const today = shown === H.today ? p._t('hv.cost_today', { v: cost }) : `${label} · ${cost}`;
+  // A meter known by its statistics gives no power: what its last day cost stands in.
+  const unread = live == null && !!H.published;
+  const kw = unread ? cost : p._kw(live);
   const colour = t.color ? p._t(`hv.day.${t.color}`) : '';
   const forecast = H.month?.projected != null ? p._t('hv.month_forecast', { v: p._eur(H.month.projected, 0) }) : '';
   const period = t.off == null ? '' : p._t(t.off ? 'hv.offpeak' : 'hv.peak');
@@ -80,10 +83,10 @@ const ehHomeState = (p, d) => {
   const base = {
     colour: t.off == null ? 'grey' : t.off ? 'green' : 'amber',
     led: t.off == null ? EH_LED.none : t.off ? EH_LED.off : EH_LED.peak,
-    pill: period ? `${period} · ${kw}` : kw,
+    pill: period && unread ? period : period ? `${period} · ${kw}` : kw,
     short,
     sub: [today, colour, soc != null ? p._t('battery_pill', { v: p._pct(soc / 100) }) : '', forecast || (H.standby ? p._t('hv.standby_sub', { v: p._w(H.standby.w) }) : '')],
-    brief: [t.known ? p._eur(H.today.eur) : p._kwh(H.today.kwh), colour],
+    brief: shown === H.today ? [cost, colour] : [today],
   };
   const end = ehTenseEnd(p, H);
   if (end != null) return { ...base, hot: true, colour: 'orange', pill: p._t('hv.tense_until', { v: p._hm(end * 60) }), short: p._t('hv.tense_short') };
@@ -157,20 +160,25 @@ export const ehSceneModel = (p, state) => {
   };
 };
 
+/** The scene of the header and the colours that go with it, for its state now. */
+export const ehHeaderScene = (p, state) => {
+  const scene = ehSceneModel(p, state);
+  const [top, bottom] = ehSceneSky(scene);
+  return { style: `--state:${EH_STATE[state.colour][p._dark ? 1 : 0]};--sky:${top};--sky2:${bottom}`, drawing: ehSceneDrawing(scene) };
+};
+
 export const ehHeader = (p) => {
   const d = p._data;
   const state = ehHeaderState(p);
-  const scene = ehSceneModel(p, state);
-  const [top, bottom] = ehSceneSky(scene);
-  const dark = p._dark ? 1 : 0;
+  const { style, drawing } = ehHeaderScene(p, state);
   const tabs = ehTabs(d, p._hass?.user?.is_admin);
   const alertsTab = ehAlertsTab(d);
   const mark = (key) => key === alertsTab && d.alerts.length;
   const pills = tabs.map(([key, icon]) => `<button class="tabpill ${p._tab === key ? 'on' : ''}" data-tab="${key}" title="${ehEsc(p._t(`tabs.${key}`))}" aria-label="${ehEsc(p._t(`tabs.${key}`))}">${ehIcon(icon, 20)}${mark(key) && p._tab !== key ? '<span class="dot"></span>' : ''}</button>`).join('');
   const join = (parts) => ehEsc(parts.filter(Boolean).join(' · '));
   return `
-      <header class="banner ${p._collapsed ? 'collapsed' : ''}${dark ? ' dark' : ''}" style="--state:${EH_STATE[state.colour][dark]};--sky:${top};--sky2:${bottom}">
-        ${ehSceneDrawing(scene)}
+      <header class="banner ${p._collapsed ? 'collapsed' : ''}${p._dark ? ' dark' : ''}" style="${style}">
+        ${drawing}
         <div class="fade"></div>
         <div class="bar">
           <button class="round menu" data-action="menu" aria-label="Menu">${ehIcon('menu', 20)}</button>

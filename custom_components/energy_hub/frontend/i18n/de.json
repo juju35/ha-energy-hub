@@ -62,6 +62,7 @@
   "discharging": "Entlädt",
   "full": "Voll",
   "energy_flow": "Energiefluss",
+  "live_refresh": "Live-Aktualisierung",
   "of_peak": "{v} der Spitze",
   "solar_share": "{v} solar",
   "full_at": "voll um {v}",
@@ -1099,6 +1100,7 @@
   "reference": "Produktionsreferenz",
   "contract_source": {
     "tarif_edf": "Tarif EDF",
+    "market_offers": "EDF Offres de marché",
     "yaml": "YAML"
   },
   "reference_kind": {

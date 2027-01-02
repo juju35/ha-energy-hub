@@ -62,6 +62,7 @@
   "discharging": "Izlādējas",
   "full": "Pilns",
   "energy_flow": "Enerģijas plūsma",
+  "live_refresh": "Tiešraides atsvaidzināšana",
   "of_peak": "{v} no maksimuma",
   "solar_share": "{v} no saules",
   "full_at": "pilns plkst. {v}",
@@ -1099,6 +1100,7 @@
   "reference": "Ražošanas atsauce",
   "contract_source": {
     "tarif_edf": "Tarif EDF",
+    "market_offers": "EDF Offres de marché",
     "yaml": "YAML"
   },
   "reference_kind": {

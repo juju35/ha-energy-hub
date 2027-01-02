@@ -62,6 +62,7 @@
   "discharging": "Ontladen",
   "full": "Vol",
   "energy_flow": "Energiestroom",
+  "live_refresh": "Live vernieuwen",
   "of_peak": "{v} van de piek",
   "solar_share": "{v} zon",
   "full_at": "vol om {v}",
@@ -1099,6 +1100,7 @@
   "reference": "Productiereferentie",
   "contract_source": {
     "tarif_edf": "Tarif EDF",
+    "market_offers": "EDF Offres de marché",
     "yaml": "YAML"
   },
   "reference_kind": {
