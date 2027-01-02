@@ -61,7 +61,7 @@ from .const import (
 from .ecowatt import ecowatt_days
 from .engine import build_snapshot, estimate_kwp
 from .history import METERS, BatteryReading, ConsumerReading, History, Reading
-from .home_view import is_home_view
+from .home_view import is_home_view, published_price
 from .sources import (
     DEFAULT_CAPACITY_KWH,
     PROFILES_DIR,
@@ -74,6 +74,7 @@ from .sources import (
     has_solar,
     load_profiles,
     role_entities,
+    settle_grid_statistics,
     unwired_strings,
 )
 from .surplus_sharing import SurplusSharing
@@ -100,6 +101,8 @@ ENERGY_IDLE_SECONDS = 900
 SAVE_DELAY = 900
 # Installation re-detected this often (a new integration, a renamed entity).
 DISCOVER_SECONDS = 3600
+# The grid's meter known by statistics: the days read again each time, published late or corrected since.
+GRID_DAYS_READ = 30
 # A home that produced within its last recorded days stays a solar home, whatever the detection finds now.
 SOLAR_DAYS = 7
 
@@ -366,15 +369,30 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         meters = [inst.roles.get("water_meter"), inst.roles.get("gas_meter")]
         meters += [e for ids in inst.more_meters.values() for e in ids]
         inst.meter_names = {e: state.name for e in meters if e and (state := self.hass.states.get(e))}
+        settle_grid_statistics(self.cfg, inst)
         # Until the prices of a market offer answer again, the last ones known stand.
         inst.offers = self.installation.offers
         self.installation = inst
+        if inst.grid_statistics and "recorder" in self.hass.config.components:
+            await self._async_read_grid()
         if inst.meter_statistics and "recorder" in self.hass.config.components:
             await self._async_read_meters()
         elif not inst.meter_statistics:
             self.history.meter_days, self.history.meter_costs = {}, {}
         self._discovered_at = time.monotonic()
         self.tracker.watch()
+
+    async def _async_read_grid(self) -> None:
+        """The days the grid's meter published since: all of them the first time, or for a new device, then the last."""
+        known = any(day.get("published") for day in self.history.days.values()) and all(
+            c.key in self.history.filled for c in recorder_history.devices_to_fill(self.installation)
+        )
+        try:
+            await recorder_history.async_read_grid(
+                self.hass, self.history, self.installation, self.cfg, GRID_DAYS_READ if known else None
+            )
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("Energy Hub: the statistics of the grid's meter could not be read", exc_info=True)
 
     async def _async_read_meters(self) -> None:
         self._meters_read_at = dt_util.utcnow()
@@ -1190,6 +1208,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return None
         if self.installation.tariff.get("source") and not self.cfg.contract:
             return None  # the prices of the market offer have not answered yet
+        if not self.cfg.import_price_set and (price := published_price(self.history, self.installation)) is not None:
+            # No tariff given: what the grid's meter costs on average values the devices better than a default price.
+            return price
         return self.cfg.import_price
 
     def _export_price(self) -> float | None:

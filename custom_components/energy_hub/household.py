@@ -420,6 +420,8 @@ def _power(history: History, cfg: HubConfig, inst: Installation, today: date) ->
         (int(k[5:7]), d["grid_peak"]) for k, d in sorted(history.days.items()) if k >= first and d.get("grid_peak")
     ]
     advice = utilities.subscribed_power(peaks, contract["kva"])
+    if advice is None and inst.grid_statistics:
+        return None  # a meter known by its statistics gives no peak: nothing to wait for
     if advice is None:
         return {"verdict": None, "days": len(peaks), "needed": utilities.POWER_MIN_DAYS, "kva": contract["kva"]}
     saving = None

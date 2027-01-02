@@ -18,7 +18,7 @@ from typing import Any, NamedTuple
 from . import billing, views
 from .config import CONTRACT_KINDS, HubConfig, month_day
 from .history import History
-from .home_view import PROJECTION_DAYS, PROJECTION_MIN_DAYS, day_eur
+from .home_view import PROJECTION_DAYS, PROJECTION_MIN_DAYS, day_eur, grid_known
 from .sources import ConsumerSource, Installation
 
 # The rest of the year is told from the same days of the year before when nearly all of them were recorded.
@@ -68,7 +68,7 @@ def _reader(history: History, kind: str, inst: Installation, cfg: HubConfig) -> 
 
     def used_on(day: date) -> Used | None:
         record = history.days.get(day.isoformat())
-        if record is None:
+        if record is None or (kind == "home" and not grid_known(inst, record)):
             return None
         if kind == "export":
             return Used(record.get("export", 0.0), views.export_value(record, cfg.export_price))

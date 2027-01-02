@@ -1149,3 +1149,24 @@ test('Settings: the contracts saved from the panel, a subscription by month and 
   assert.deepEqual(message({ billing_start_day: 15 }, {}), { contracts: { year_start: '01-01' } });
   for (const wrong of [{ 'contracts.year_start.day': '29' }, { 'contracts.year_start.month': '13' }, { 'contracts.year_start.month': '1.5' }]) assert.throws(() => message({}, wrong), /1 to 28/);
 });
+
+test('a meter known by its statistics shows its last day published, never a zero', () => {
+  const p = panel('home', (d) => {
+    Object.assign(d.live, { grid_kw: null, load_kw: null });
+    Object.assign(d.home.today, { kwh: null, eur: null, off_share: null, peak_kw: null, peak_at: null });
+    d.home.published = { d: '2026-12-15', kwh: 11.4, eur: 2.35 };
+    d.home.periods['7d'].at(-1).kwh = null;
+    d.home.periods['7d'].at(-1).eur = null;
+    delete d.roles.grid_power;
+    delete d.roles.grid_import_energy;
+  });
+  for (const [tab] of E.EH_HOME_TABS) clean(render(p, tab), tab);
+  const overview = render(p, 'overview');
+  assert.match(overview, /Read on (15 Dec|Dec 15)/);
+  assert.match(overview, /2\.35/);
+  assert.doesNotMatch(overview, />0 V?[AW]</);
+  // The header too, the short line of a phone included.
+  const head = E.ehHeaderState(p, p._data);
+  assert.deepEqual([head.pill, ...head.brief, ...head.sub].filter((x) => String(x).includes('–')), []);
+  assert.match(render(p, 'consumption'), /Read on (15 Dec|Dec 15)/);
+});

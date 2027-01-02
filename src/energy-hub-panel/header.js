@@ -4,6 +4,7 @@ import { EH_HOME_TABS, EH_TABS } from "./core.js";
 import { EH_RED, EH_SCARCE, ehEsc, ehIcon } from "./colours-helpers.js";
 import { ehSceneDrawing, ehSceneSky } from "./scene.js";
 import { ehHouseholdScene } from "./scene-tabs.js";
+import { ehDayShown } from "./home-view.js";
 
 // The colour of a state: on the white face of a light theme, on the navy face of a dark one.
 const EH_STATE = {
@@ -67,9 +68,14 @@ const ehTenseEnd = (p, home) => {
 const ehHomeState = (p, d) => {
   const H = d.home;
   const t = H.tariff;
-  const kw = p._kw(d.live.grid_kw ?? d.live.load_kw);
+  const live = d.live.grid_kw ?? d.live.load_kw;
   const soc = d.batteries.fleet?.soc;
-  const today = t.known ? p._t('hv.cost_today', { v: p._eur(H.today.eur) }) : p._t('hv.cost_today', { v: p._kwh(H.today.kwh) });
+  const [label, shown] = ehDayShown(p, H);
+  const cost = t.known ? p._eur(shown.eur) : p._kwh(shown.kwh);
+  const today = shown === H.today ? p._t('hv.cost_today', { v: cost }) : `${label} · ${cost}`;
+  // A meter known by its statistics gives no power: what its last day cost stands in.
+  const unread = live == null && !!H.published;
+  const kw = unread ? cost : p._kw(live);
   const colour = t.color ? p._t(`hv.day.${t.color}`) : '';
   const forecast = H.month?.projected != null ? p._t('hv.month_forecast', { v: p._eur(H.month.projected, 0) }) : '';
   const period = t.off == null ? '' : p._t(t.off ? 'hv.offpeak' : 'hv.peak');
@@ -77,10 +83,10 @@ const ehHomeState = (p, d) => {
   const base = {
     colour: t.off == null ? 'grey' : t.off ? 'green' : 'amber',
     led: t.off == null ? EH_LED.none : t.off ? EH_LED.off : EH_LED.peak,
-    pill: period ? `${period} · ${kw}` : kw,
+    pill: period && unread ? period : period ? `${period} · ${kw}` : kw,
     short,
     sub: [today, colour, soc != null ? p._t('battery_pill', { v: p._pct(soc / 100) }) : '', forecast || (H.standby ? p._t('hv.standby_sub', { v: p._w(H.standby.w) }) : '')],
-    brief: [t.known ? p._eur(H.today.eur) : p._kwh(H.today.kwh), colour],
+    brief: shown === H.today ? [cost, colour] : [today],
   };
   const end = ehTenseEnd(p, H);
   if (end != null) return { ...base, hot: true, colour: 'orange', pill: p._t('hv.tense_until', { v: p._hm(end * 60) }), short: p._t('hv.tense_short') };

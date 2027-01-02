@@ -23,7 +23,7 @@ Go to **Settings → Installation**. The **Configuration** box lists six checks 
 | Check | If it says *missing* |
 |---|---|
 | **Production detected** | No solar sensor found: [choose it yourself](#fix-a-wrong-or-missing-sensor) |
-| **Grid meter** | Imports and exports are computed or missing: add your meter's sensors |
+| **Grid meter** | Imports and exports are computed or missing: add your meter's sensors. Without solar panels, a grid source of the Energy dashboard known by its statistics only is enough (*supplier, once a day*) |
 | **Batteries** | Normal if you have none; otherwise see [Batteries](complete-setup.md#batteries) |
 | **Forecast** | Expected production relies on weather or clear sky: add a forecast integration if you like |
 | **Panel orientation** | Expected production and losses are rough: [give your roof planes](complete-setup.md#1-your-roof-planes) |
