@@ -26,6 +26,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import slugify
 
+from . import market_offers
 from .config import MULTI_ROLES, BatteryConfig, ConsumerConfig, HubConfig, UnitConfig
 
 _LOGGER = logging.getLogger(__name__)
@@ -339,6 +340,9 @@ class Installation:
     suggestions: list[dict[str, Any]] = field(default_factory=list)
     # Contract and power read from Tarif EDF's price entity (``tarif_actuel_tempo_9kva_ttc``).
     tariff: dict[str, Any] = field(default_factory=dict)
+    # The contracts set up in EDF Offres de marché, and what their sensors say, as the YAML's ``offers:`` (by key).
+    market_offers: list[market_offers.MarketOffer] = field(default_factory=list)
+    offers: dict[str, dict[str, Any]] = field(default_factory=dict)
     # Every solar source's energy in the Energy dashboard (two systems: two meters), for the recorder rebuild (#71).
     solar_energy: list[str] = field(default_factory=list)
     # Price of a unit of the water and gas meters, when the Energy dashboard gives a fixed one.
@@ -652,6 +656,9 @@ def _from_energy_prefs(prefs: dict[str, Any] | None, inst: Installation, hass: H
                 if not entries_list and _is_sensor(source.get(field_key)):
                     entries_list = [source[field_key]]
                 for eid in entries_list:
+                    # The made-up meter that bills a subscription in the Energy dashboard measures nothing.
+                    if (entry := ent_reg.async_get(eid)) and entry.platform == market_offers.PLATFORM:
+                        continue
                     if role not in inst.roles:
                         inst.roles[role] = eid
                     elif eid not in role_entities(inst, role):
@@ -1018,6 +1025,24 @@ def _tariff(inst: Installation) -> None:
         inst.tariff = {"contract": m.group(1), "kva": int(m.group(2))}
 
 
+def _market_offers(hass: HomeAssistant, inst: Installation, entries: list[er.RegistryEntry]) -> None:
+    """EDF's market offers (Zen Online, Vert Électrique…): a single one is the contract, unless Tarif EDF or a price
+    entity already tells it. Several are only compared: which one is the home's is for the YAML to say."""
+    inst.market_offers = market_offers.find(hass, entries)
+    if not inst.market_offers:
+        return
+    if len(inst.market_offers) == 1 and not inst.tariff and "tariff_price" not in inst.roles:
+        offer = inst.market_offers[0]
+        inst.tariff = {"contract": offer.key, "kva": offer.kva, "source": "market_offers"}
+    ids = [e for offer in inst.market_offers for e in offer.entities]
+    name, url = market_offers.NAME, market_offers.URL
+    inst.sources.append(
+        SourceInfo(
+            "edf_offres_marche", name, market_offers.PLATFORM, "beta", url, "tariff", {"tariff": "provided"}, ids
+        )
+    )
+
+
 def _title(platform: str) -> str:
     return platform.replace("_", " ").title()
 
@@ -1189,6 +1214,7 @@ def discover(
     _zendure_modules(inst, by_platform.get("zendure_ha", []), dev_reg)
     _weather(hass, cfg, inst, entries)
     _tariff(inst)
+    _market_offers(hass, inst, by_platform.get(market_offers.PLATFORM, []))
     _ecowatt(inst, entries)
     # A charge input already counted by an inverter's battery: listed as excluded for the Settings tab.
     for entry in entries:

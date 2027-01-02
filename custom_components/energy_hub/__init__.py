@@ -881,7 +881,8 @@ def settings_yaml(cfg, inst) -> str:
         f"    import: {cfg.import_entity or format(cfg.import_price, 'g')}",
         f"    export: {cfg.export_entity or format(cfg.export_price, 'g')}",
     ]
-    if contract := cfg.contract or inst.tariff.get("contract"):
+    # The contract of EDF Offres de marché is read from it: its key means nothing in the YAML.
+    if contract := cfg.contract or ("source" not in inst.tariff and inst.tariff.get("contract")):
         lines.append(f"    contract: {contract}")
     if kva := cfg.kva or inst.tariff.get("kva"):
         lines.append(f"    kva: {kva}")

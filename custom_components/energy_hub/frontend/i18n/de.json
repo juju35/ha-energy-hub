@@ -1100,6 +1100,7 @@
   "reference": "Produktionsreferenz",
   "contract_source": {
     "tarif_edf": "Tarif EDF",
+    "market_offers": "EDF Offres de marché",
     "yaml": "YAML"
   },
   "reference_kind": {

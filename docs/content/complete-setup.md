@@ -79,6 +79,7 @@ energy_hub:
 **Why**: savings, the bill with and without solar and the offer comparator all depend on your prices.
 
 - **In France with EDF**: install the [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) integration. Energy Hub reads your contract, subscribed power and the price of the kWh by itself. Add [RTE Tempo](https://github.com/hekmon/rtetempo) for Tempo.
+- **In France with an EDF market offer** (Zen Online, Zen Fixe, Zen Week-End, Vert Électrique…): install [EDF Offres de marché](https://github.com/Melvilh/ha-edf-offres-marche) and choose your contract there. Energy Hub reads its prices, its subscription and your subscribed power, and compares it with the other offers. Write your off-peak hours in `offpeak:` if it has some. Remove Tarif EDF if you have it: it tells another contract, and comes first.
 - **Otherwise**, give your prices. A fixed price is enough: no contract, subscribed power or off-peak hours to fill in.
 
 ```yaml
@@ -187,6 +188,7 @@ With another supplier and off-peak hours, keep `contract: hphc` and give your ow
 > Without `subscription:`, the kWh are priced the same, but the base price is missing from the costs, and the simulator compares the kWh only. EDF's own offers do not exist at 8 kVA: add the offers you want to compare under `offers:` too, or the comparator stays hidden.
 
 - **Tempo**: install [RTE Tempo](https://github.com/hekmon/rtetempo) or [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) for the colour of today and tomorrow.
+- **EDF market offers**: [EDF Offres de marché](https://github.com/Melvilh/ha-edf-offres-marche) set up with one contract makes it yours. With several, they are all compared, at your subscribed power, and none is taken for yours. Zen Week-End Plus (a day of your choice) and Zen Estival (prices by season) are not read.
 - **EJP**: write `contract: ejp` and your `kva:` (9, 12, 15, 18 or 36; with another one, the flat price is used unless you give your prices under `offers:`). No integration is detected for the EJP days: give the entities that tell whether today and tomorrow are EJP days, as shown below.
 - **EcoWatt**: [My EcoWatt by RTE](https://github.com/kamaradclimber/rte-ecowatt), [EcoWatt](https://github.com/adetante/ha-ecowatt) and MyElectricalData are detected. Another source: `entities: ecowatt:`, one entity per day, today first.
 - **Water and gas**: add the meters to the Energy dashboard, or choose them in **Settings → Sources → Entities** (Water meter, Gas meter). See [Water and gas](#water-and-gas) for their prices.
