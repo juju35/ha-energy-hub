@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.10.0 - 2027-01-02
 
 ### Features
 - **EDF market offers** ([EDF Offres de marché](https://github.com/Melvilh/ha-edf-offres-marche)): the contract chosen in that integration (Zen Online, Zen Fixe, Zen Week-End, Vert Électrique and their week-end, off-peak and Flex options) is read by itself: its prices, its subscription and the subscribed power give the price of the kWh, the costs and the offer comparator. Several contracts are compared, none is taken for yours. Tarif EDF, a price entity or a `contract:` in YAML come first (#208).

@@ -3,7 +3,7 @@
 // the integration's snapshot (websocket `energy_hub/subscribe`, pushed every 30 seconds).
 import { rcOn } from "./in-place-redraw.js";
 
-export const ENERGY_HUB_PANEL_VERSION = '2.9.0';
+export const ENERGY_HUB_PANEL_VERSION = '2.10.0';
 
 // Keep the captured node alive until the drag ends, then apply any pending update.
 export const ehChartPointer = (p, graph, pick, current, show, hover = true) => {
