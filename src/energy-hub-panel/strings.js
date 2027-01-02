@@ -907,7 +907,7 @@ export const EH_I18N = {
     color_entity: 'Day colour entity',
     assumed: 'by default',
     reference: 'Production reference',
-    contract_source: { tarif_edf: 'Tarif EDF', yaml: 'YAML' },
+    contract_source: { tarif_edf: 'Tarif EDF', market_offers: 'EDF Offres de marché', yaml: 'YAML' },
     reference_kind: { measured: 'Measured irradiance', forecast: 'Solar forecast', weather: 'Weather cloud cover', clearsky: 'Clear sky' },
     reference_hint: {
       measured: 'clear sky scaled by the measured irradiance (IEC 61724-1)',

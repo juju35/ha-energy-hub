@@ -27,7 +27,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from . import demo, demo_usages, recorder_history
+from . import demo, demo_usages, market_offers, recorder_history
 from .analytics.battery import BatteryState, autonomy_hours, energy_left_kind, fleet, hours_to_full
 from .analytics.clearsky import (
     CONDITION_CLOUDS,
@@ -366,6 +366,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         meters = [inst.roles.get("water_meter"), inst.roles.get("gas_meter")]
         meters += [e for ids in inst.more_meters.values() for e in ids]
         inst.meter_names = {e: state.name for e in meters if e and (state := self.hass.states.get(e))}
+        # Until the prices of a market offer answer again, the last ones known stand.
+        inst.offers = self.installation.offers
         self.installation = inst
         if inst.meter_statistics and "recorder" in self.hass.config.components:
             await self._async_read_meters()
@@ -517,6 +519,9 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             if time.monotonic() - self._discovered_at > DISCOVER_SECONDS:
                 await self._async_discover()
+            if self.installation.market_offers:
+                read = market_offers.read(self.hass, self.installation.market_offers)
+                self.installation.offers = {**self.installation.offers, **read}
             reading, ages = self._read(now)
             # Asked again sooner while there is none: the weather loads after this integration.
             if time.monotonic() - self._forecast_at > (FORECAST_SECONDS if self._forecast else FORECAST_RETRY):
@@ -1183,6 +1188,8 @@ class EnergyHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return offer.slot_price(now.date(), now.hour * 60 + now.minute, colors)
         if self.cfg.import_entity and not self.cfg.import_price_set:
             return None
+        if self.installation.tariff.get("source") and not self.cfg.contract:
+            return None  # the prices of the market offer have not answered yet
         return self.cfg.import_price
 
     def _export_price(self) -> float | None:

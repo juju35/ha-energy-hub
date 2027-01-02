@@ -271,7 +271,8 @@ class Offer:
             return p["weekend"] if is_weekend(day) else p["week"]
         if kind == "weekend_hphc":
             if is_weekend(day):
-                return p["weekend"]
+                # Some offers keep a peak price at the week-end.
+                return p["weekend"] if in_ranges(minute, self.offpeak) else p.get("weekend_hp", p["weekend"])
             return p["hc"] if in_ranges(minute, self.offpeak) else p["hp"]
         colors = colors or {}
         color_day = self.color_day(day, minute)

@@ -2377,7 +2377,7 @@ export class EnergyHubPanel extends HTMLElement {
     const F = d.finances;
     const row = (label, value) => `<tr><td>${ehEsc(label)}</td><td>${value}</td></tr>`;
     const C = F.comparator || {};
-    const offerName = (C.offers || []).find((r) => r.key === C.contract)?.name || d.home?.offer?.name || C.contract;
+    const offerName = (C.offers || []).find((r) => r.key === C.contract)?.name || d.home?.offer?.name || C.name || C.contract;
     const assumed = (flag) => (flag ? ` <span class="pill small">${ehEsc(this._t('assumed'))}</span>` : '');
     const ent = (role) => (d.roles?.[role] ? `<code>${ehEsc(d.roles[role])}</code>` : '–');
     // A price held by an entity comes with each snapshot: the settings are only read once (#151).
@@ -2395,7 +2395,8 @@ export class EnergyHubPanel extends HTMLElement {
       own && !d.roles?.tariff_price ? '' : row(this._t('price_entity'), ent('tariff_price')),
       own && !d.roles?.tariff_color ? '' : row(this._t('color_entity'), ent('tariff_color')),
     ].join('');
-    const snippet = own ? '' : this._snip(`energy_hub:\n  tariff:\n    contract: ${C.contract || 'hphc'}\n    kva: ${C.kva || 6}\n    offpeak: "${C.offpeak || '22:00-06:00'}"\n`);
+    // A contract read from EDF Offres de marché has nothing to write.
+    const snippet = own || C.contract_source === 'market_offers' ? '' : this._snip(`energy_hub:\n  tariff:\n    contract: ${C.contract || 'hphc'}\n    kva: ${C.kva || 6}\n    offpeak: "${C.offpeak || '22:00-06:00'}"\n`);
     o += this._box(this._t('contract_box'), C.contract_source ? this._t(`contract_source.${C.contract_source}`) : '', `<table class="roles">${contract}</table>${snippet}`);
     o += this._box(this._t('tariff_box'), d.currency, `<table class="roles">${C.contract && !t.flat ? '' : row(this._t('import_price'), `${this._eur(live.import, 4)} /kWh${from(t.import_entity)}`)}${row(this._t('export_price'), `${this._eur(live.export, 4)} /kWh${from(t.export_entity)}`)}</table>${this._snip(`energy_hub:\n  tariff:\n    import: ${t.import_entity ?? t.import ?? F.import_price}\n    export: ${t.export_entity ?? t.export ?? F.export_price}\n    currency: ${d.currency}\n`)}`);
     // Large consumers: their own price of the kWh drawn, and their meter.

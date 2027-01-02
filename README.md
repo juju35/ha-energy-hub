@@ -152,6 +152,7 @@ Each integration below is detected automatically.
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/forecast_solar.png" alt="" width="16"> [Forecast.Solar](https://www.home-assistant.io/integrations/forecast_solar) | forecast | | | |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/solcast_solar.png" alt="" width="16"> [Solcast PV Forecast](https://github.com/BJReplay/ha-solcast-solar) | forecast | | | |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/tarif_edf.png" alt="" width="16"> [Tarif EDF](https://github.com/delphiki/hass-tarif-edf) | | tariff | | contract, price now, Tempo colour |
+| <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/edf_offres_marche.png" alt="" width="16"> [EDF Offres de marché](https://github.com/Melvilh/ha-edf-offres-marche) | | tariff | | contract (Zen Online, Zen Fixe, Zen Week-End, Vert Électrique…), prices, subscription |
 | <img src="https://raw.githubusercontent.com/juju35/ha-energy-hub/main/images/rtetempo.png" alt="" width="16"> [RTE Tempo](https://github.com/hekmon/rtetempo) | | tariff | | Tempo colour |
 | [EDF Zen Flex](https://github.com/AuroreVgn/edf-zen-flex) | | tariff | | eco / sobriety day |
 | [My EcoWatt by RTE](https://github.com/kamaradclimber/rte-ecowatt), [EcoWatt](https://github.com/adetante/ha-ecowatt), [MyElectricalData](https://github.com/MyElectricalData/myelectricaldata_import) (MQTT) | | | | EcoWatt: tense hours of the grid (view without solar) |

@@ -493,11 +493,18 @@ EJP_MIN_KVA = min(tariffs.EJP_SUBSCRIPTION)  # EJP starts above the default powe
 def contract(cfg: HubConfig, inst: Installation) -> dict[str, Any]:
     """The contract as known: from the YAML, else from Tarif EDF, with what had to be assumed."""
     detected = inst.tariff
+    # A market offer's prices are those of its own power, whatever the YAML says.
+    market = "source" in detected and not cfg.contract
+    kva = detected["kva"] if market else cfg.kva or detected.get("kva")
     return {
         "contract": cfg.contract or detected.get("contract"),
-        "contract_source": "yaml" if cfg.contract else "tarif_edf" if detected.get("contract") else None,
-        "kva": cfg.kva or detected.get("kva") or (EJP_MIN_KVA if cfg.contract == "ejp" else DEFAULT_KVA),
-        "kva_assumed": not (cfg.kva or detected.get("kva")),
+        "contract_source": "yaml"
+        if cfg.contract
+        else detected.get("source", "tarif_edf")
+        if detected.get("contract")
+        else None,
+        "kva": kva or (EJP_MIN_KVA if cfg.contract == "ejp" else DEFAULT_KVA),
+        "kva_assumed": not kva,
         "offpeak": cfg.offpeak or "22:00-06:00",
         "offpeak_assumed": cfg.offpeak is None,
     }
@@ -512,7 +519,14 @@ def own_price(cfg: HubConfig, inst: Installation) -> bool:
 
 def offer_list(cfg: HubConfig, inst: Installation) -> list[tariffs.Offer]:
     c = contract(cfg, inst)
-    return tariffs.offers(c["kva"], tariffs.parse_ranges(c["offpeak"]), cfg.offers, c["contract"])
+    return tariffs.offers(c["kva"], tariffs.parse_ranges(c["offpeak"]), known_offers(cfg, inst), c["contract"])
+
+
+def known_offers(cfg: HubConfig, inst: Installation) -> dict[str, dict[str, Any]]:
+    """The offers read from EDF Offres de marché at the home's power, then the YAML's over them."""
+    kva = contract(cfg, inst)["kva"]
+    read = {o.key: inst.offers[o.key] for o in inst.market_offers if o.kva == kva and o.key in inst.offers}
+    return {**read, **cfg.offers}
 
 
 def contract_offer(cfg: HubConfig, inst: Installation) -> tariffs.Offer | None:
@@ -529,6 +543,8 @@ def comparator(history: History, cfg: HubConfig, inst: Installation, today: date
     grid_age = (today - date.fromisoformat(tariffs.GRID_DATE)).days
     base = {
         **c,
+        # Named before there are enough days to compare: a market offer's key says little.
+        **({"name": mine.name} if "source" in inst.tariff and (mine := contract_offer(cfg, inst)) else {}),
         "days": len(days),
         "needed": COMPARATOR_MIN_DAYS,
         "colors": sum(1 for day, _ in days if day.isoformat() in colors),
@@ -575,7 +591,7 @@ def comparator(history: History, cfg: HubConfig, inst: Installation, today: date
 
 def cached_comparator(history: History, cfg: HubConfig, inst: Installation, today: date) -> dict[str, Any]:
     """The comparator once a day (a year of half hours under each offer is too much for every 30 s refresh)."""
-    key = (today.isoformat(), repr(contract(cfg, inst)), repr(cfg.offers), len(history.days))
+    key = (today.isoformat(), repr(contract(cfg, inst)), repr(known_offers(cfg, inst)), len(history.days))
     if history.cache.get("comparator_key") != key:
         history.cache["comparator"] = comparator(history, cfg, inst, today)
         history.cache["comparator_key"] = key
